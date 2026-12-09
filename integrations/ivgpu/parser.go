@@ -150,18 +150,23 @@ func (p *Parser) FetchGroups(ctx context.Context) ([]managed.Group, error) {
 	}
 	items := make([]managed.Group, 0)
 	lookup := make(map[string]sourceGroupContext)
+	seenSourceIDs := make(map[int]bool)
 	for _, institute := range institutes {
 		for _, group := range institute.Groups {
 			if group.ID <= 0 || strings.TrimSpace(group.Title) == "" {
 				return nil, fmt.Errorf("IVGPU group list contains invalid group id=%d title=%q", group.ID, group.Title)
 			}
-			externalID := "group-" + strconv.Itoa(group.ID)
-			if _, duplicate := lookup[externalID]; duplicate {
+			if seenSourceIDs[group.ID] {
 				return nil, fmt.Errorf("IVGPU group id %d is duplicated", group.ID)
 			}
+			seenSourceIDs[group.ID] = true
 			name := strings.TrimSpace(group.Title)
 			if nameCounts[strings.ToLower(name)] > 1 && strings.TrimSpace(institute.Abbreviation) != "" {
 				name += " (" + strings.TrimSpace(institute.Abbreviation) + ")"
+			}
+			externalID := "group-name-" + shortHash(strings.ToLower(name))
+			if _, duplicate := lookup[externalID]; duplicate {
+				return nil, fmt.Errorf("IVGPU group name %q is ambiguous", name)
 			}
 			lookup[externalID] = sourceGroupContext{Group: group, Institute: institute}
 			items = append(items, managed.Group{
@@ -222,7 +227,7 @@ func (p *Parser) FetchSchedule(ctx context.Context, externalGroupID string) ([]m
 					return nil, err
 				}
 				fingerprint := strings.Join([]string{
-					strconv.Itoa(item.Group.ID), date.Format(time.DateOnly), start, end,
+					externalGroupID, date.Format(time.DateOnly), start, end,
 					strings.TrimSpace(sourceLesson.Title), strings.TrimSpace(sourceLesson.Form),
 					strings.Join(teachers, ","), strings.Join(rooms, ","), strconv.Itoa(sourceLesson.Subgroup),
 				}, "\x00")
