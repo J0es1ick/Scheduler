@@ -92,7 +92,7 @@ func expandScheduleTable(table *goquery.Selection) ([]scheduleRow, error) {
 	return rows, nil
 }
 
-func readScheduleDates(rows []scheduleRow, period schedulePeriod) error {
+func readScheduleDates(rows []scheduleRow, period schedulePeriod, oneOff bool) error {
 	var datedHeader [7]time.Time
 	datedWeek := 0
 	timedRows := 0
@@ -147,13 +147,16 @@ func readScheduleDates(rows []scheduleRow, period schedulePeriod) error {
 			continue
 		}
 		week, err := strconv.Atoi(scheduleCellText(row.cells[0]))
-		if err != nil || (week != 1 && week != 2) {
+		if err != nil || week < 1 || (week > 2 && (!oneOff || datedHeader[0].IsZero())) {
 			return fmt.Errorf("missing week number at row %d", r+1)
 		}
 		row.week, row.start, row.end = week, start, end
 		timedRows++
 		if !datedHeader[0].IsZero() {
 			if datedWeek != 0 && datedWeek != week {
+				if datedWeek > 2 || week > 2 {
+					return fmt.Errorf("missing dated header for week %d at row %d", week, r+1)
+				}
 				for day := range datedHeader {
 					datedHeader[day] = datedHeader[day].AddDate(0, 0, 7)
 				}
@@ -186,7 +189,7 @@ func parseScheduleGrid(table *goquery.Selection, period schedulePeriod, gid, sem
 	if err != nil {
 		return nil, err
 	}
-	if err := readScheduleDates(rows, period); err != nil {
+	if err := readScheduleDates(rows, period, oneOff); err != nil {
 		return nil, err
 	}
 	var lessons []domain.Lesson
