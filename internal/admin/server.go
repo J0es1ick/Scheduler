@@ -178,6 +178,7 @@ func NewServer(store *Store, auth *AuthManager, parser *service.ParserService, o
 	server.protected(mux, "POST /api/editor/lessons/{id}/restore", server.handleRestoreEditorLesson)
 	server.protected(mux, "GET /api/support-requests", server.handleSupportRequests)
 	server.protected(mux, "PATCH /api/support-requests/{id}", server.handleResolveSupportRequest)
+	server.protected(mux, "DELETE /api/support-requests/{id}", server.handleDeleteSupportRequest)
 	server.protected(mux, "GET /api/users", server.handleUsers)
 	server.protected(mux, "PATCH /api/users/{id}", server.handleUpdateUser)
 	server.protected(mux, "PATCH /api/users/{id}/restrictions", server.handleUserRestrictions)
@@ -1178,6 +1179,27 @@ func (s *Server) handleResolveSupportRequest(w http.ResponseWriter, r *http.Requ
 	s.writeAudit(r.Context(), identity, "resolve_support_request", "support_request", requestID,
 		map[string]any{"status": request.Status, "review_note": request.ReviewNote}, s.requestIP(r))
 	writeJSON(w, http.StatusOK, map[string]any{"status": request.Status})
+}
+
+func (s *Server) handleDeleteSupportRequest(w http.ResponseWriter, r *http.Request) {
+	requestID := r.PathValue("id")
+	status := r.URL.Query().Get("status")
+	if status != "pending" && status != "approved" && status != "rejected" {
+		writeAPIError(w, http.StatusBadRequest, "Укажите текущий статус обращения")
+		return
+	}
+	err := s.store.DeleteSupportRequest(r.Context(), requestID, status, identityFromContext(r.Context()), s.requestIP(r))
+	switch {
+	case errors.Is(err, ErrNotFound):
+		writeAPIError(w, http.StatusNotFound, "Обращение уже удалено")
+	case errors.Is(err, ErrConflict):
+		writeAPIError(w, http.StatusConflict, "Статус обращения изменился. Проверьте его перед удалением")
+	case err != nil:
+		slog.Error("admin delete support request failed", "request_id", requestID, "err", err)
+		writeAPIError(w, http.StatusInternalServerError, "Не удалось удалить обращение")
+	default:
+		writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
+	}
 }
 
 func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {

@@ -764,6 +764,38 @@ func (s *Store) SupportRequests(ctx context.Context, status, requestType, queryT
 	return items, nil
 }
 
+func (s *Store) DeleteSupportRequest(ctx context.Context, requestID, expectedStatus string, actor AdminIdentity, ip string) error {
+	tx, err := s.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var status string
+	err = tx.GetContext(ctx, &status, `SELECT status FROM support_requests WHERE id=$1 FOR UPDATE`, requestID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock support request: %w", err)
+	}
+	if status != expectedStatus {
+		return ErrConflict
+	}
+	if _, err = tx.ExecContext(ctx, `
+		UPDATE bot_outbox SET request_id=NULL
+		WHERE request_id=$1 AND kind='support_resolution' AND status='pending'`, requestID); err != nil {
+		return fmt.Errorf("preserve queued support reply: %w", err)
+	}
+	if _, err = tx.ExecContext(ctx, `DELETE FROM support_requests WHERE id=$1`, requestID); err != nil {
+		return fmt.Errorf("delete support request: %w", err)
+	}
+	if err = insertAudit(ctx, tx, actor, "delete_support_request", "support_request", requestID, map[string]string{"status": status}, ip); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) ResolveSupportRequest(
 	ctx context.Context,
 	requestID, status, reviewNote, actorID string,
@@ -817,11 +849,15 @@ func (s *Store) ResolveSupportRequest(
 }
 
 func (s *Store) WriteAudit(ctx context.Context, actor AdminIdentity, action, objectType, objectID string, details any, ipAddress string) error {
+	return insertAudit(ctx, s.db, actor, action, objectType, objectID, details, ipAddress)
+}
+
+func insertAudit(ctx context.Context, db sqlx.ExecerContext, actor AdminIdentity, action, objectType, objectID string, details any, ipAddress string) error {
 	payload, err := json.Marshal(details)
 	if err != nil {
 		return fmt.Errorf("admin marshal audit details: %w", err)
 	}
-	_, err = s.db.ExecContext(ctx, `
+	_, err = db.ExecContext(ctx, `
 		INSERT INTO admin_audit_logs
 			(id, actor_id, actor_name, action, object_type, object_id, details, ip_address, created_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,NOW())`,
