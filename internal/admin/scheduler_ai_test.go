@@ -140,6 +140,7 @@ func TestSchedulerAIJourney(t *testing.T) {
 	ask("mini", "Где первая пара завтра?", "111")
 	now = now.Add(29 * time.Minute)
 	ask("telegram", "А кто её ведёт?", "Иванова")
+	ask("mini", "Где она будет?", "111")
 	if engine.Parser != nil {
 		ask("mini", "Сколько пар в среду у 4/147?", "Всего пар — 1")
 		ask("telegram", "а в пятницу?", "25.12.2026")

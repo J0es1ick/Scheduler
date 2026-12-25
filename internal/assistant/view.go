@@ -65,7 +65,9 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		date = d
 		explicit = true
 	}
-	follow := strings.HasPrefix(lower, "а ") || contains(lower, "здесь", "там ", "её ", "ее ", "эту пару", "к ней", "к нему", "подробнее")
+	lessonDetail := t.memory.Lesson != "" && m.active(t.now) && !explicit && !personal && !support &&
+		(t.Target == "" || t.Target == t.memory.Target) && asksAboutLesson(replyText(t.Text))
+	follow := lessonDetail || strings.HasPrefix(lower, "а ") || contains(lower, "здесь", "там ", "её ", "ее ", "эту пару", "к ней", "к нему", "подробнее")
 	if !explicit && m.active(t.now) && (follow || f["group"] != "" || personal || support) {
 		if d, err := time.Parse(time.DateOnly, m.Date); err == nil {
 			date = d
@@ -79,9 +81,9 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	if t.analysis.Origin != nil || t.analysis.Audit != nil {
 		continuation = false
 	}
-	if continuation {
+	if continuation && !lessonDetail {
 		query, recognized = nextRequest.Resolve(t.now, m)
-	} else if len(t.analysis.Actions) > 0 {
+	} else if !lessonDetail && len(t.analysis.Actions) > 0 {
 		if req, ok := m.Parse(ctx, cachedParse(t.analysis), t.Text, t.now); ok {
 			query, recognized = req.Resolve(t.now, m)
 		}
