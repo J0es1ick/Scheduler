@@ -1,14 +1,18 @@
-from .. import features, network
-from ..schema import QUESTIONS, TAGS, decode
-from . import tracking
+from ai.dialogue import tracking
+from ai.model import features, network
+from ai.schema import QUESTIONS, TAGS, decode
 
 MODES = ("pass", "edit", "start", "previous")
-HEADS = {**{"track_" + field: (*tracking.SOURCES, "initial") for field in tracking.FIELDS},
-         "track_topic": ("keep", "set", "back", "initial")}
+HEADS = {
+    **{"track_" + field: (*tracking.SOURCES, "initial") for field in tracking.FIELDS},
+    "track_topic": ("keep", "set", "back", "initial"),
+}
 
 
 def initialize(size, rng):
-    return network.initialize(size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS)
+    return network.initialize(
+        size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS
+    )
 
 
 class Selective(tracking.Tracker):
@@ -18,8 +22,10 @@ class Selective(tracking.Tracker):
         action, tags, question = scores[:3]
         mode_probs = action[:, 0].mean(axis=0)
         mode = MODES[int(mode_probs.argmax())]
-        values = {name[6:]: HEADS[name][int(score[0].argmax())]
-                  for name, score in zip(sorted(HEADS), scores[3:], strict=True)}
+        values = {
+            name[6:]: HEADS[name][int(score[0].argmax())]
+            for name, score in zip(sorted(HEADS), scores[3:], strict=True)
+        }
         source = values.pop("topic")
         topic = QUESTIONS[int(question[0].argmax())] if source == "set" else history.last
         actions = decode(tokens, ["schedule"] * len(tokens), [TAGS[i] for i in tags[:, 0].argmax(axis=1)])
@@ -28,8 +34,14 @@ class Selective(tracking.Tracker):
             score = min(score, *(s.max() for s in scores[3:]))
             if source == "set":
                 score = min(score, question.max())
-        return dict(actions=actions, tracking=values, mode=mode, source=source,
-                    question=topic, confidence=float(score))
+        return dict(
+            actions=actions,
+            tracking=values,
+            mode=mode,
+            source=source,
+            question=topic,
+            confidence=float(score),
+        )
 
 
 FIELD_WORDS = {
@@ -38,13 +50,73 @@ FIELD_WORDS = {
     "subject": ("предмет", "дисциплин"),
     "topic": ("тип", "смысл", "вопрос", "запрос", "расчет"),
 }
-UNDO = ("верн", "возвра", "восстанов", "предыдущ", "прежн", "прошл", "назад", "отмот", "откат",
-        "обратн", "стар", "раньше", "начал", "перв", "изначал", "первоначал", "исходн", "перед")
-CORRECTION = ("исправ", "поправ", "ошиб", "имел", "имела", "интерес", "хотел", "вместо", "неверн",
-              "спрашива", "просил", "перепут", "пута", "подразумев", "неправил", "промах", "уточн")
-UNRELATED = ("аудитор", "отмен", "преподават", "кабинет", "подпис", "перенес", "перенос", "задани",
-             "домаш", "заметк", "задач", "удали", "добав", "напомин", "уведом", "включ", "выключ",
-             "профил", "настройк", "рассыл", "пришли", "присыла", "запиш", "закаж", "заказ", "будиль")
+UNDO = (
+    "верн",
+    "возвра",
+    "восстанов",
+    "предыдущ",
+    "прежн",
+    "прошл",
+    "назад",
+    "отмот",
+    "откат",
+    "обратн",
+    "стар",
+    "раньше",
+    "начал",
+    "перв",
+    "изначал",
+    "первоначал",
+    "исходн",
+    "перед",
+)
+CORRECTION = (
+    "исправ",
+    "поправ",
+    "ошиб",
+    "имел",
+    "имела",
+    "интерес",
+    "хотел",
+    "вместо",
+    "неверн",
+    "спрашива",
+    "просил",
+    "перепут",
+    "пута",
+    "подразумев",
+    "неправил",
+    "промах",
+    "уточн",
+)
+UNRELATED = (
+    "аудитор",
+    "отмен",
+    "преподават",
+    "кабинет",
+    "подпис",
+    "перенес",
+    "перенос",
+    "задани",
+    "домаш",
+    "заметк",
+    "задач",
+    "удали",
+    "добав",
+    "напомин",
+    "уведом",
+    "включ",
+    "выключ",
+    "профил",
+    "настройк",
+    "рассыл",
+    "пришли",
+    "присыла",
+    "запиш",
+    "закаж",
+    "заказ",
+    "будиль",
+)
 
 
 def protected_fields(tokens):
@@ -55,13 +127,18 @@ def protected_fields(tokens):
         key = next((f for f, names in FIELD_WORDS.items() if word.startswith(names)), None)
         if not key:
             continue
-        left = keys[i-1] if i else ""
-        right = keys[i+1] if i+1 < len(keys) else ""
-        after = " ".join(keys[i+1:i+3])
-        before = " ".join(keys[max(0, i-2):i])
-        if (left in same or right in same or left.startswith(stable) or right.startswith(stable)
-                or after in ("тот же", "та же", "то же", "как есть", "без изменений")
-                or any(s.startswith(("не меня", "не трог", "не возвращ", "не откат")) for s in (before, after))):
+        left = keys[i - 1] if i else ""
+        right = keys[i + 1] if i + 1 < len(keys) else ""
+        after = " ".join(keys[i + 1 : i + 3])
+        before = " ".join(keys[max(0, i - 2) : i])
+        if (
+            left in same
+            or right in same
+            or left.startswith(stable)
+            or right.startswith(stable)
+            or after in ("тот же", "та же", "то же", "как есть", "без изменений")
+            or any(s.startswith(("не меня", "не трог", "не возвращ", "не откат")) for s in (before, after))
+        ):
             yield key
 
 
@@ -79,26 +156,74 @@ def resolve(previous, branch, tokens, history):
         return previous
     named = {k for k, stems in FIELD_WORDS.items() if any(w.startswith(stems) for w in words)}
     undo = any(w.startswith(UNDO) for w in words)
-    fix = bool(words & {"нет", "ошибка", "виду", "вообще-то", "погоди", "стоп", "остальное", "только"}
-               or any(w.startswith(CORRECTION) for w in words))
+    fix = bool(
+        words & {"нет", "ошибка", "виду", "вообще-то", "погоди", "стоп", "остальное", "только"}
+        or any(w.startswith(CORRECTION) for w in words)
+    )
     if not (undo or fix or named or "по" in words):
         return previous
     p = branch.predict(tokens, history)
     mode, score = p["mode"], p["confidence"]
-    if mode == "pass" or score < .72:
+    if mode == "pass" or score < 0.72:
         return previous
     slots, fields, source = p["actions"][0]["slots"], p["tracking"], p["source"]
     topic, index, topic_index = p["question"], 0, 0
     if mode in ("previous", "start"):
-        if (len(history.topics) < 2 or slots or original or not undo or score < .84 or
-                not any(w.startswith(("сообщен", "вопрос", "запрос", "диалог", "бесед", "переписк",
-                                      "разговор", "ответ", "шаг", "реплик", "спрашивал", "начинали",
-                                      "начали", "началось", "стартовали")) for w in words)):
+        if (
+            len(history.topics) < 2
+            or slots
+            or original
+            or not undo
+            or score < 0.84
+            or not any(
+                w.startswith(
+                    (
+                        "сообщен",
+                        "вопрос",
+                        "запрос",
+                        "диалог",
+                        "бесед",
+                        "переписк",
+                        "разговор",
+                        "ответ",
+                        "шаг",
+                        "реплик",
+                        "спрашивал",
+                        "начинали",
+                        "начали",
+                        "началось",
+                        "стартовали",
+                    )
+                )
+                for w in words
+            )
+        ):
             return previous
-        if mode == "previous" and not any(w.startswith(("предыду", "прошл", "предпослед", "шаг", "перед")) for w in words):
+        if mode == "previous" and not any(
+            w.startswith(("предыду", "прошл", "предпослед", "шаг", "перед")) for w in words
+        ):
             return previous
-        if any(w.startswith(("пар", "занят", "подсч", "окон", "окн", "перерыв", "обед", "количеств", "врем",
-                             "предмет", "групп", "дат", "день", "дисципл")) for w in words):
+        if any(
+            w.startswith(
+                (
+                    "пар",
+                    "занят",
+                    "подсч",
+                    "окон",
+                    "окн",
+                    "перерыв",
+                    "обед",
+                    "количеств",
+                    "врем",
+                    "предмет",
+                    "групп",
+                    "дат",
+                    "день",
+                    "дисципл",
+                )
+            )
+            for w in words
+        ):
             return previous
         index = 1 if mode == "previous" else len(history.topics) - 1
         fields = dict.fromkeys(tracking.FIELDS, "keep")
@@ -109,8 +234,14 @@ def resolve(previous, branch, tokens, history):
             slot = prior["slots"][0]
             key = slot["name"]
             prefix = [t.key for t in tokens if t.end <= slot["start"]]
-            if (key in ("date", "group") and key in named and prefix and prefix[-1] in ("до", "перед")
-                    and fields[key] in ("back", "set") and source == "keep"):
+            if (
+                key in ("date", "group")
+                and key in named
+                and prefix
+                and prefix[-1] in ("до", "перед")
+                and fields[key] in ("back", "set")
+                and source == "keep"
+            ):
                 anchor = key
                 fields[key], slots = "set", prior["slots"]
         if not tracking.consistent(slots, fields, tokens, branch.vocab, prior["slots"]):
@@ -137,30 +268,47 @@ def resolve(previous, branch, tokens, history):
             if source in ("back", "initial"):
                 if not any(w.startswith(("тип", "смысл", "суть", "вид")) or w == "сам" for w in words):
                     return previous
-                topic_index = (len(history.topics) - 1 if source == "initial" else
-                               next((i for i, v in enumerate(history.topics) if v != history.last), 0))
+                topic_index = (
+                    len(history.topics) - 1
+                    if source == "initial"
+                    else next((i for i, v in enumerate(history.topics) if v != history.last), 0)
+                )
                 if not topic_index:
                     return previous
                 topic = history.topics[topic_index]
             relation = "carry" if source == "keep" else "follow"
             label = "partial" if relation == "carry" else "refine"
         elif source == "set":
-            if (not fix or score < .89 or slots or previous.get("confidence") == 0
-                    or previous.get("relation") == "follow" or (previous.get("reliability") or 0) >= .9
-                    or any(v != "keep" for v in fields.values())):
+            if (
+                not fix
+                or score < 0.89
+                or slots
+                or previous.get("confidence") == 0
+                or previous.get("relation") == "follow"
+                or (previous.get("reliability") or 0) >= 0.9
+                or any(v != "keep" for v in fields.values())
+            ):
                 return previous
             relation, label = "follow", "refine"
-        elif (history.subject_active and all(fields[k] == "set" for k in ("group", "date"))
-              and fields["subject"] == "keep" and words & {"ней", "нему"} and "по" in words
-              and score >= .88 and previous.get("question") == history.last):
+        elif (
+            history.subject_active
+            and all(fields[k] == "set" for k in ("group", "date"))
+            and fields["subject"] == "keep"
+            and words & {"ней", "нему"}
+            and "по" in words
+            and score >= 0.88
+            and previous.get("question") == history.last
+        ):
             relation, label = "carry", "carry"
         elif slots:
-            if score < .86 or len(slots) != 1 or not (fix or "subject" in named):
+            if score < 0.86 or len(slots) != 1 or not (fix or "subject" in named):
                 return previous
             if any(v not in ("keep", "set") for v in fields.values()):
                 return previous
             relation, label = "carry", "repair"
-        elif fields == dict(group="keep", date="keep", subject="reset") and "subject" in named and score >= .9:
+        elif (
+            fields == dict(group="keep", date="keep", subject="reset") and "subject" in named and score >= 0.9
+        ):
             if not words & {"без", "всем", "все", "убери", "забудь"}:
                 return previous
             relation, label = "carry", "repair"
@@ -172,9 +320,17 @@ def resolve(previous, branch, tokens, history):
         if fields["subject"] not in ("reset", "keep"):
             return previous
         fields["subject"] = "reset"
-    result = dict(schema=previous["schema"], version=previous["version"], actions=[dict(p["actions"][0], slots=slots)],
-                  confidence=score, question=topic, question_confidence=score, tracking=fields,
-                  relation=relation, transition=label)
+    result = dict(
+        schema=previous["schema"],
+        version=previous["version"],
+        actions=[dict(p["actions"][0], slots=slots)],
+        confidence=score,
+        question=topic,
+        question_confidence=score,
+        tracking=fields,
+        relation=relation,
+        transition=label,
+    )
     if index:
         result["reference"] = index + 1
     if topic_index:

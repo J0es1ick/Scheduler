@@ -2,9 +2,8 @@ from collections import Counter
 
 import numpy as np
 
-from ...network import softmax
-from .. import doubts
-from ..data import BREAKS, LIVE
+from ai.dialogue import BREAKS, LIVE, doubts
+from ai.model.network import softmax
 
 LABELS = ("direct", "outside", "date", "group", "minutes", "kind")
 READ = {"schedule", "next_lesson"}
@@ -12,11 +11,11 @@ READ = {"schedule", "next_lesson"}
 
 def initialize(size, rng):
     return {
-        "input": rng.normal(0, .055, (size, 48)).astype(np.float32),
+        "input": rng.normal(0, 0.055, (size, 48)).astype(np.float32),
         "bias": np.zeros(48, np.float32),
-        "output": rng.normal(0, .14, (48, len(LABELS) + 1)).astype(np.float32),
+        "output": rng.normal(0, 0.14, (48, len(LABELS) + 1)).astype(np.float32),
         "offset": np.zeros(len(LABELS) + 1, np.float32),
-        "scale": np.array([1., 0., .45, .8], np.float32),
+        "scale": np.array([1.0, 0.0, 0.45, 0.8], np.float32),
     }
 
 
@@ -25,15 +24,21 @@ def sigmoid(x):
 
 
 def logit_input(p):
-    return float(-np.log10(max(1.e-6, 1 - p))) / 3
+    return float(-np.log10(max(1.0e-6, 1 - p))) / 3
 
 
 def signals(proposal, tokens, history, trace):
     words = [token.key for token in tokens]
-    x = {"length": min(1., len(tokens) / 16), "depth": len(history.topics) / 15,
-         "selected": int(history.selected), "duration": int(history.duration),
-         "last:" + history.last: 1, "pending:" + history.pending: 1,
-         "evidence:" + history.evidence: 1, "conflict:" + proposal.get("conflict", ""): 1}
+    x = {
+        "length": min(1.0, len(tokens) / 16),
+        "depth": len(history.topics) / 15,
+        "selected": int(history.selected),
+        "duration": int(history.duration),
+        "last:" + history.last: 1,
+        "pending:" + history.pending: 1,
+        "evidence:" + history.evidence: 1,
+        "conflict:" + proposal.get("conflict", ""): 1,
+    }
     for cue in doubts.cues(tokens):
         x["cue:" + cue] = 1
     for word in words:
@@ -70,7 +75,7 @@ def encode(vocab, values):
     row = np.zeros(len(vocab), np.float32)
     for k, v in values.items():
         if k in vocab:
-            row[vocab[k]-1] = v
+            row[vocab[k] - 1] = v
     return row
 
 
@@ -80,9 +85,12 @@ def forward(params, x):
 
 
 def direct(result):
-    return (len(result["actions"]) == 1 and result["actions"][0]["intent"] in READ
-            and min(result["confidence"], result.get("question_confidence", 0)) >= .7
-            and not result.get("conflict", "").startswith(("ask_", "check_")))
+    return (
+        len(result["actions"]) == 1
+        and result["actions"][0]["intent"] in READ
+        and min(result["confidence"], result.get("question_confidence", 0)) >= 0.7
+        and not result.get("conflict", "").startswith(("ask_", "check_"))
+    )
 
 
 class Judge:
@@ -90,7 +98,7 @@ class Judge:
         self.params = params
         self.vocab = vocab
         slope, _, limit, threshold = params["scale"]
-        if not (slope > 0 and 0 <= limit <= 1 and .7 <= float(threshold) <= 1):
+        if not (slope > 0 and 0 <= limit <= 1 and 0.7 <= float(threshold) <= 1):
             raise ValueError("invalid calibration")
 
     def assess(self, proposal, tokens, history, trace):
@@ -115,20 +123,31 @@ class Judge:
             return result
         if any(a["intent"] not in READ | {"unknown"} for a in proposal["actions"]):
             return result
-        if answered and proposal.get("relation") in ("carry", "repair") and proposal["confidence"] >= .9:
+        if answered and proposal.get("relation") in ("carry", "repair") and proposal["confidence"] >= 0.9:
             bindings = [s for s in proposal["actions"][0]["slots"] if s["name"] == field]
-            if (len(bindings) == 1 and history.evidence.endswith("_" + field)
-                    and not doubts.refers_to_previous(tokens) and "choice" not in doubts.cues(tokens)):
+            if (
+                len(bindings) == 1
+                and history.evidence.endswith("_" + field)
+                and not doubts.refers_to_previous(tokens)
+                and "choice" not in doubts.cues(tokens)
+            ):
                 return result
         doubt = trace[-1]
         action = doubt["actions"][0]
         slots = [s for s in action["slots"] if s["name"] == field]
-        if len(slots) > 2 or doubt["confidence"] < .55:
+        if len(slots) > 2 or doubt["confidence"] < 0.55:
             slots = []
-        compare = (len(slots) == 1 and history.evidence == "other_" + field
-                   and doubts.refers_to_previous(tokens))
+        compare = (
+            len(slots) == 1 and history.evidence == "other_" + field and doubts.refers_to_previous(tokens)
+        )
         intent = "next_lesson" if history.last in LIVE else "schedule"
         result = {k: v for k, v in result.items() if k in ("schema", "version", "reliability")}
-        return {**result, "question": history.last, "relation": "carry", "confidence": score,
-                "question_confidence": score, "conflict": ("check_" if compare else "ask_") + field,
-                "actions": [{**action, "intent": intent, "slots": slots}]}
+        return {
+            **result,
+            "question": history.last,
+            "relation": "carry",
+            "confidence": score,
+            "question_confidence": score,
+            "conflict": ("check_" if compare else "ask_") + field,
+            "actions": [{**action, "intent": intent, "slots": slots}],
+        }

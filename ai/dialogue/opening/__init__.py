@@ -1,16 +1,42 @@
 import re
 from collections import Counter
 
-from ... import features, network
-from ...schema import CONTEXTS, INTENTS, QUESTIONS, TAGS, decode
-from ..audit.resolve import DATE_WORDS, LEXICON
-from ..replay.resolve import EXCLUDE
+from ai.dialogue.audit.resolve import DATE_WORDS, LEXICON
+from ai.dialogue.replay.resolve import EXCLUDE
+from ai.model import features, network
+from ai.schema import CONTEXTS, INTENTS, QUESTIONS, TAGS, decode
 
 GROUP = re.compile(r"(?:[a-zа-я]{1,6}|0{1,3})[-/]0{1,5}[a-zа-я]?")
 MARKERS = ("по", "про", "предмет", "дисциплина")
-FILLER = ("пожалу", "плиз", "помог", "подскаж", "скаж", "чекн", "хоч", "нуж",
-          "глян", "покаж", "показ", "гляде", "посмотр", "интерес", "мог", "мож", "групп",
-          "хотел", "очень", "имеет", "буд", "если", "мне", "тако", "како", "каки", "проверь")
+FILLER = (
+    "пожалу",
+    "плиз",
+    "помог",
+    "подскаж",
+    "скаж",
+    "чекн",
+    "хоч",
+    "нуж",
+    "глян",
+    "покаж",
+    "показ",
+    "гляде",
+    "посмотр",
+    "интерес",
+    "мог",
+    "мож",
+    "групп",
+    "хотел",
+    "очень",
+    "имеет",
+    "буд",
+    "если",
+    "мне",
+    "тако",
+    "како",
+    "каки",
+    "проверь",
+)
 
 
 def cue(word):
@@ -39,21 +65,27 @@ def cue(word):
 
 
 def initialize(size, rng):
-    return network.initialize(size, rng, width=24, hidden=32, questions=True,
-                              extra_heads={"track_request": ("pass", "schedule")})
+    return network.initialize(
+        size, rng, width=24, hidden=32, questions=True, extra_heads={"track_request": ("pass", "schedule")}
+    )
 
 
 def terms(token):
     word = token.key
-    return ("word:" + word, "prefix:" + word[:4], "ending:" + word[-2:],
-            "length:" + str(min(len(word), 10)), "cue:" + cue(word))
+    return (
+        "word:" + word,
+        "prefix:" + word[:4],
+        "ending:" + word[-2:],
+        "length:" + str(min(len(word), 10)),
+        "cue:" + cue(word),
+    )
 
 
 def vocabulary(rows):
     counts = Counter(k for row in rows for token in row.tokens for k in terms(token))
     keys = ["context:" + c for c in CONTEXTS] + ["open", "left", "right", "after", "inside"]
     keys += sorted(k for k, n in counts.items() if n >= 4)
-    return {k: i+1 for i, k in enumerate(keys)}
+    return {k: i + 1 for i, k in enumerate(keys)}
 
 
 def encode(vocab, tokens, mask=()):
@@ -76,7 +108,7 @@ def encode(vocab, tokens, mask=()):
             distance = int(rest[-1] == "cue:marker")
         if i == 0:
             values.append(vocab["left"])
-        if i == len(tokens)-1:
+        if i == len(tokens) - 1:
             values.append(vocab["right"])
         rows.append(values)
     return rows
@@ -89,17 +121,20 @@ class Opening:
     def predict(self, tokens):
         prediction = self._predict(tokens)
         action, topic, confidence, question_score = prediction
-        if not .5 <= confidence < .8 or question_score < .9:
+        if not 0.5 <= confidence < 0.8 or question_score < 0.9:
             return prediction
         slots = {s["name"]: s for s in action["slots"]}
         if slots.keys() != {"subject", "date", "group"}:
             return prediction
         subject = slots["subject"]
-        mask = {i for i, t in enumerate(tokens) if subject["start"] <= t.start < subject["end"]
-                and len(t.key) > 2 and cue(t.key) == "word"}
+        mask = {
+            i
+            for i, t in enumerate(tokens)
+            if subject["start"] <= t.start < subject["end"] and len(t.key) > 2 and cue(t.key) == "word"
+        }
         if mask:
             other, kind, score, certainty = self._predict(tokens, mask)
-            if other == action and kind == topic and score >= .8 and certainty >= .9:
+            if other == action and kind == topic and score >= 0.8 and certainty >= 0.9:
                 return action, topic, score, min(question_score, certainty)
         return prediction
 

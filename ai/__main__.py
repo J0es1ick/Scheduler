@@ -2,21 +2,23 @@ import argparse
 import json
 from pathlib import Path
 
-from .runtime import Model
-from .schema import CONTEXTS
+from ai.runtime import Model
+from ai.schema import CONTEXTS
 
 
 def describe(model, text, context):
     result = model.parse(text, context)
     for action in result["actions"]:
-        action["text"] = text[action["start"]:action["end"]]
+        action["text"] = text[action["start"] : action["end"]]
         for slot in action["slots"]:
-            slot["value"] = text[slot["start"]:slot["end"]]
+            slot["value"] = text[slot["start"] : slot["end"]]
     return json.dumps(result, indent=2, ensure_ascii=False)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Проверка разбора текста Scheduler AI без подключения к ботам")
+    parser = argparse.ArgumentParser(
+        description="Проверка разбора текста Scheduler AI без подключения к ботам"
+    )
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--context", choices=CONTEXTS, default="free")
     parser.add_argument("text", nargs="?")

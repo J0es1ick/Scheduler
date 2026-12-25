@@ -3,8 +3,8 @@ import json
 import sys
 from pathlib import Path
 
-from .runtime import Model
-from .server import parse_request
+from ai.runtime import Model
+from ai.server import parse_request
 
 
 def main():

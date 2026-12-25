@@ -91,7 +91,7 @@ func scoreDialogues(t *testing.T, parser Parser, version, name string) dialogueR
 	if name == "field25clean" || name == "field25barrier" {
 		file = "field25audit"
 	}
-	f, err := os.Open(filepath.Join("../../ai/data/dialogue", file+".tsv"))
+	f, err := os.Open(filepath.Join("../../ai/data/evaluation/dialogue", file+".tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}

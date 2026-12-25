@@ -1,8 +1,8 @@
 import numpy as np
 
-from ... import features, network
-from .. import tracking
-from ..origin import timeline_params
+from ai.dialogue import tracking
+from ai.dialogue.origin import timeline_params
+from ai.model import features, network
 
 
 def initialize(size, rng):
@@ -14,17 +14,19 @@ def initialize(size, rng):
 
 def events(path, field, keep):
     i = tracking.FIELDS.index(field)
-    return [[1 + int(keep) * 8 + ((v >> i) & 1) + ((v >> (i+4)) & 1) * 2 + ((v >> (i+8)) & 1) * 4]
-            for v in path]
+    return [
+        [1 + int(keep) * 8 + ((v >> i) & 1) + ((v >> (i + 4)) & 1) * 2 + ((v >> (i + 8)) & 1) * 4]
+        for v in path
+    ]
 
 
 class Audit(tracking.Tracker):
     def trace(self, path, field, keep):
         if not path:
-            return 0, 0.
+            return 0, 0.0
         x = features.batch([events(path, field, keep)])
         scores = network.forward(timeline_params(self.params), x)[0][0][:, 0, 1]
-        hits = np.flatnonzero(scores > .5)
+        hits = np.flatnonzero(scores > 0.5)
         if len(hits) != 1:
-            return 0, 0.
+            return 0, 0.0
         return int(hits[0]) + 1, float(scores[hits[0]])

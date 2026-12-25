@@ -1,6 +1,6 @@
-from .. import features, network
-from ..schema import QUESTIONS
-from . import EVIDENCE, encode, focus
+from ai.dialogue import EVIDENCE, encode, focus
+from ai.model import features, network
+from ai.schema import QUESTIONS
 
 
 def history_keys(history):
@@ -11,8 +11,10 @@ def history_keys(history):
 
 
 def extend_vocabulary(vocab):
-    for name in [*("evidence:" + e for e in EVIDENCE),
-                 *(f"trail:{topic}:{i}" for topic in QUESTIONS for i in range(5))]:
+    for name in [
+        *("evidence:" + e for e in EVIDENCE),
+        *(f"trail:{topic}:{i}" for topic in QUESTIONS for i in range(5)),
+    ]:
         if name not in vocab:
             vocab[name] = len(vocab) + 1
 
@@ -34,7 +36,10 @@ def consensus(previous, turn, focused, tokens, history):
     if not focused or (focused["question"], focused["relation"]) != (turn["question"], turn["relation"]):
         return None
     mode, topic = focused["relation"], focused["question"]
-    if mode not in ("follow", "recall") or min(turn["question_confidence"], focused["question_confidence"]) < .95:
+    if (
+        mode not in ("follow", "recall")
+        or min(turn["question_confidence"], focused["question_confidence"]) < 0.95
+    ):
         return None
     words = [token.key for token in tokens]
     if {"или", "либо", "не"} & set(words) or words.count("то") >= 2 and "ли" in words:
@@ -45,24 +50,44 @@ def consensus(previous, turn, focused, tokens, history):
     if mode == "recall" and not focused.get("reference"):
         return None
     if action["intent"] == "teacher" and not action["slots"]:
-        if (slots or turn["actions"][0]["slots"] or topic not in ("first", "last")
-                or min(focused["confidence"], turn["confidence"]) < .95
-                or not any(w.startswith(("пар", "заняти", "лекци")) for w in words)
-                or any(w.startswith(("препод", "вед", "читает", "кто", "кого")) for w in words)):
+        if (
+            slots
+            or turn["actions"][0]["slots"]
+            or topic not in ("first", "last")
+            or min(focused["confidence"], turn["confidence"]) < 0.95
+            or not any(w.startswith(("пар", "заняти", "лекци")) for w in words)
+            or any(w.startswith(("препод", "вед", "читает", "кто", "кого")) for w in words)
+        ):
             return None
     elif action["intent"] == "schedule" and not previous.get("relation"):
-        if (previous.get("question") != topic or previous.get("question_confidence", 0) < .9
-                or len(slots) != 1 or slots[0]["name"] not in ("group", "date")
-                or any(s["name"] != slots[0]["name"] for s in action["slots"]) or len(action["slots"]) > 1
-                or slots[0]["name"] == "date" and topic in ("current", "next")):
+        if (
+            previous.get("question") != topic
+            or previous.get("question_confidence", 0) < 0.9
+            or len(slots) != 1
+            or slots[0]["name"] not in ("group", "date")
+            or any(s["name"] != slots[0]["name"] for s in action["slots"])
+            or len(action["slots"]) > 1
+            or slots[0]["name"] == "date"
+            and topic in ("current", "next")
+        ):
             return None
         if mode == "recall":
-            if (min(turn["confidence"], focused["confidence"]) < .7 or focused["confidence"] < .9
-                    or proposal != turn["actions"][0] or not any(w.startswith(
-                        ("верн", "напомн", "повтор", "назад", "обратно", "снова")) for w in words)):
+            if (
+                min(turn["confidence"], focused["confidence"]) < 0.7
+                or focused["confidence"] < 0.9
+                or proposal != turn["actions"][0]
+                or not any(
+                    w.startswith(("верн", "напомн", "повтор", "назад", "обратно", "снова")) for w in words
+                )
+            ):
                 return None
-        elif (topic != history.last or history.evidence not in ("other_date", "same_date")
-              or focused["confidence"] < .82 or action["slots"] != slots or "же" not in words):
+        elif (
+            topic != history.last
+            or history.evidence not in ("other_date", "same_date")
+            or focused["confidence"] < 0.82
+            or action["slots"] != slots
+            or "же" not in words
+        ):
             return None
         else:
             focused = {**focused, "relation": "carry"}
@@ -84,12 +109,16 @@ def resolve(previous, turn, tokens, history, focused=None):
     mode = turn["relation"]
     if mode.startswith("ask_") or mode in ("new", "pass"):
         return previous
-    if min(turn["question_confidence"], turn["confidence"]) < .91:
+    if min(turn["question_confidence"], turn["confidence"]) < 0.91:
         return previous
-    if previous.get("relation") and previous["confidence"] > .92:
+    if previous.get("relation") and previous["confidence"] > 0.92:
         return previous
     if mode == "recall" and not turn.get("reference"):
         return previous
-    if mode == "follow" and previous.get("question") != turn["question"] and turn["question_confidence"] < .97:
+    if (
+        mode == "follow"
+        and previous.get("question") != turn["question"]
+        and turn["question_confidence"] < 0.97
+    ):
         return previous
     return focus.resolve(previous, turn, tokens, history)

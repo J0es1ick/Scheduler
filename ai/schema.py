@@ -2,14 +2,36 @@ import re
 from dataclasses import dataclass
 
 INTENTS = (
-    "unknown", "schedule", "register", "change_group", "daily_on", "daily_off",
-    "lesson_room", "note", "export", "reminder", "teacher", "next_lesson",
+    "unknown",
+    "schedule",
+    "register",
+    "change_group",
+    "daily_on",
+    "daily_off",
+    "lesson_room",
+    "note",
+    "export",
+    "reminder",
+    "teacher",
+    "next_lesson",
 )
-WRITE_INTENTS = frozenset({"register", "change_group", "daily_on", "daily_off", "note", "lesson_room", "reminder"})
+WRITE_INTENTS = frozenset(
+    {"register", "change_group", "daily_on", "daily_off", "note", "lesson_room", "reminder"}
+)
 QUESTIONS = ("day", "first", "last", "span", "count", "gaps", "lunch", "current", "next")
 SLOTS = (
-    "group", "university", "teacher", "role", "date", "time", "subject",
-    "room", "note", "format", "minutes", "scope",
+    "group",
+    "university",
+    "teacher",
+    "role",
+    "date",
+    "time",
+    "subject",
+    "room",
+    "note",
+    "format",
+    "minutes",
+    "scope",
 )
 TAGS = ("O",) + tuple(f"{prefix}-{name}" for name in SLOTS for prefix in ("B", "I"))
 CONTEXTS = ("free", "setup", "lesson")

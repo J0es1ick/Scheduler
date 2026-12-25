@@ -1,15 +1,15 @@
 import numpy as np
 
-from .. import features, network
-from ..schema import QUESTIONS
-from . import LIMIT, MODES, Dialogue, encode
+from ai.dialogue import LIMIT, MODES, Dialogue, encode
+from ai.model import features, network
+from ai.schema import QUESTIONS
 
 RELATIONS = (*MODES, "repair", "recall")
 
 
 def initialize(size, rng):
     params = network.initialize(size, rng, width=32, hidden=32, questions=True, actions=RELATIONS)
-    params["pointer"] = rng.normal(0, .125, (64, len(QUESTIONS) + 1)).astype(np.float32)
+    params["pointer"] = rng.normal(0, 0.125, (64, len(QUESTIONS) + 1)).astype(np.float32)
     return params
 
 
@@ -46,23 +46,37 @@ def resolve(base, turn, history, *, refinement=False):
     schedule = {"schedule", "next_lesson"}
     intents = {action["intent"] for action in base["actions"]}
     if mode == "pass":
-        if turn["confidence"] >= .85 and intents <= schedule:
+        if turn["confidence"] >= 0.85 and intents <= schedule:
             return {**base, "confidence": 0.0}
         return base
     if mode == "recall":
-        if confidence < .7 and base.get("relation") and min(base["confidence"], base["question_confidence"]) >= .9:
+        if (
+            confidence < 0.7
+            and base.get("relation")
+            and min(base["confidence"], base["question_confidence"]) >= 0.9
+        ):
             return base
         index = turn["reference"] - 1
-        if (confidence < .7 or not 0 <= index < len(history.topics)
-                or history.topics[index] != topic or topic in history.topics[:index]):
-            return {**base, "actions": turn["actions"], "confidence": 0.0, "question": topic,
-                    "question_confidence": turn["question_confidence"], "relation": ""}
-    if confidence < .7:
+        if (
+            confidence < 0.7
+            or not 0 <= index < len(history.topics)
+            or history.topics[index] != topic
+            or topic in history.topics[:index]
+        ):
+            return {
+                **base,
+                "actions": turn["actions"],
+                "confidence": 0.0,
+                "question": topic,
+                "question_confidence": turn["question_confidence"],
+                "relation": "",
+            }
+    if confidence < 0.7:
         return base
-    if mode in ("new", "follow") and len(base["actions"]) > 1 and confidence < .9:
+    if mode in ("new", "follow") and len(base["actions"]) > 1 and confidence < 0.9:
         return base
-    override = refinement and confidence >= .93 and intents <= schedule | {"unknown"}
-    if not override and base["confidence"] >= .9 and not intents <= schedule:
+    override = refinement and confidence >= 0.93 and intents <= schedule | {"unknown"}
+    if not override and base["confidence"] >= 0.9 and not intents <= schedule:
         if mode in ("new", "follow") or not intents <= {"unknown", "reminder", "change_group"}:
             return base
     if mode in ("carry", "own", "detail", "repair") and topic != history.last:
@@ -77,20 +91,20 @@ def resolve(base, turn, history, *, refinement=False):
     if len(set(names)) != len(names) or not set(names) <= allowed:
         return base
     if mode in ("new", "follow", "carry", "own", "detail"):
-        if not override and base.get("relation") and base["confidence"] >= .85 and confidence < .95:
+        if not override and base.get("relation") and base["confidence"] >= 0.85 and confidence < 0.95:
             return base
         if mode == "new" and not slots:
             return base
-        if mode == "new" and confidence < .85 and not intents <= schedule:
+        if mode == "new" and confidence < 0.85 and not intents <= schedule:
             return base
-        if mode in ("new", "follow") and confidence < .85 and base.get("question_confidence", 0) >= .9:
+        if mode in ("new", "follow") and confidence < 0.85 and base.get("question_confidence", 0) >= 0.9:
             return base
     return {**{k: v for k, v in base.items() if k != "reference"}, **turn}
 
 
 def bind_replacement(turn, history):
     mode = turn["relation"]
-    if mode not in ("carry", "repair", "own", "detail") or turn["confidence"] < .85:
+    if mode not in ("carry", "repair", "own", "detail") or turn["confidence"] < 0.85:
         return turn
     action = turn["actions"][0]
     names = {slot["name"] for slot in action["slots"]}
@@ -101,8 +115,12 @@ def bind_replacement(turn, history):
     if "minutes" in names and history.last not in ("gaps", "lunch"):
         return turn
     intent = "next_lesson" if history.last in ("current", "next") else "schedule"
-    return {**turn, "question": history.last, "question_confidence": turn["confidence"],
-            "actions": [{**action, "intent": intent}]}
+    return {
+        **turn,
+        "question": history.last,
+        "question_confidence": turn["confidence"],
+        "actions": [{**action, "intent": intent}],
+    }
 
 
 def recover(previous, turn, history):
@@ -111,23 +129,26 @@ def recover(previous, turn, history):
     if mode == "pass":
         return resolve(previous, turn, history)
     confidence = min(turn["question_confidence"], turn["confidence"])
-    if confidence < .7:
+    if confidence < 0.7:
         return previous
     intents = {action["intent"] for action in previous["actions"]}
-    duration = (history.last in ("lunch", "gaps") and turn["question"] == history.last
-                and mode in ("carry", "follow", "repair")
-                and any(s["name"] == "minutes" for s in turn["actions"][0]["slots"]))
+    duration = (
+        history.last in ("lunch", "gaps")
+        and turn["question"] == history.last
+        and mode in ("carry", "follow", "repair")
+        and any(s["name"] == "minutes" for s in turn["actions"][0]["slots"])
+    )
     if not intents <= {"schedule", "next_lesson", "unknown", "change_group", "reminder"}:
-        if not (duration and previous["confidence"] < .7 and len(previous["actions"]) > 1):
+        if not (duration and previous["confidence"] < 0.7 and len(previous["actions"]) > 1):
             return previous
-    if duration and mode == "follow" and previous["confidence"] < .7:
+    if duration and mode == "follow" and previous["confidence"] < 0.7:
         turn = {**turn, "relation": "carry"}
     if mode == "recall" and previous.get("relation") == "recall":
         if previous["confidence"] > confidence:
             return previous
-    if previous.get("relation") == "recall" and mode != "recall" and previous["confidence"] >= .9:
+    if previous.get("relation") == "recall" and mode != "recall" and previous["confidence"] >= 0.9:
         return previous
-    if previous.get("relation") and previous["confidence"] >= .7 and confidence < .9:
+    if previous.get("relation") and previous["confidence"] >= 0.7 and confidence < 0.9:
         return previous
     if mode == "detail" and not history.selected:
         return previous

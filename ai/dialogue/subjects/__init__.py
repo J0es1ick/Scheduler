@@ -1,12 +1,12 @@
-from .. import tracking
-from ..replay import Replay
+from ai.dialogue import tracking
+from ai.dialogue.replay import Replay
 
 
 def terms(rows):
     vocab = tracking.terms(rows)
     for k in ("depth", "held"):
         for bucket in range(5):
-            vocab[f"{k}:{bucket}"] = len(vocab)+1
+            vocab[f"{k}:{bucket}"] = len(vocab) + 1
     return vocab
 
 

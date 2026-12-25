@@ -1,8 +1,8 @@
 import numpy as np
 
-from ... import features, network
-from ...schema import TAGS
-from .. import tracking
+from ai.dialogue import tracking
+from ai.model import features, network
+from ai.schema import TAGS
 
 FIELDS = (*tracking.FIELDS, "topic")
 MODES = ("pass", "locate", "undo", "replace", "doubt")
@@ -11,7 +11,9 @@ HEADS = {"track_field": FIELDS}
 
 
 def initialize(size, rng):
-    params = network.initialize(size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS)
+    params = network.initialize(
+        size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS
+    )
     timeline = network.initialize(24, rng, width=16, hidden=16, actions=SOURCES)
     params.update({"timeline." + k: v for k, v in timeline.items()})
     return params
@@ -24,8 +26,10 @@ def timeline_params(params):
 def events(path, field, mode):
     shift = FIELDS.index(field)
     offset = ("locate", "undo", "replace").index(mode) * 8
-    return [[1 + offset + ((v >> shift) & 1) + 2 * ((v >> (shift+4)) & 1) + 4 * ((v >> (shift+8)) & 1)]
-            for v in path]
+    return [
+        [1 + offset + ((v >> shift) & 1) + 2 * ((v >> (shift + 4)) & 1) + 4 * ((v >> (shift + 8)) & 1)]
+        for v in path
+    ]
 
 
 class Origin(tracking.Tracker):
@@ -36,8 +40,11 @@ class Origin(tracking.Tracker):
         mode = MODES[int(p.argmax())]
         field = FIELDS[int(fields[0].argmax())]
         score = float(min(p.max(), fields[0].max())) if mode != "pass" else float(p.max())
-        values = [(t, TAGS[int(s.argmax())], float(s.max())) for t, s in zip(tokens, slots[:, 0], strict=True)
-                  if s.argmax()]
+        values = [
+            (t, TAGS[int(s.argmax())], float(s.max()))
+            for t, s in zip(tokens, slots[:, 0], strict=True)
+            if s.argmax()
+        ]
         return mode, field, score, values
 
     def trace(self, path, field, mode):

@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ... import features, network
-from .. import tracking
+from ai.dialogue import tracking
+from ai.model import features, network
 
 KEYS = (*tracking.FIELDS, "topic")
 OPS = ("keep", "back", "initial")
@@ -20,16 +20,22 @@ class Plan:
 
 
 def initialize(size, rng):
-    params = network.initialize(size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS)
+    params = network.initialize(
+        size, rng, width=32, hidden=32, questions=True, actions=MODES, extra_heads=HEADS
+    )
     for name, n, m in (("compare", WIDTH, 32), ("verdict", 32, len(VERDICTS))):
-        params[name] = rng.normal(0, n ** -.5, (n, m)).astype(np.float32)
+        params[name] = rng.normal(0, n**-0.5, (n, m)).astype(np.float32)
         params[name + ".bias"] = np.zeros(m, dtype=np.float32)
     return params
 
 
 def proposal(result, history):
-    if (result.get("confidence", 0) < .7 or result.get("question_confidence", 0) < .7
-            or len(result.get("actions", [])) != 1 or result["actions"][0]["slots"]):
+    if (
+        result.get("confidence", 0) < 0.7
+        or result.get("question_confidence", 0) < 0.7
+        or len(result.get("actions", [])) != 1
+        or result["actions"][0]["slots"]
+    ):
         return Plan("pass")
     fields = result.get("tracking")
     index = result.get("reference", 0)
@@ -80,7 +86,14 @@ def compare_features(modes, fields, candidate, h):
         vec.extend((probs.max(), chosen, probs[0], float(not ops or op == ops[i])))
         if ops:
             confidence = min(confidence, float(probs.max()))
-    vec.extend((float(decision == candidate), confidence, float(available(decision, h)), float(available(candidate, h))))
+    vec.extend(
+        (
+            float(decision == candidate),
+            confidence,
+            float(available(decision, h)),
+            float(available(candidate, h)),
+        )
+    )
     return decision, confidence, np.array(vec, dtype=np.float32)
 
 
@@ -95,6 +108,8 @@ class Review(tracking.Tracker):
         heads, _ = network.forward(self.params, inputs)
         fields = {k[6:]: p[0] for k, p in zip(sorted(HEADS), heads[3:], strict=True)}
         current = proposal(result, history)
-        plan, confidence, x = compare_features(heads[0][:, 0].mean(axis=0), [fields[k] for k in KEYS], current, history)
+        plan, confidence, x = compare_features(
+            heads[0][:, 0].mean(axis=0), [fields[k] for k in KEYS], current, history
+        )
         probs, _ = classify(self.params, x)
         return plan, confidence, VERDICTS[int(probs.argmax())], float(probs.max())

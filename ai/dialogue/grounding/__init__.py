@@ -1,7 +1,7 @@
 import numpy as np
 
-from ...catalog import WIDTH
-from ..planning import ListwiseRanker
+from ai.dialogue.planning import ListwiseRanker
+from ai.model.catalog import WIDTH
 
 EVIDENCE = WIDTH + 8
 INPUT = WIDTH + EVIDENCE + 1
@@ -9,7 +9,7 @@ HIDDEN = 32
 
 
 def matrix(rows, evidence):
-    x = np.zeros((len(rows)+1, INPUT), dtype=np.float32)
+    x = np.zeros((len(rows) + 1, INPUT), dtype=np.float32)
     x[:-1, :WIDTH] = rows
     x[:-1, WIDTH:-1] = evidence
     x[-1, -1] = 1

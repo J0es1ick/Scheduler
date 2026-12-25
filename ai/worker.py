@@ -1,20 +1,19 @@
 import argparse
 import json
 import os
-from pathlib import Path
-import shutil
 import re
-import subprocess
-import sys
+import shutil
 import tempfile
 import time
+from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
-from .release import acceptance, passed
-from .runtime import Model
-from .train import digest
-from .corpus import training_files
+
+from ai.release import acceptance, passed
+from ai.runtime import Model
+from ai.training.metadata import corpus_digest
+from ai.training.pipeline import run_pipeline
 
 LOCK = 817345703
 
@@ -26,7 +25,9 @@ def claim(conn):
         conn.execute("DELETE FROM ai_dialogs WHERE expires_at<=now()")
         conn.execute("DELETE FROM scheduler_access WHERE expires_at<=now()")
         conn.execute("DELETE FROM max_deliveries WHERE expires_at<now()-interval '2 days'")
-        conn.execute("UPDATE ai_runs SET status='failed',finished_at=now() WHERE invalidated AND status IN ('queued','running')")
+        conn.execute(
+            "UPDATE ai_runs SET status='failed',finished_at=now() WHERE invalidated AND status IN ('queued','running')"
+        )
         conn.execute("""
             WITH counts AS (
                 SELECT count(*) n FROM ai_examples e
@@ -43,67 +44,30 @@ def claim(conn):
             AND NOT EXISTS(SELECT 1 FROM ai_runs WHERE created_at>now()-interval '1 hour')
             ON CONFLICT DO NOTHING
         """)
-        job = conn.execute("SELECT id,status FROM ai_runs WHERE status IN ('running','queued') FOR UPDATE").fetchone()
+        job = conn.execute(
+            "SELECT id,status FROM ai_runs WHERE status IN ('running','queued') FOR UPDATE"
+        ).fetchone()
         if not job:
             return None
         run, status = job
         if status == "queued":
-            conn.execute("""
+            conn.execute(
+                """
                 INSERT INTO ai_run_examples SELECT %s,e.id FROM ai_examples e
                 JOIN ai_contributions c ON c.example_id=e.id JOIN scheduler_accounts a ON c.account_id=a.id
                 WHERE a.training_consent AND e.labels IS NOT NULL FOR SHARE OF e
-            """, (run,))
+            """,
+                (run,),
+            )
         conn.execute("UPDATE ai_runs SET status='running',started_at=now() WHERE id=%s", (run,))
-        rows = conn.execute("""
+        rows = conn.execute(
+            """
             SELECT labels->>'label',phrase FROM ai_run_examples r JOIN ai_examples e ON e.id=r.example_id
             WHERE r.run_id=%s ORDER BY e.id
-        """, (run,)).fetchall()
+        """,
+            (run,),
+        ).fetchall()
         return run, rows
-
-
-def train(root, examples):
-    env = {**os.environ, "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "PYTHONUTF8": "1"}
-    for key in list(env):
-        if key.startswith("PG") or any(word in key for word in ("SECRET", "TOKEN", "PASSWORD", "DATABASE", "ACCESS_KEY")):
-            del env[key]
-    def run(module, *args, data=None):
-        command = [sys.executable, "-m", "ai." + module, *map(str, args)]
-        settings = env if data is None else {**env, "SCHEDULER_AI_REVIEWED": "stdin"}
-        subprocess.run(command, env=settings, check=True, input=data, timeout=86400)
-    run("train", "--out", root / "0", data=json.dumps(examples).encode())
-    prev = root / "0" / "model.npz"
-    stages = (
-        ("train", ["--chains", 9000]),
-        ("train", ["--long", "--chains", 9600]),
-        ("retrain", ["--chains", 2400, "--rehearsal", 1600]),
-        ("train_doubts", ["--size", 60000]),
-        ("confidence.train", ["--data", root / "judge.npz"]),
-        ("train_focus", []),
-        ("train_trajectory", []),
-        ("train_tracking", []),
-        ("train_ranking", []),
-        ("train_transition", []),
-        ("train_selective", []),
-        ("train_isolation", []),
-        ("review.train", []),
-        ("origin.train", []),
-        ("audit.train", []),
-        ("replay.train", []),
-        ("subjects.train", []),
-    )
-    for i, (stage, extra) in enumerate(stages, 1):
-        if stage == "confidence.train":
-            run("dialogue.confidence.collect", "--base", prev, "--out", root / "judge.npz",
-                "--size", 36000, "--holdout", 2400)
-        run("dialogue." + stage, "--base", prev, "--out", root / str(i), *extra)
-        prev = root / str(i) / "model.npz"
-    run("catalog.train", "--base", prev, "--out", root / "catalog")
-    run("dialogue.opening.train", "--base", root / "catalog" / "model.npz", "--out", root / "opening")
-    run("dialogue.switching.train", "--base", root / "opening" / "model.npz", "--out", root / "switching")
-    run("dialogue.planning.train", "--base", root / "switching" / "model.npz", "--out", root / "planning")
-    run("dialogue.grounding.train", "--base", root / "planning" / "model.npz", "--out", root / "grounding")
-    run("dialogue.shorthand.train", "--base", root / "grounding" / "model.npz", "--out", root / "shorthand")
-    return root / "shorthand" / "model.npz"
 
 
 def publish(conn, registry):
@@ -136,25 +100,36 @@ def tick(conn, registry):
     try:
         with tempfile.TemporaryDirectory(dir=registry) as folder:
             root = Path(folder)
-            path = train(root, rows)
+            path = run_pipeline(root, rows)
             report = acceptance(path, previous)
-            report.update(seconds=round(time.monotonic()-started, 2), examples=len(rows),
-                          corpus=digest(training_files()),
-                          train_peak_bytes=max(json.loads(p.read_text(encoding="utf-8")).get("peak_memory_bytes") or 0
-                                               for p in root.glob("*/report.json")))
+            report.update(
+                seconds=round(time.monotonic() - started, 2),
+                examples=len(rows),
+                corpus=corpus_digest(),
+                train_peak_bytes=max(
+                    json.loads(p.read_text(encoding="utf-8")).get("peak_memory_bytes") or 0
+                    for p in root.glob("*/report.json")
+                ),
+            )
             with conn.transaction():
-                invalid, = conn.execute("SELECT invalidated FROM ai_runs WHERE id=%s FOR UPDATE", (run,)).fetchone()
+                (invalid,) = conn.execute(
+                    "SELECT invalidated FROM ai_runs WHERE id=%s FOR UPDATE", (run,)
+                ).fetchone()
                 if invalid:
                     conn.execute("UPDATE ai_runs SET status='failed',finished_at=now() WHERE id=%s", (run,))
                     return
                 dest = registry / (report["version"] + ".npz")
                 if not dest.exists():
                     shutil.move(path, dest)
-                conn.execute("UPDATE ai_runs SET status=%s,metrics=%s,version=%s,finished_at=now() WHERE id=%s",
-                             ("verified" if passed(report) else "failed", Jsonb(report), report["version"], run))
+                conn.execute(
+                    "UPDATE ai_runs SET status=%s,metrics=%s,version=%s,finished_at=now() WHERE id=%s",
+                    ("verified" if passed(report) else "failed", Jsonb(report), report["version"], run),
+                )
     except Exception as error:
-        conn.execute("UPDATE ai_runs SET status='failed',metrics=%s,finished_at=now() WHERE id=%s",
-                     (Jsonb({"failure": type(error).__name__}), run))
+        conn.execute(
+            "UPDATE ai_runs SET status='failed',metrics=%s,finished_at=now() WHERE id=%s",
+            (Jsonb({"failure": type(error).__name__}), run),
+        )
         print("training failed:", type(error).__name__, flush=True)
 
 

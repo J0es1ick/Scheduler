@@ -1,31 +1,45 @@
 import argparse
-import re
 import json
-from zipfile import BadZipFile
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from zipfile import BadZipFile
 
-from .dialogue import History
-from .runtime import Model
-from .catalog import WIDTH
-from .dialogue.grounding import EVIDENCE
-from .dialogue.shorthand import WIDTH as SHORTHAND_WIDTH
+from ai.dialogue import History
+from ai.dialogue.grounding import EVIDENCE
+from ai.dialogue.shorthand import WIDTH as SHORTHAND_WIDTH
+from ai.model.catalog import WIDTH
+from ai.runtime import Model
 
 MAX_BODY = 16384
 
 
 def valid_rows(rows, width):
-    return isinstance(rows, list) and 1 <= len(rows) <= 32 and all(
-        isinstance(row, list) and len(row) == width and
-        all(type(x) in (int, float) and 0 <= x <= 1 for x in row) for row in rows)
+    return (
+        isinstance(rows, list)
+        and 1 <= len(rows) <= 32
+        and all(
+            isinstance(row, list)
+            and len(row) == width
+            and all(type(x) in (int, float) and 0 <= x <= 1 for x in row)
+            for row in rows
+        )
+    )
 
 
 def parse_request(model, payload):
-    if isinstance(payload, dict) and "catalog" in payload and set(payload) <= {"catalog", "evidence", "shorthand"}:
+    if (
+        isinstance(payload, dict)
+        and "catalog" in payload
+        and set(payload) <= {"catalog", "evidence", "shorthand"}
+    ):
         rows = payload["catalog"]
         if not valid_rows(rows, WIDTH) and not (rows == [] and "shorthand" in payload):
             raise ValueError("invalid catalog features")
-        result = {"version": model.version, "scores": model.catalog.scores(rows).tolist() if rows and model.catalog else []}
+        result = {
+            "version": model.version,
+            "scores": model.catalog.scores(rows).tolist() if rows and model.catalog else [],
+        }
         if "shorthand" in payload:
             forms = payload["shorthand"]
             if not valid_rows(forms, SHORTHAND_WIDTH) or len(forms) > 12:
@@ -44,8 +58,12 @@ def parse_request(model, payload):
     history = None
     if "history" in payload:
         state = payload["history"]
-        if (payload.get("context", "free") != "free" or not isinstance(state, dict)
-                or not state.get("last") or set(state) - History.__dataclass_fields__.keys()):
+        if (
+            payload.get("context", "free") != "free"
+            or not isinstance(state, dict)
+            or not state.get("last")
+            or set(state) - History.__dataclass_fields__.keys()
+        ):
             raise ValueError("invalid history")
         for field in ("topics", "changes", "path"):
             if field in state:
