@@ -94,7 +94,13 @@ export function Assistant({ owner }: { owner: boolean }) {
         }
       }
       setData(await load());
-      setNotice(messages[action] ?? "Изменения применены");
+      if (action === "toggle" && "surface" in params && params.surface === "auto_training") {
+        setNotice(
+          "enabled" in params && params.enabled ? "Автообучение включено" : "Автообучение приостановлено",
+        );
+      } else {
+        setNotice(messages[action] ?? "Изменения применены");
+      }
     } catch (e) {
       setError(
         e instanceof APIError && e.status === 409

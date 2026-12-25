@@ -70,9 +70,9 @@ async function openSettings(page: Page, role = "owner") {
         if (body.action === "toggle") {
           if (body.surface === "all") settings.enabled = body.enabled;
           else if (body.surface === "mini") settings.mini_enabled = body.enabled;
+          else if (body.surface === "auto_training") settings.auto_training = body.enabled;
         } else if (body.action === "settings") {
           settings.interval_days = body.interval_days;
-          settings.auto_training = body.auto_training;
           settings.threshold = body.threshold;
         }
         settings.version++;
@@ -196,22 +196,30 @@ test("AI switches persist without saving the training draft", async ({ page }) =
   const mini = page.getByRole("switch", { name: "AI в миниаппе" });
   await mini.click();
   await expect(mini).not.toBeChecked();
-  await page.getByRole("switch", { name: "Автообучение" }).click();
+  const auto = page.getByRole("switch", { name: "Автообучение" });
+  await auto.click();
+  await expect(page.getByRole("status")).toContainText("Автообучение приостановлено");
+  await expect(auto).not.toBeChecked();
+  await expect(interval).toHaveValue("14");
+  expect(writes[2]).toEqual({ action: "toggle", surface: "auto_training", enabled: false, version: 3 });
   await page.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Параметры обучения сохранены");
-  expect(writes[2]).toEqual({
+  expect(writes[3]).toEqual({
     action: "settings",
-    auto_training: false,
     interval_days: 14,
     threshold: 100,
-    version: 3,
+    version: 4,
   });
   await page.reload();
   await page.getByRole("button", { name: "Включить AI" }).click();
   await expect(page.getByRole("button", { name: "Выключить AI" })).toBeVisible();
   await expect(interval).toHaveValue("14");
   await expect(mini).not.toBeChecked();
-  await expect(page.getByRole("switch", { name: "Автообучение" })).not.toBeChecked();
+  await expect(auto).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Запустить вручную" })).toBeEnabled();
+  await auto.click();
+  await expect(auto).toBeChecked();
+  await expect(page.getByRole("button", { name: "Сохранить", exact: true })).toBeDisabled();
   await page.setViewportSize({ width: 320, height: 680 });
   const tabs = page.getByRole("navigation", { name: "Настройки Scheduler AI" });
   for (const name of ["Управление", "Версии", "Примеры", "Словари", "Доступ"]) {
@@ -224,6 +232,7 @@ test("viewing AI statistics does not grant management access", async ({ page }) 
   await openSettings(page, "read_only");
   await page.getByRole("button", { name: "Scheduler AI", exact: true }).click();
   await expect(page.getByRole("switch", { name: "AI в Telegram" })).toBeDisabled();
+  await expect(page.getByRole("switch", { name: "Автообучение" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Выключить AI" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Запустить вручную" })).toHaveCount(0);
 });

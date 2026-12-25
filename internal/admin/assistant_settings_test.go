@@ -60,7 +60,15 @@ func TestSchedulerAILiveSettings(t *testing.T) {
 	call("owner", `{"action":"settings","threshold":15,"auto_training":false,"interval_days":8,"version":2}`, 200)
 	call("owner", `{"action":"settings","threshold":0,"interval_days":7,"version":3}`, 400)
 	db.MustExec(`INSERT INTO ai_pending(account_id,surface,ticket,proposal,expires_at) SELECT id,'telegram',gen_random_uuid(),'{}',now()+interval '1 minute' FROM scheduler_accounts ON CONFLICT DO NOTHING`)
-	call("owner", toggle(3, "all", false), 200)
+	call("admin", toggle(3, "auto_training", true), 403)
+	call("owner", toggle(3, "auto_training", true), 200)
+	call("owner", toggle(3, "auto_training", false), 409)
+	call("owner", toggle(4, "auto_training", false), 200)
+	var pending int
+	if err := db.Get(&pending, "SELECT count(*) FROM ai_pending"); err != nil || pending != 1 || !s.ai.Enabled(t.Context(), "telegram") {
+		t.Fatal("training switch affected assistant actions", pending, err)
+	}
+	call("owner", toggle(5, "all", false), 200)
 	for _, surface := range []string{"telegram", "max", "mini"} {
 		if ask(surface, "/ai") != assistant.DisabledMessage || s.ai.Enabled(t.Context(), surface) {
 			t.Fatal(surface)
@@ -73,7 +81,7 @@ func TestSchedulerAILiveSettings(t *testing.T) {
 	if err := db.Get(&n, "SELECT count(*) FROM ai_pending"); err != nil || n != 0 {
 		t.Fatal(n, err)
 	}
-	call("owner", toggle(4, "all", true), 200)
+	call("owner", toggle(6, "all", true), 200)
 	if ask("max", "привет") == "" || ask("mini", "привет") != assistant.DisabledMessage {
 		t.Fatal("lost overrides")
 	}
@@ -91,7 +99,7 @@ func TestSchedulerAILiveSettings(t *testing.T) {
 	if strings.Contains(call("admin", "", 200), `"settings"`) {
 		t.Fatal("private settings disclosed")
 	}
-	if err := db.Get(&n, "SELECT count(*) FROM ai_events WHERE action='toggle'"); err != nil || n != 3 {
+	if err := db.Get(&n, "SELECT count(*) FROM ai_events WHERE action='toggle'"); err != nil || n != 5 {
 		t.Fatal(n, err)
 	}
 }

@@ -73,17 +73,16 @@ export function Controls(props: Props) {
           )}
         <small>При отключении неподтверждённые действия помощника в выбранном канале отменяются.</small>
       </section>
-      <Training key={[config.threshold, config.interval_days, config.auto_training].join("-")} {...props} />
+      <Training key={[config.threshold, config.interval_days].join("-")} {...props} />
     </div>
   );
 }
 
 function Training({ config, busy, owner, act, pending }: Props) {
-  const [auto, setAuto] = useState(config.auto_training);
+  const auto = config.auto_training;
   const [threshold, setThreshold] = useState(String(config.threshold));
   const [interval, setInterval] = useState(String(config.interval_days));
-  const changed =
-    auto !== config.auto_training || +threshold !== config.threshold || +interval !== config.interval_days;
+  const changed = +threshold !== config.threshold || +interval !== config.interval_days;
   return (
     <section>
       <div className={styles.row}>
@@ -97,7 +96,9 @@ function Training({ config, busy, owner, act, pending }: Props) {
           aria-label="Автообучение"
           aria-checked={auto}
           disabled={busy || !owner}
-          onClick={() => setAuto(!auto)}
+          onClick={() =>
+            void act("toggle", { surface: "auto_training", enabled: !auto, version: config.version })
+          }
         />
       </div>
       <p>
@@ -113,7 +114,6 @@ function Training({ config, busy, owner, act, pending }: Props) {
             void act("settings", {
               threshold: +threshold,
               interval_days: +interval,
-              auto_training: auto,
               version: config.version,
             });
         }}
@@ -156,8 +156,8 @@ function Training({ config, busy, owner, act, pending }: Props) {
           </div>
         )}
         <small>
-          {changed ? "Есть несохранённые изменения. " : ""}Обучение работает отдельно от ответов AI. Уже
-          начатый запуск продолжится. Новую версию публикует владелец.
+          {changed ? "Есть несохранённые изменения. " : ""}Переключатель действует сразу. Текущее обучение
+          продолжится независимо от ответов AI. Новую версию публикует владелец.
         </small>
       </form>
     </section>

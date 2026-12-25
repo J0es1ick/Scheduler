@@ -50,12 +50,17 @@ export function manageAssistant(input) {
   if (action === "toggle" || action === "settings") {
     if (input.version !== settings.version) return;
     if (action === "toggle") {
-      if (!["all", "telegram", "max", "mini"].includes(surface) || typeof input.enabled !== "boolean") return;
-      settings[surface === "all" ? "enabled" : surface + "_enabled"] = input.enabled;
+      if (
+        !["all", "telegram", "max", "mini", "auto_training"].includes(surface) ||
+        typeof input.enabled !== "boolean"
+      )
+        return;
+      if (surface === "auto_training") settings.auto_training = input.enabled;
+      else settings[surface === "all" ? "enabled" : surface + "_enabled"] = input.enabled;
     } else {
       settings.threshold = input.threshold;
       settings.interval_days = input.interval_days;
-      settings.auto_training = input.auto_training;
+      if (typeof input.auto_training === "boolean") settings.auto_training = input.auto_training;
     }
     settings.version++;
   } else if (action === "permissions") {
