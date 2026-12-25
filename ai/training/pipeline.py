@@ -5,6 +5,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from ai.runtime import Model
+
 
 @dataclass(frozen=True)
 class Stage:
@@ -49,6 +51,7 @@ def stages(root: Path):
     yield Stage("catalog", "ai.training.catalog.train")
     for name in ("opening", "switching", "planning", "grounding", "shorthand"):
         yield Stage(name, f"ai.training.dialogue.{name}.train")
+    yield Stage("complete", "ai.training.complete", reviewed=True)
 
 
 def training_environment():
@@ -83,4 +86,7 @@ def run_pipeline(root: Path, examples=()) -> Path:
             if not previous.is_file():
                 raise FileNotFoundError(previous)
 
+    model = Model.load(previous)
+    if not all((model.shorthand, model.reader, model.resumer, model.anchor, model.implicit, model.estimator)):
+        raise ValueError("incomplete dialogue model")
     return previous

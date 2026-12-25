@@ -102,7 +102,9 @@ def tick(conn, registry):
             root = Path(folder)
             path = run_pipeline(root, rows)
             report = acceptance(path, previous)
+            summary = json.loads(path.with_name("report.json").read_text(encoding="utf-8"))
             report.update(
+                recipe=summary["recipe"],
                 seconds=round(time.monotonic() - started, 2),
                 examples=len(rows),
                 corpus=corpus_digest(),

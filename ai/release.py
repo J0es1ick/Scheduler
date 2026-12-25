@@ -60,7 +60,8 @@ def score(model):
 
 
 def acceptance(path, baseline=None):
-    result = score(Model.load(path))
+    model = Model.load(path)
+    result = score(model)
     if baseline:
         result["baseline"] = score(Model.load(baseline))
     result.update(top3=0, critical=1, group_count=0, critical_count=0)
@@ -80,6 +81,10 @@ def acceptance(path, baseline=None):
                 "SCHEDULER_AI_TEST_MODEL": str(Path(path).resolve()),
             }
             env.pop("SCHEDULER_AI_TRAIN_DATABASE_URL", None)
+            if model.grounder:
+                env["SCHEDULER_AI_EXPECT_GROUNDING"] = "1"
+            if model.shorthand:
+                env["SCHEDULER_AI_EXPECT_SHORTHAND"] = "1"
             checks = subprocess.run(
                 [
                     "go",
