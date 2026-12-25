@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/J0es1ick/Scheduler/internal/assistant"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -35,6 +36,7 @@ const (
 )
 
 type ServerOptions struct {
+	Assistant         assistant.Parser
 	MaxBot            *maxbot.Bot
 	BotUsername       string
 	ServiceLogs       serviceLogReader
@@ -46,6 +48,7 @@ type ServerOptions struct {
 }
 
 type Server struct {
+	ai               *assistant.Engine
 	maxBot           *maxbot.Bot
 	botUsername      string
 	personalAuth     *AuthManager
@@ -122,7 +125,9 @@ func NewServer(store *Store, auth *AuthManager, parser *service.ParserService, o
 		server.personalAuth.sessionCookie = "scheduler_personal_session"
 		server.personalAuth.UseSessionStore(&personalSessionStore{store: store})
 		server.personalSchedule = service.NewScheduleService(repository.NewLessonRepository(store.db), repository.NewSemesterRepository(store.db), repository.NewGroupRepository(store.db))
+		server.ai = &assistant.Engine{DB: store.db, Parser: opts.Assistant}
 		server.registerPersonalRoutes(mux)
+		server.registerAIRoutes(mux)
 	}
 	mux.HandleFunc("GET /api/health", server.handleHealth)
 	mux.HandleFunc("GET /api/ready", server.handleReady)
@@ -264,7 +269,7 @@ func roleForPattern(pattern string) string {
 	if strings.Contains(pattern, " /api/broadcasts") || strings.Contains(pattern, " /api/messengers") {
 		return "owner"
 	}
-	if pattern == "POST /api/auth/logout" {
+	if pattern == "POST /api/auth/logout" || pattern == "POST /api/ai/manage" {
 		return "read_only"
 	}
 	switch {
