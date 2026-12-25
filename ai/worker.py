@@ -39,7 +39,7 @@ def claim(conn):
             INSERT INTO ai_runs(reason)
             SELECT CASE WHEN n>=threshold THEN 'examples' ELSE 'schedule' END
             FROM ai_settings CROSS JOIN counts
-            WHERE (n>=threshold OR NOT EXISTS(
+            WHERE auto_training AND (n>=threshold OR NOT EXISTS(
                 SELECT 1 FROM ai_runs WHERE created_at>now()-interval '1 day'*interval_days))
             AND NOT EXISTS(SELECT 1 FROM ai_runs WHERE created_at>now()-interval '1 hour')
             ON CONFLICT DO NOTHING
