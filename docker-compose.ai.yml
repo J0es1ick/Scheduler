@@ -1,0 +1,35 @@
+x-ai-client: &ai-client
+  environment:
+    SCHEDULER_AI_SOCKET: /run/scheduler-ai/model.sock
+  volumes:
+    - ai-socket:/run/scheduler-ai:ro
+  depends_on:
+    scheduler-ai:
+      condition: service_started
+
+services:
+  bot:
+    <<: *ai-client
+  admin:
+    <<: *ai-client
+  scheduler-ai:
+    build:
+      context: .
+      dockerfile: docker/ai/Dockerfile
+    command: ["--model", "/models/model.npz", "--registry", "/models", "--socket", "/run/scheduler-ai/model.sock"]
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ai-socket:/run/scheduler-ai
+      - type: bind
+        source: ${SCHEDULER_AI_MODELS_DIR:?Set SCHEDULER_AI_MODELS_DIR to a directory containing model.npz}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  ai-socket:
