@@ -1,3 +1,4 @@
+import { Chat } from "../../features/personal-ai/Chat";
 import { SchedulerMark } from "../../../../shared/brand/SchedulerMark";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./PersonalApp.module.css";
@@ -28,7 +29,9 @@ export default function PersonalApp() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [chosen, setChosen] = useState(() => new URLSearchParams(window.location.search).has("section"));
+  const [chosen, setChosen] = useState(() =>
+    new URLSearchParams(window.location.search).has("section"),
+  );
   const [section, setSection] = useState(
     () => new URLSearchParams(window.location.search).get("section") || "schedule",
   );
@@ -39,11 +42,19 @@ export default function PersonalApp() {
   useEffect(() => {
     const back = window.Telegram?.WebApp?.BackButton;
     const update = () => {
-      if (showBack || document.querySelector(`.${personalUIStyles["personal-dialog"]}[open]`))
+      if (
+        document.querySelector("[data-ai-open]") ||
+        showBack ||
+        document.querySelector(`.${personalUIStyles["personal-dialog"]}[open]`)
+      )
         back?.show();
       else back?.hide();
     };
     const onBack = () => {
+      if (document.querySelector("[data-ai-open]")) {
+        window.dispatchEvent(new Event("scheduler:close-ai"));
+        return;
+      }
       const dialog = document.querySelector<HTMLDialogElement>(
         `.${personalUIStyles["personal-dialog"]}[open]`,
       );
@@ -158,6 +169,7 @@ export default function PersonalApp() {
           )}
         </div>
       )}
+      {profile && inWorkspace && <Chat profile={profile} update={setProfile} />}
     </main>
   );
 }
