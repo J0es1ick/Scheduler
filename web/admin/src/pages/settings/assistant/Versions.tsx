@@ -9,6 +9,7 @@ const statuses: Record<string, string> = {
   verified: "Готова к выпуску",
 };
 const reasons: Record<string, string> = {
+  initial: "Модель релиза",
   manual: "Ручной запуск",
   schedule: "По расписанию",
   examples: "Новые примеры",
