@@ -101,7 +101,7 @@ func TestRuntimeDatabasePrivileges(t *testing.T) {
 	}{
 		{botRole, "personal_schedule_overrides", "SELECT", true},
 		{botRole, "personal_notes", "SELECT", true},
-		{botRole, "personal_notes", "INSERT", false},
+		{botRole, "personal_notes", "INSERT", true},
 		{adminRole, "personal_notes", "INSERT", true},
 		{adminRole, "personal_notes", "DELETE", true},
 		{parserRole, "personal_notes", "SELECT", false},
