@@ -93,8 +93,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: ai/requirements.txt
-      - run: python -m pip install -r ai/requirements.txt
+          cache-dependency-path: |
+            ai/requirements.txt
+            ai/requirements-worker.txt
+      - run: python -m pip install -r ai/requirements-worker.txt
+      - run: python -m ai.worker --help
+      - run: python -m ai.training --help
       - run: python -m unittest discover -s ai/tests -v
       - run: python -m ai.train --epochs 4 --out .runtime/ai-smoke
       - run: python -m ai --model .runtime/ai-smoke/model.npz "покажи 4/148 на завтра"
