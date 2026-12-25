@@ -101,7 +101,7 @@ def variants():
                      "можешь отменить", "не показывай", "спрячь", "удали", "скинь в пдф",
                      "подпиши меня на", "скрой", "забудь про", "где посмотреть преподавателей на"):
             yield "pass", "", verb + " " + target
-    for row in lines("train/v37_boundaries.txt"):
+    for row in lines("train/boundaries/unrelated_references.txt"):
         yield "pass", "", row.split(" ", 2)[2]
 
 

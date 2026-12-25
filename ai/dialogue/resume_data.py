@@ -28,7 +28,7 @@ SUFFIX = ("или расписание", "или нет", "и заодно см�
 
 
 def templates():
-    for line in lines("train/v36_resume.txt"):
+    for line in lines("train/dialogue/resume.txt"):
         if line.startswith("free schedule."):
             yield line
     for index, lead in enumerate(LEADS):

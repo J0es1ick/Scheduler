@@ -82,7 +82,12 @@ def lines(name):
 
 
 def training_files():
-    return sorted((DATA / "train").glob("*.txt"))
+    root = DATA / "train"
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    files = [root / name for name in manifest]
+    if len(files) != len(set(files)) or set(files) != set(root.rglob("*.txt")):
+        raise ValueError("training manifest does not match the template files")
+    return files
 
 
 def training_lines():
