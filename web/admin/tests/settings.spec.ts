@@ -109,6 +109,18 @@ async function openSettings(page: Page, role = "owner") {
   return writes;
 }
 
+test("settings follow direct links and browser history without leaving the page", async ({ page }) => {
+  await openSettings(page);
+  await page.getByRole("button", { name: "Оформление", exact: true }).click();
+  await page.reload();
+  const appearance = page.getByRole("button", { name: "Оформление", exact: true });
+  await expect(appearance).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/#/settings/ai");
+  await expect(page.getByRole("button", { name: "Scheduler AI", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.goBack();
+  await expect(appearance).toHaveAttribute("aria-pressed", "true");
+});
+
 test("independent bot and university selection", async ({ page }) => {
   const writes = await openSettings(page);
   await page.getByRole("button", { name: /^MAX/ }).click();

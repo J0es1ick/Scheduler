@@ -1,33 +1,32 @@
-import { useState } from "react";
 import { Assistant } from "./assistant/Assistant";
 import { Bot, Palette, MessagesSquare } from "lucide-react";
 import { BotSettings } from "./BotSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import styles from "./SettingsPage.module.css";
 
-export function SettingsPage({ owner }: { owner: boolean }) {
-  const [tab, select] = useState(
-    window.location.hash === "#/settings/ai" ? "ai" : owner ? "bots" : "appearance",
-  );
-  function setTab(next: string) {
-    select(next);
-    window.history.replaceState(window.history.state, "", next === "ai" ? "#/settings/ai" : "#/settings");
-  }
-  const bots = tab === "bots";
+interface SettingsProps {
+  owner: boolean;
+  hash: string;
+  onNavigate: (hash: string) => void;
+}
+
+export function SettingsPage({ owner, hash, onNavigate }: SettingsProps) {
+  const ai = hash === "#/settings/ai";
+  const bots = owner && !ai && hash !== "#/settings/appearance";
   return (
     <section className={styles.page}>
       <div className={styles.tabs} role="group" aria-label="Раздел настроек">
         {owner && (
-          <button aria-pressed={bots} onClick={() => setTab("bots")}>
+          <button aria-pressed={bots} onClick={() => onNavigate("#/settings")}>
             <Bot size={18} />
             Боты
           </button>
         )}
-        <button aria-pressed={tab === "appearance"} onClick={() => setTab("appearance")}>
+        <button aria-pressed={!bots && !ai} onClick={() => onNavigate("#/settings/appearance")}>
           <Palette size={18} />
           Оформление
         </button>
-        <button aria-pressed={tab === "ai"} onClick={() => setTab("ai")}>
+        <button aria-pressed={ai} onClick={() => onNavigate("#/settings/ai")}>
           <MessagesSquare size={18} />
           Scheduler AI
         </button>
@@ -37,8 +36,8 @@ export function SettingsPage({ owner }: { owner: boolean }) {
           <BotSettings />
         </div>
       )}
-      {tab === "appearance" && <AppearanceSettings />}
-      {tab === "ai" && <Assistant owner={owner} />}
+      {!bots && !ai && <AppearanceSettings />}
+      {ai && <Assistant owner={owner} />}
     </section>
   );
 }

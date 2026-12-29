@@ -38,9 +38,9 @@ const knownViews: ViewName[] = [
   "broadcasts",
 ];
 
-function viewFromHash(): ViewName {
-  if (window.location.hash === "#/settings/ai") return "settings";
-  const candidate = window.location.hash.replace("#/", "") as ViewName;
+function viewFromHash(hash: string): ViewName {
+  if (hash === "#/settings/ai" || hash === "#/settings/appearance") return "settings";
+  const candidate = hash.replace("#/", "") as ViewName;
   return knownViews.includes(candidate) ? candidate : "overview";
 }
 
@@ -59,7 +59,8 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [authError, setAuthError] = useState("");
   const [accessKeyEnabled, setAccessKeyEnabled] = useState(false);
-  const [view, setView] = useState<ViewName>(viewFromHash);
+  const [hash, setHash] = useState(window.location.hash);
+  const view = viewFromHash(hash);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   useMiniApp(view);
   const theme = useTheme();
@@ -113,7 +114,7 @@ export default function App() {
   }, [telegram]);
 
   useEffect(() => {
-    let accepted = window.location.hash;
+    let accepted = hash;
     const syncHash = () => {
       if (window.location.hash === accepted) return;
       if (
@@ -129,7 +130,8 @@ export default function App() {
         return;
       }
       accepted = window.location.hash;
-      setView(viewFromHash());
+      setHash(accepted);
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
     window.addEventListener("hashchange", syncHash);
     window.addEventListener("popstate", syncHash);
@@ -137,11 +139,11 @@ export default function App() {
       window.removeEventListener("hashchange", syncHash);
       window.removeEventListener("popstate", syncHash);
     };
-  }, [view]);
+  }, [hash]);
 
   useEffect(() => {
     if (user && !canAccessView(view, user.role)) {
-      setView("overview");
+      setHash("#/overview");
       window.history.replaceState(null, "", "#/overview");
     }
   }, [user, view]);
@@ -168,7 +170,7 @@ export default function App() {
     )
       return;
     if (next === "logs" && logTab) presetViewState("LogsPage:tab", logTab);
-    setView(next);
+    setHash(`#/${next}`);
     window.history.pushState({ scheduler: true }, "", `#/${next}`);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -250,7 +252,16 @@ export default function App() {
       case "broadcasts":
         return <Suspense fallback={<LoadingBlock rows={4} />}><BroadcastsPage notify={notify} /></Suspense>;
       case "settings":
-        return <SettingsPage owner={user?.role === "owner"} />;
+        return (
+          <SettingsPage
+            owner={user?.role === "owner"}
+            hash={hash}
+            onNavigate={(next) => {
+              window.history.replaceState(window.history.state, "", next);
+              setHash(next);
+            }}
+          />
+        );
       case "audit":
         return <AuditPage />;
       default:
