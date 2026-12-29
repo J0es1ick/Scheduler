@@ -3,8 +3,8 @@ package dto
 import (
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 type GroupPreview struct {

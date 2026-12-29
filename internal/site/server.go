@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/buildinfo"
-	"github.com/J0es1ick/Scheduler/internal/siteui"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/siteui"
 )
 
 type Server struct {

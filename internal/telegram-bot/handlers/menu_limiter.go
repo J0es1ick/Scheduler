@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/J0es1ick/Scheduler/internal/miniapp"
+	"github.com/SchedulerTeam/Scheduler/internal/miniapp"
 	tele "gopkg.in/telebot.v3"
 )
 

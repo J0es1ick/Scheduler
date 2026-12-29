@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 )
 
 const notificationClaimRenewInterval = 20 * time.Second

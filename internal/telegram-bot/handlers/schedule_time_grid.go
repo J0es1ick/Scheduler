@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/scheduleview"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/scheduleview"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
 )
 
 func (h *Handler) visualScheduleRequest(ctx context.Context, target *scheduleTarget, days []dto.DaySchedule, from time.Time, count int) scheduleview.Request {

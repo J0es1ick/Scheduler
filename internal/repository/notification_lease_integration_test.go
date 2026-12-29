@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 )

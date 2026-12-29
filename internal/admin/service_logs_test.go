@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/servicelogs"
+	"github.com/SchedulerTeam/Scheduler/internal/servicelogs"
 )
 
 func TestRequestLogClassifiesHTTPFailures(t *testing.T) {

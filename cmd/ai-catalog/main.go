@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant/discipline"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant/discipline"
 )
 
 type example struct {

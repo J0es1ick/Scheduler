@@ -6,9 +6,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/admin"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	operationsrepo "github.com/J0es1ick/Scheduler/internal/repository/operations"
+	"github.com/SchedulerTeam/Scheduler/internal/admin"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 )

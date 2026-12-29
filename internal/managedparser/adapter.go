@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
-	managed "github.com/J0es1ick/Scheduler/parser/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
+	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
 
 func Factory(factory managed.Factory) func(string) (scraper.SourceAdapter, error) {

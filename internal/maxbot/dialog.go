@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/helpers"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	"github.com/J0es1ick/Scheduler/internal/service/catalog"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/service/catalog"
 )
 
 type option struct{ ID, Name string }

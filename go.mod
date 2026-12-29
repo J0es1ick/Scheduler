@@ -1,4 +1,4 @@
-module github.com/J0es1ick/Scheduler
+module github.com/SchedulerTeam/Scheduler
 
 go 1.26.12
 

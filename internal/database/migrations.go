@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	appmigration "github.com/J0es1ick/Scheduler/migration"
+	appmigration "github.com/SchedulerTeam/Scheduler/migration"
 	"github.com/jmoiron/sqlx"
 )
 

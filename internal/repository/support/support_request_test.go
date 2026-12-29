@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func TestSupportAdminMessageFitsTelegramLimit(t *testing.T) {

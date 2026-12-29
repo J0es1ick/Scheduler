@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 )
 
 func (r *SubscriptionRepository) AcceptGroupInvitation(ctx context.Context, id, userID, groupID string, subgroup int, primary bool) error {

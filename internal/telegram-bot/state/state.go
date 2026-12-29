@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
 )
 
 type Manager struct {

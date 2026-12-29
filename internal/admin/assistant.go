@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 	"github.com/jmoiron/sqlx"
 )
 

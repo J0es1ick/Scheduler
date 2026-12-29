@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	supportrepo "github.com/J0es1ick/Scheduler/internal/repository/support"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	supportrepo "github.com/SchedulerTeam/Scheduler/internal/repository/support"
 	"github.com/google/uuid"
 )
 

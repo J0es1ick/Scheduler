@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	profileservice "github.com/J0es1ick/Scheduler/internal/service/profiles"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	profileservice "github.com/SchedulerTeam/Scheduler/internal/service/profiles"
 )
 
 func (s *Server) handlePersonalNotifications(w http.ResponseWriter, r *http.Request) {

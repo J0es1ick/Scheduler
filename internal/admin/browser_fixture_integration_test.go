@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/database"
-	"github.com/J0es1ick/Scheduler/internal/parserruntime"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
 	"github.com/jmoiron/sqlx"
 )
 

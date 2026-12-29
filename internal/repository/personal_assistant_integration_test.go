@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	profileservice "github.com/J0es1ick/Scheduler/internal/service/profiles"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	profileservice "github.com/SchedulerTeam/Scheduler/internal/service/profiles"
 )
 
 func TestAssistantPreferencesScheduleAndInvalidateQueuedMessages(t *testing.T) {

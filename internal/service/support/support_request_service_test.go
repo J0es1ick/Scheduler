@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func TestValidateSupportRequest(t *testing.T) {

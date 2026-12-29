@@ -1,8 +1,8 @@
 package admin
 
 import (
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 	"net/http"
 	"strconv"
 )

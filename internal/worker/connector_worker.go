@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/connectorapi"
+	"github.com/SchedulerTeam/Scheduler/internal/connectorapi"
 )
 
 type ConnectorWorker struct {

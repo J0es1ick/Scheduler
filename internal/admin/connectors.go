@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 )
 
 func (s *Store) Connectors(ctx context.Context) ([]domain.ConnectorClient, error) {

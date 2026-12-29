@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/helpers"
-	"github.com/J0es1ick/Scheduler/internal/messenger"
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/messenger"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 )
 
 func (s *ScheduleService) DisciplineNames(ctx context.Context, universityID string) ([]string, error) {

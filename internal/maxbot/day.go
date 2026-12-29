@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
-	"github.com/J0es1ick/Scheduler/internal/service/catalog"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/service/catalog"
 )
 
 func (b *Bot) requestedDay(ctx context.Context, input string, now time.Time, memory assistant.DayMemory) (assistant.DayQuery, bool) {

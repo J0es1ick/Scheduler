@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/telegramlimit"
+	"github.com/SchedulerTeam/Scheduler/internal/telegramlimit"
 	tele "gopkg.in/telebot.v3"
 )
 

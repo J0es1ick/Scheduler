@@ -3,7 +3,7 @@ package assistant
 import (
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 const historyLimit = 15

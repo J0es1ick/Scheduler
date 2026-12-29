@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
 )
 
 func TestSchedulerAIDictionaryScopes(t *testing.T) {

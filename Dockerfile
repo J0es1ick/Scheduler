@@ -31,7 +31,7 @@ COPY . .
 COPY --from=admin-web-builder /src/internal/adminui/dist ./internal/adminui/dist
 COPY --from=site-web-builder /src/internal/siteui/dist ./internal/siteui/dist
 RUN go test ./migration
-RUN LDFLAGS="-s -w -X github.com/J0es1ick/Scheduler/internal/buildinfo.Version=${VERSION} -X github.com/J0es1ick/Scheduler/internal/buildinfo.Commit=${COMMIT} -X github.com/J0es1ick/Scheduler/internal/buildinfo.BuildTime=${BUILD_TIME}" \
+RUN LDFLAGS="-s -w -X github.com/SchedulerTeam/Scheduler/internal/buildinfo.Version=${VERSION} -X github.com/SchedulerTeam/Scheduler/internal/buildinfo.Commit=${COMMIT} -X github.com/SchedulerTeam/Scheduler/internal/buildinfo.BuildTime=${BUILD_TIME}" \
     && CGO_ENABLED=0 go build -trimpath -ldflags="$LDFLAGS" -o /out/scheduler-bot ./cmd/bot \
     && CGO_ENABLED=0 go build -trimpath -ldflags="$LDFLAGS" -o /out/scheduler-admin ./cmd/admin \
     && CGO_ENABLED=0 go build -trimpath -ldflags="$LDFLAGS" -o /out/scheduler-site ./cmd/site \
@@ -51,7 +51,7 @@ LABEL org.opencontainers.image.title="Scheduler" \
       org.opencontainers.image.version="$VERSION" \
       org.opencontainers.image.revision="$COMMIT" \
       org.opencontainers.image.created="$BUILD_TIME" \
-      org.opencontainers.image.source="https://github.com/J0es1ick/Scheduler"
+      org.opencontainers.image.source="https://github.com/SchedulerTeam/Scheduler"
 RUN apk add --no-cache ca-certificates tzdata
 RUN mkdir -p /run/scheduler-logs /var/lib/scheduler-logs \
     && chown 65532:65532 /run/scheduler-logs /var/lib/scheduler-logs

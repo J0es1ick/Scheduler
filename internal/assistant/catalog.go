@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant/discipline"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/helpers"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant/discipline"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 func ScheduledSubjects(days map[time.Time][]domain.Lesson, date time.Time) []string {

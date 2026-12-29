@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	operationsrepo "github.com/J0es1ick/Scheduler/internal/repository/operations"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
 )
 
 func TestReleaseCapacityPublishes50000Lessons(t *testing.T) {

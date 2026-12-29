@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/handlers"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/handlers"
 	tele "gopkg.in/telebot.v3"
 )
 

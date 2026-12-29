@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	operationsrepo "github.com/J0es1ick/Scheduler/internal/repository/operations"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	"github.com/J0es1ick/Scheduler/internal/service/validation"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/service/validation"
 )
 
 func TestPersonalScheduleIsolationRecurrenceAndQueue(t *testing.T) {

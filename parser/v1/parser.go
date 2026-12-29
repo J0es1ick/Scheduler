@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
 )
 
 const ContractVersion = "1.0"

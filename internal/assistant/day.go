@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant/discipline"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant/discipline"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 const minConfidence = 0.7

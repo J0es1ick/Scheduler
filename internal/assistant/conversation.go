@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
 )
 
 const conversationTTL = 30 * time.Minute

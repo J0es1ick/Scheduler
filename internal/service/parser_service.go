@@ -15,12 +15,12 @@ import (
 	"sync"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	operationsrepo "github.com/J0es1ick/Scheduler/internal/repository/operations"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
-	"github.com/J0es1ick/Scheduler/internal/snapshotconvert"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
+	"github.com/SchedulerTeam/Scheduler/internal/snapshotconvert"
 	"github.com/google/uuid"
 )
 

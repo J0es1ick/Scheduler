@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/servicelogs"
+	"github.com/SchedulerTeam/Scheduler/internal/servicelogs"
 )
 
 type serviceLogReader interface {

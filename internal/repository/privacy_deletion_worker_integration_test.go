@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/worker"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jmoiron/sqlx"

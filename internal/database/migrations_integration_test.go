@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	appmigration "github.com/J0es1ick/Scheduler/migration"
+	appmigration "github.com/SchedulerTeam/Scheduler/migration"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"

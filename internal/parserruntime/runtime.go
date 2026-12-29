@@ -1,14 +1,14 @@
 package parserruntime
 
 import (
-	"github.com/J0es1ick/Scheduler/integrations/ivgpu"
-	"github.com/J0es1ick/Scheduler/internal/declarative"
-	"github.com/J0es1ick/Scheduler/internal/managedparser"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	operationsrepo "github.com/J0es1ick/Scheduler/internal/repository/operations"
-	"github.com/J0es1ick/Scheduler/internal/scraper/ispu"
-	"github.com/J0es1ick/Scheduler/internal/scraper/isuct"
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/integrations/ivgpu"
+	"github.com/SchedulerTeam/Scheduler/internal/declarative"
+	"github.com/SchedulerTeam/Scheduler/internal/managedparser"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper/ispu"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper/isuct"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 	"github.com/jmoiron/sqlx"
 )
 

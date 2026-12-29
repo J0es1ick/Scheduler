@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 )
 
 // ParserWorker периодически запускает парсинг всех активных источников данных.

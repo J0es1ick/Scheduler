@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
 	"github.com/PuerkitoBio/goquery"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 const maxScheduleRows = 1024

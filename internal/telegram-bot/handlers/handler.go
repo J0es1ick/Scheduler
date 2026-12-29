@@ -5,15 +5,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	catalogservice "github.com/J0es1ick/Scheduler/internal/service/catalog"
-	metricsservice "github.com/J0es1ick/Scheduler/internal/service/metrics"
-	profileservice "github.com/J0es1ick/Scheduler/internal/service/profiles"
-	supportservice "github.com/J0es1ick/Scheduler/internal/service/support"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/state"
-	"github.com/J0es1ick/Scheduler/internal/telegramlimit"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	catalogservice "github.com/SchedulerTeam/Scheduler/internal/service/catalog"
+	metricsservice "github.com/SchedulerTeam/Scheduler/internal/service/metrics"
+	profileservice "github.com/SchedulerTeam/Scheduler/internal/service/profiles"
+	supportservice "github.com/SchedulerTeam/Scheduler/internal/service/support"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/state"
+	"github.com/SchedulerTeam/Scheduler/internal/telegramlimit"
 )
 
 const handlerTimeout = 15 * time.Second

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func (r *UserRepository) Restrictions(ctx context.Context, userID string) (domain.UserRestrictions, error) {

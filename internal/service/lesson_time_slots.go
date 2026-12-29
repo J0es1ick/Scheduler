@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func (s *ScheduleService) GetTimeSlots(ctx context.Context, universityID string, from, to time.Time) ([]domain.LessonTimeSlot, error) {

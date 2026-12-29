@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 type teacherMatch struct {

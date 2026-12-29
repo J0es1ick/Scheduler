@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 )
 
 const defaultMaxPayload = 16 << 20

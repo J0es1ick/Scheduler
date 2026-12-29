@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
 	"github.com/PuerkitoBio/goquery"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
 )
 
 func TestParseOneOffSchedule(t *testing.T) {

@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/state"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/state"
 	tele "gopkg.in/telebot.v3"
 )
 

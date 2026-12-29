@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
 )
 
 func TestPublishedUndatedLectureSchedule(t *testing.T) {

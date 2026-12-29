@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/J0es1ick/Scheduler/internal/miniapp"
+	"github.com/SchedulerTeam/Scheduler/internal/miniapp"
 	telegram "gopkg.in/telebot.v3"
 )
 

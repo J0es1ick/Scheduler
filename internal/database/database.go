@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
 	"github.com/jmoiron/sqlx"
 )
 

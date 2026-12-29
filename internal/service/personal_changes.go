@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/helpers"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
 )
 
 var explicitBuilding = regexp.MustCompile(`(?i)(?:корпус|корп\.?|к\.)\s*([\p{L}\d-]+)`)

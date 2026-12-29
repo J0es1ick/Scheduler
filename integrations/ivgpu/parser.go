@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	managed "github.com/J0es1ick/Scheduler/parser/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
 
 const (
@@ -46,7 +46,7 @@ func Manifest() managed.Manifest {
 			Locale:      "ru-RU",
 		},
 		MaintainerName: "Scheduler contributors",
-		MaintainerURL:  "https://github.com/J0es1ick/Scheduler/tree/master/integrations/ivgpu",
+		MaintainerURL:  "https://github.com/SchedulerTeam/Scheduler/tree/master/integrations/ivgpu",
 		UpdateInterval: time.Hour,
 	})
 }

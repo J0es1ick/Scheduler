@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 const DailyWorkerName = "daily_schedule"

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 	"github.com/jmoiron/sqlx"
 )
 

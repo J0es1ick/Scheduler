@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
 )

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
 )
 
 func TestDeleteIntentIsSingleUseAndExpires(t *testing.T) {

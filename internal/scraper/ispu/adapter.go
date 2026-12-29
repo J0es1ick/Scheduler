@@ -17,9 +17,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
 	"github.com/PuerkitoBio/goquery"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
 )
 
 const (
@@ -752,7 +752,7 @@ func (a *Adapter) do(ctx context.Context, method string, form url.Values) ([]byt
 		if err != nil {
 			return nil, err
 		}
-		req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; ScheduleBot/1.0; +https://github.com/J0es1ick/Scheduler)")
+		req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; ScheduleBot/1.0; +https://github.com/SchedulerTeam/Scheduler)")
 		req.Header.Set("Accept-Language", "ru-RU,ru;q=0.9")
 		if form != nil {
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

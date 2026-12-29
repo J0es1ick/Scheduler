@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 func (m DayMemory) correction(text string, now time.Time) (DayRequest, bool) {

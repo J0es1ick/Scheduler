@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	managed "github.com/J0es1ick/Scheduler/parser/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
 
 type externalIdentityParser struct{}

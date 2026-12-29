@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/servicelogs"
+	"github.com/SchedulerTeam/Scheduler/internal/servicelogs"
 )
 
 func setting(key, fallback string) string {

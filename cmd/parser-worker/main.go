@@ -10,13 +10,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/buildinfo"
-	"github.com/J0es1ick/Scheduler/internal/config"
-	"github.com/J0es1ick/Scheduler/internal/database"
-	"github.com/J0es1ick/Scheduler/internal/logging"
-	"github.com/J0es1ick/Scheduler/internal/parserruntime"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/logging"
+	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/worker"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/scheduleview"
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/scheduleview"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 )
 
 func (s *Server) handleEditorCalendar(w http.ResponseWriter, r *http.Request) {

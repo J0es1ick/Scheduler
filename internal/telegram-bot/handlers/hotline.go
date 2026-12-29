@@ -8,10 +8,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	supportrepo "github.com/J0es1ick/Scheduler/internal/repository/support"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	supportrepo "github.com/SchedulerTeam/Scheduler/internal/repository/support"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
 	tele "gopkg.in/telebot.v3"
 )
 

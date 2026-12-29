@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
 )
 
 func TestConnectionStringEscapesCredentialsAndSupportsIPv6(t *testing.T) {

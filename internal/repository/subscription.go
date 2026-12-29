@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/database"
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/jmoiron/sqlx"
 )
 

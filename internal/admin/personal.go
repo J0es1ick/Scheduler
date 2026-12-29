@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/service"
-	"github.com/J0es1ick/Scheduler/internal/service/validation"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/service/validation"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
 )
 
 type personalSessionStore struct{ store *Store }

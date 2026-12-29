@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
 	tele "gopkg.in/telebot.v3"
 )
 

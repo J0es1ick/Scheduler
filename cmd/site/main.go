@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/buildinfo"
-	"github.com/J0es1ick/Scheduler/internal/config"
-	"github.com/J0es1ick/Scheduler/internal/database"
-	"github.com/J0es1ick/Scheduler/internal/site"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/site"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

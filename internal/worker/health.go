@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 )
 
 type databaseHealth interface {

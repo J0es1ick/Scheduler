@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
 	"github.com/jmoiron/sqlx"
 )
 

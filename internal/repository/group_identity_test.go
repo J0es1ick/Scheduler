@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func TestCanonicalizeSnapshotGroupIDsPreservesExistingIdentity(t *testing.T) {

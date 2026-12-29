@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func Convert(sourceID, universityID string, input connector.Snapshot) (domain.ScheduleSnapshot, error) {

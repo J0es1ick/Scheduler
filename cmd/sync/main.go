@@ -6,10 +6,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/config"
-	"github.com/J0es1ick/Scheduler/internal/database"
-	"github.com/J0es1ick/Scheduler/internal/parserruntime"
-	"github.com/J0es1ick/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

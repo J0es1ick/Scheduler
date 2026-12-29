@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/J0es1ick/Scheduler/internal/messenger"
+	"github.com/SchedulerTeam/Scheduler/internal/messenger"
 )
 
 func (s *Server) handleMessengers(w http.ResponseWriter, r *http.Request) {

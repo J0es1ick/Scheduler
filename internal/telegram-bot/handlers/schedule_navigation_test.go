@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	catalogservice "github.com/J0es1ick/Scheduler/internal/service/catalog"
-	profileservice "github.com/J0es1ick/Scheduler/internal/service/profiles"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/state"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	catalogservice "github.com/SchedulerTeam/Scheduler/internal/service/catalog"
+	profileservice "github.com/SchedulerTeam/Scheduler/internal/service/profiles"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/dto"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/state"
 	tele "gopkg.in/telebot.v3"
 )
 

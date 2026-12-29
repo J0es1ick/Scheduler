@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
 )
 
 type console struct {

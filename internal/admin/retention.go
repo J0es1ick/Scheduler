@@ -3,7 +3,7 @@ package admin
 import (
 	"context"
 
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 )
 
 func (s *Store) RunRetention(ctx context.Context) (bool, error) {

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
 )
 
 func TestTeacherMatchingSupportsPartialNamesAndInitials(t *testing.T) {

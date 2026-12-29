@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant"
 )
 
 func (b *Bot) sendFile(ctx context.Context, user int64, file assistant.File) error {

@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
 func (r *UserRepository) SaveNotificationPreferences(ctx context.Context, userID string, p domain.NotificationPreferences) error {

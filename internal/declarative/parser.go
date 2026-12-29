@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
-	"github.com/J0es1ick/Scheduler/internal/managedparser"
-	"github.com/J0es1ick/Scheduler/internal/scraper"
-	managed "github.com/J0es1ick/Scheduler/parser/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
+	"github.com/SchedulerTeam/Scheduler/internal/managedparser"
+	"github.com/SchedulerTeam/Scheduler/internal/scraper"
+	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
 
 const AdapterType = "declarative_snapshot"

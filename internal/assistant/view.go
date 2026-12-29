@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/assistant/discipline"
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/helpers"
-	"github.com/J0es1ick/Scheduler/internal/repository"
-	"github.com/J0es1ick/Scheduler/internal/scheduleview"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/assistant/discipline"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/helpers"
+	"github.com/SchedulerTeam/Scheduler/internal/repository"
+	"github.com/SchedulerTeam/Scheduler/internal/scheduleview"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 )
 
 var ordinals = regexp.MustCompile(`(?:^|\s)(перв|втор|трет|четв[её]рт|пят|шест|седьм|восьм|[1-8])(?:[а-яё-]*)\s+(?:пар|занят)`)

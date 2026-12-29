@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	connector "github.com/J0es1ick/Scheduler/connector/v1"
+	connector "github.com/SchedulerTeam/Scheduler/connector/v1"
 )
 
 type config struct {

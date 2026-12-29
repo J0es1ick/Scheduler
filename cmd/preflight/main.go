@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/config"
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

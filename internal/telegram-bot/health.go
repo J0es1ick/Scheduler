@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/buildinfo"
-	"github.com/J0es1ick/Scheduler/internal/database"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/database"
 )
 
 type databasePinger interface {

@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/J0es1ick/Scheduler/internal/service"
-	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/keyboards"
 
 	tgbotapi "gopkg.in/telebot.v3"
 )

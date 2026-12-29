@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/J0es1ick/Scheduler/internal/domain"
-	"github.com/J0es1ick/Scheduler/internal/searchtext"
-	"github.com/J0es1ick/Scheduler/internal/service"
+	"github.com/SchedulerTeam/Scheduler/internal/domain"
+	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/service"
 )
 
 var editRoom = regexp.MustCompile(`(?i)(?:поставь|здесь|аудитори[яюи]|ауд\.?|в|на)\s+(?:аудитори[ию]\s+)?([а-яa-z]?-?\d{2,4}[а-яa-z]?)(?:-й|-ю)?(?:[,\s.!?]|$)`)
