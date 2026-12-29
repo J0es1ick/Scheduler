@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, MessageCircle, Send, Unplug, University } from "lucide-react";
-import { api } from "../../shared/api/client";
+import { api } from "../../shared/api";
 import type { UniversityOption } from "../../shared/model";
 import {
   demo,
