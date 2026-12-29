@@ -157,7 +157,7 @@ services:
       BOT_NOTIFICATION_BATCH_SIZE: ${BOT_NOTIFICATION_BATCH_SIZE:-250}
       BOT_NOTIFICATION_MAX_BATCHES: ${BOT_NOTIFICATION_MAX_BATCHES:-4}
       BOT_NOTIFICATION_POLL_SECONDS: ${BOT_NOTIFICATION_POLL_SECONDS:-1}
-      PROJECT_URL: ${PROJECT_URL:-https://github.com/J0es1ick/Scheduler}
+      PROJECT_URL: ${PROJECT_URL:-https://github.com/SchedulerTeam/Scheduler}
       BOT_PUBLIC_URL: ${BOT_PUBLIC_URL:-https://t.me/schedule_free_bot}
       ADMIN_PUBLIC_URL: ${ADMIN_PUBLIC_URL:-}
     command: ["/app/scheduler-bot"]
@@ -342,7 +342,7 @@ services:
       DATABASE_USER: ${DATABASE_SITE_USER:-scheduler_site}
       DATABASE_PASSWORD: ${DATABASE_SITE_PASSWORD:?DATABASE_SITE_PASSWORD is required}
       SITE_PORT: 8080
-      PROJECT_URL: ${PROJECT_URL:-https://github.com/J0es1ick/Scheduler}
+      PROJECT_URL: ${PROJECT_URL:-https://github.com/SchedulerTeam/Scheduler}
       BOT_PUBLIC_URL: ${BOT_PUBLIC_URL:-https://t.me/schedule_free_bot}
     command: ["/app/scheduler-site"]
     ports:

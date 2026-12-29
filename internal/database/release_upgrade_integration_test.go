@@ -105,3 +105,31 @@ func TestUpgradeFreezesAmbiguousHistoricalReception(t *testing.T) {
 		t.Fatalf("fresh snapshot cannot clear fence: %d %v", fresh, err)
 	}
 }
+
+func TestUpgradeIVGPUMaintainerURL(t *testing.T) {
+	ctx := context.Background()
+	for _, custom := range []bool{false, true} {
+		db, cleanup := isolatedMigrationSchema(t, ctx, os.Getenv("TEST_DATABASE_URL"))
+		defer cleanup()
+		if err := applyMigrationsThrough(ctx, db, "068_scheduler_ai_controls.up.sql"); err != nil {
+			t.Fatal(err)
+		}
+		want := "https://github.com/SchedulerTeam/Scheduler/tree/master/integrations/ivgpu"
+		if custom {
+			want = "https://example.org/ivgpu"
+			if _, err := db.Exec("UPDATE connector_clients SET maintainer_url = $1 WHERE parser_id = 'ivgpu'", want); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := ApplyMigrations(ctx, db); err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		if err := db.Get(&got, "SELECT maintainer_url FROM connector_clients WHERE parser_id = 'ivgpu'"); err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("maintainer URL = %q, want %q", got, want)
+		}
+	}
+}

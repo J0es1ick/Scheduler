@@ -27,6 +27,7 @@ func TestInitConfigReadsEnvironmentWithoutDotEnv(t *testing.T) {
 	t.Setenv("SCHEDULER_AI_SOCKET", "")
 	t.Setenv("BOT_TOKEN", "test-token")
 	t.Setenv("BOT_USERNAME", "schedule_free_bot")
+	t.Setenv("PROJECT_URL", "")
 	t.Setenv("BOT_TELEGRAM_API_URL", "http://telegram-mock:8080/")
 	t.Setenv("BOT_TELEGRAM_API_ALLOW_INSECURE", "true")
 	t.Setenv("DATABASE_HOST", "postgres")
@@ -84,8 +85,21 @@ func TestInitConfigReadsEnvironmentWithoutDotEnv(t *testing.T) {
 	if cfg.Admin.Port != "18080" || cfg.Admin.AccessToken != "test-admin-access-token-32-characters" || !cfg.Admin.AccessKeyLoginEnabled || !cfg.Admin.CookieSecure {
 		t.Fatalf("admin config = %+v", cfg.Admin)
 	}
-	if cfg.ProjectURL == "" || cfg.BotPublicURL == "" {
+	if cfg.ProjectURL != "https://github.com/SchedulerTeam/Scheduler" || cfg.BotPublicURL == "" {
 		t.Fatalf("public links are not configured: project=%q bot=%q", cfg.ProjectURL, cfg.BotPublicURL)
+	}
+	for input, want := range map[string]string{
+		"https://github.com/j0es1ick/Scheduler/": officialProjectURL,
+		"https://example.org/Scheduler":          "https://example.org/Scheduler",
+	} {
+		t.Setenv("PROJECT_URL", input)
+		updated, err := InitConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if updated.ProjectURL != want {
+			t.Errorf("PROJECT_URL %q resolved to %q, want %q", input, updated.ProjectURL, want)
+		}
 	}
 	if cfg.BotUsername != "schedule_free_bot" {
 		t.Fatalf("bot username = %q", cfg.BotUsername)

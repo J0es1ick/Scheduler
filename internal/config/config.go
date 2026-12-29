@@ -11,6 +11,8 @@ import (
 	"github.com/spf13/viper"
 )
 
+const officialProjectURL = "https://github.com/SchedulerTeam/Scheduler"
+
 type Config struct {
 	AssistantSocket          string         `mapstructure:"SCHEDULER_AI_SOCKET"`
 	AssistantPort            int            `mapstructure:"SCHEDULER_AI_PORT"`
@@ -120,7 +122,7 @@ func initConfig(requireBotToken bool) (*Config, error) {
 	reader.SetDefault("ADMIN_COOKIE_SECURE", true)
 	reader.SetDefault("ADMIN_TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
 	reader.SetDefault("SITE_PORT", "18081")
-	reader.SetDefault("PROJECT_URL", "https://github.com/J0es1ick/Scheduler")
+	reader.SetDefault("PROJECT_URL", officialProjectURL)
 	reader.SetDefault("BOT_PUBLIC_URL", "https://t.me/schedule_free_bot")
 	for _, key := range []string{
 		"SCHEDULER_AI_PORT",
@@ -187,6 +189,9 @@ func initConfig(requireBotToken bool) (*Config, error) {
 }
 
 func (c *Config) validate(requireBotToken bool) error {
+	if strings.EqualFold(strings.TrimRight(strings.TrimSpace(c.ProjectURL), "/"), "https://github.com/J0es1ick/Scheduler") {
+		c.ProjectURL = officialProjectURL
+	}
 	c.DeploymentEnvironment = strings.ToLower(strings.TrimSpace(c.DeploymentEnvironment))
 	if c.AssistantSocket != "" && (c.AssistantPort != 0 || !strings.HasPrefix(c.AssistantSocket, "/")) {
 		return errors.New("SCHEDULER_AI_SOCKET requires an absolute Unix path and SCHEDULER_AI_PORT=0")
