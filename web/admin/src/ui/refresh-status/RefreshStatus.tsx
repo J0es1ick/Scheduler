@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import styles from "./RefreshStatus.module.css";
 import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
@@ -25,20 +26,18 @@ export function RefreshStatus() {
     <DismissibleNotice
       id="refresh-errors"
       signature={items.length ? JSON.stringify(items.map((item) => [item.id, item.error])) : null}
-      title="Не удалось обновить данные"
+      title={translate("Не удалось обновить данные")}
       className={styles["refresh-warning"]}
       role="alert"
       icon={AlertCircle}
     >
       {items.map((item) => (
         <p key={item.id}>
-          {item.error} Последняя успешная загрузка:{" "}
-          {new Date(item.updatedAt!).toLocaleString("ru-RU")}.
+          {item.error}{" " + translate("Последняя успешная загрузка:")}{" "}
+          {new Date(item.updatedAt!).toLocaleString(formatLocale)}.
         </p>
       ))}
-      <span>
-        Проверьте соединение и повторите обновление в текущем разделе.
-      </span>
+      <span>{translate("Проверьте соединение и повторите обновление в текущем разделе.")}</span>
     </DismissibleNotice>
   );
 }

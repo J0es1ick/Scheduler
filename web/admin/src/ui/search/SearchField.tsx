@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import styles from "./SearchField.module.css";
 
 import { Search, X } from "lucide-react";
@@ -23,7 +24,7 @@ export function SearchField({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Очистить"
+          aria-label={translate("Очистить")}
         >
           <X size={15} />
         </button>

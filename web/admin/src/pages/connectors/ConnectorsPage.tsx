@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -117,7 +118,7 @@ export function ConnectorsPage({
           : {}),
       });
       setActivation(null);
-      notify(`Состояние изменено: ${statusLabels[status]}`);
+      notify(`${translate("Состояние изменено:") + " "}${statusLabels[status]}`);
       await reloadAll();
       if (expanded === item.id && item.integration_mode === "external_push")
         await loadRuns(item.id);
@@ -125,7 +126,7 @@ export function ConnectorsPage({
       notify(
         error instanceof Error
           ? error.message
-          : "Не удалось изменить состояние",
+          : translate("Не удалось изменить состояние"),
         "error",
       );
     } finally {
@@ -137,10 +138,10 @@ export function ConnectorsPage({
     setBusy(item.id);
     try {
       await api.syncSource(item.data_source_id);
-      notify("Тестовый запуск начат. Снимок появится в разделе «Источники»");
+      notify(translate("Тестовый запуск начат. Снимок появится в разделе «Источники»"));
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Не удалось запустить тест",
+        error instanceof Error ? error.message : translate("Не удалось запустить тест"),
         "error",
       );
     } finally {
@@ -156,7 +157,7 @@ export function ConnectorsPage({
       notify(
         error instanceof Error
           ? error.message
-          : "Не удалось загрузить отправки",
+          : translate("Не удалось загрузить отправки"),
         "error",
       );
     }
@@ -169,17 +170,17 @@ export function ConnectorsPage({
   }
 
   async function rotateKey(id: string) {
-    if (!window.confirm("Старый ключ перестанет работать сразу. Продолжить?"))
+    if (!window.confirm(translate("Старый ключ перестанет работать сразу. Продолжить?")))
       return;
     setBusy(id);
     try {
       const result = await api.rotateConnectorKey(id);
       setCredentials(result.credentials);
-      notify("Ключ заменён. Сохраните новый закрытый ключ");
+      notify(translate("Ключ заменён. Сохраните новый закрытый ключ"));
       await reloadAll();
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Не удалось заменить ключ",
+        error instanceof Error ? error.message : translate("Не удалось заменить ключ"),
         "error",
       );
     } finally {
@@ -191,70 +192,55 @@ export function ConnectorsPage({
     <div className={classNames(layoutStyles["page-stack"], styles["connectors-page"])}>
       <div className={layoutStyles["page-intro"]}>
         <div>
-          <h2>Интеграции расписаний</h2>
-          <p>
-            Scheduler может сам запускать принятый парсер, забирать готовый JSON
-            или принимать подписанные снимки от внешнего сервера.
-          </p>
+          <h2>{translate("Интеграции расписаний")}</h2>
+          <p>{translate("Scheduler может сам запускать принятый парсер, забирать готовый JSON или принимать подписанные снимки от внешнего сервера.")}</p>
         </div>
         <button
           className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
           onClick={() => setWizardOpen(true)}
         >
-          <Plus size={16} /> Подключить источник
-        </button>
+          <Plus size={16} />{" " + translate("Подключить источник")}</button>
       </div>
 
       <div className={styles["integration-mode-summary"]}>
         <article>
           <ServerCog size={19} />
           <div>
-            <strong>Управляемый парсер</strong>
-            <span>
-              Основной путь: код проходит review, запуск и мониторинг берёт на
-              себя Scheduler.
-            </span>
+            <strong>{translate("Управляемый парсер")}</strong>
+            <span>{translate("Основной путь: код проходит review, запуск и мониторинг берёт на себя Scheduler.")}</span>
           </div>
         </article>
         <article>
           <FileJson size={19} />
           <div>
-            <strong>JSON по HTTPS</strong>
-            <span>
-              Без кода, если источник уже отдаёт Schedule Snapshot v1.
-            </span>
+            <strong>{translate("JSON по HTTPS")}</strong>
+            <span>{translate("Без кода, если источник уже отдаёт Schedule Snapshot v1.")}</span>
           </div>
         </article>
         <article>
           <CloudDownload size={19} />
           <div>
-            <strong>Внешний сервер</strong>
-            <span>
-              Для организаций, которые хотят самостоятельно отправлять
-              подписанные снимки.
-            </span>
+            <strong>{translate("Внешний сервер")}</strong>
+            <span>{translate("Для организаций, которые хотят самостоятельно отправлять подписанные снимки.")}</span>
           </div>
         </article>
       </div>
 
-      <nav className={tabsStyles["lifecycle-tabs"]} aria-label="Состояние интеграций">
+      <nav className={tabsStyles["lifecycle-tabs"]} aria-label={translate("Состояние интеграций")}>
         <button
           className={listView === "working" ? stateStyles["is-active"] : undefined}
           onClick={() => setListView("working")}
-        >
-          В работе <span>{workingConnectors.length}</span>
+        >{translate("В работе") + " "}<span>{workingConnectors.length}</span>
         </button>
         <button
           className={listView === "draft" ? stateStyles["is-active"] : undefined}
           onClick={() => setListView("draft")}
-        >
-          Черновики <span>{draftConnectors.length}</span>
+        >{translate("Черновики") + " "}<span>{draftConnectors.length}</span>
         </button>
         <button
           className={listView === "archived" ? stateStyles["is-active"] : undefined}
           onClick={() => setListView("archived")}
-        >
-          Архив <span>{archivedConnectors.length}</span>
+        >{translate("Архив") + " "}<span>{archivedConnectors.length}</span>
         </button>
       </nav>
 
@@ -262,10 +248,10 @@ export function ConnectorsPage({
         <SectionTitle
           title={
             listView === "draft"
-              ? "Черновики интеграций"
+              ? translate("Черновики интеграций")
               : listView === "archived"
-                ? "Архив интеграций"
-                : "Интеграции в работе"
+                ? translate("Архив интеграций")
+                : translate("Интеграции в работе")
           }
         />
         {connectors.loading && !connectors.data ? (
@@ -276,12 +262,12 @@ export function ConnectorsPage({
           <EmptyBlock
             title={
               listView === "draft"
-                ? "Черновиков нет"
+                ? translate("Черновиков нет")
                 : listView === "archived"
-                  ? "Архив пуст"
-                  : "Рабочих интеграций пока нет"
+                  ? translate("Архив пуст")
+                  : translate("Рабочих интеграций пока нет")
             }
-            text="Мастер предложит подходящий способ подключения и создаст тестовый контур."
+            text={translate("Мастер предложит подходящий способ подключения и создаст тестовый контур.")}
           />
         ) : (
           <div className={styles["connector-list"]}>
@@ -317,30 +303,28 @@ export function ConnectorsPage({
                   <span>
                     <strong>
                       {item.integration_mode === "external_push"
-                        ? "Последний запрос"
-                        : "Последний запуск"}
+                        ? translate("Последний запрос")
+                        : translate("Последний запуск")}
                     </strong>
                     {formatDateTime(item.last_seen_at)}
                   </span>
                   <span>
-                    <strong>Последний снимок</strong>
+                    <strong>{translate("Последний снимок")}</strong>
                     {formatDateTime(item.last_snapshot_at)}
                   </span>
                   {item.integration_mode === "external_push" ? (
                     <>
                       <span>
-                        <strong>Ключ</strong>
+                        <strong>{translate("Ключ")}</strong>
                         {item.key_id.slice(0, 18)}…
                       </span>
                       <span>
-                        <strong>Лимит</strong>
-                        {item.rate_limit_per_minute} запросов/мин.
-                      </span>
+                        <strong>{translate("Лимит")}</strong>
+                        {item.rate_limit_per_minute}{" " + translate("запросов/мин.")}</span>
                     </>
                   ) : (
                     <span>
-                      <strong>Исполнение</strong>в инфраструктуре Scheduler
-                    </span>
+                      <strong>{translate("Исполнение")}</strong>{translate("в инфраструктуре Scheduler")}</span>
                   )}
                 </div>
                 <footer>
@@ -350,7 +334,7 @@ export function ConnectorsPage({
                       onClick={() => void toggleRuns(item.id)}
                     >
                       <RefreshCw size={15} />{" "}
-                      {expanded === item.id ? "Скрыть отправки" : "Отправки"}
+                      {expanded === item.id ? translate("Скрыть отправки") : translate("Отправки")}
                     </button>
                   ) : item.status === "testing" ||
                     item.status === "pending_review" ? (
@@ -359,8 +343,7 @@ export function ConnectorsPage({
                       disabled={busy === item.id}
                       onClick={() => void runTest(item)}
                     >
-                      <TestTube2 size={15} /> Запустить тест
-                    </button>
+                      <TestTube2 size={15} />{" " + translate("Запустить тест")}</button>
                   ) : null}
                   {(item.status === "testing" ||
                     item.status === "pending_review") && (
@@ -370,8 +353,7 @@ export function ConnectorsPage({
                         window.location.hash = "/sources";
                       }}
                     >
-                      <ExternalLink size={15} /> Проверить снимок
-                    </button>
+                      <ExternalLink size={15} />{" " + translate("Проверить снимок")}</button>
                   )}
                   {item.integration_mode === "external_push" &&
                     item.status !== "archived" && (
@@ -380,16 +362,14 @@ export function ConnectorsPage({
                         disabled={busy === item.id}
                         onClick={() => void rotateKey(item.id)}
                       >
-                        <KeyRound size={15} /> Сменить ключ
-                      </button>
+                        <KeyRound size={15} />{" " + translate("Сменить ключ")}</button>
                     )}
                   <button
                     className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                     disabled={busy === item.id}
                     onClick={() => setPolicyTarget(item)}
                   >
-                    <SlidersHorizontal size={15} /> Правила качества
-                  </button>
+                    <SlidersHorizontal size={15} />{" " + translate("Правила качества")}</button>
                   <ConnectorActions
                     item={item}
                     busy={busy === item.id}
@@ -416,10 +396,10 @@ export function ConnectorsPage({
               aria-labelledby="activation-title"
             >
               <header className={dialogStyles["dialog-header"]}>
-                <h2 id="activation-title">Активировать и опубликовать</h2>
+                <h2 id="activation-title">{translate("Активировать и опубликовать")}</h2>
                 <button
                   data-dialog-dismiss
-                  aria-label="Закрыть"
+                  aria-label={translate("Закрыть")}
                   disabled={!!busy}
                   onClick={() => setActivation(null)}
                 >
@@ -427,30 +407,26 @@ export function ConnectorsPage({
                 </button>
               </header>
               <div className={dialogStyles["dialog-body"]}>
-                <p>
-                  После подтверждения расписание сразу станет видно в боте.
-                  Одобрение снимка само по себе не включает источник.
-                </p>
-                <p>
-                  Заменяемый источник:{" "}
+                <p>{translate("После подтверждения расписание сразу станет видно в боте. Одобрение снимка само по себе не включает источник.")}</p>
+                <p>{translate("Заменяемый источник:")}{" "}
                   {activation.preview.current_data_source_id ||
-                    "первая публикация"}
+                    translate("первая публикация")}
                 </p>
                 <table>
                   <thead>
                     <tr>
-                      <th>Настройка</th>
-                      <th>Сейчас</th>
-                      <th>После публикации</th>
+                      <th>{translate("Настройка")}</th>
+                      <th>{translate("Сейчас")}</th>
+                      <th>{translate("После публикации")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(
                       [
-                        ["name", "Название"],
-                        ["timezone", "Часовой пояс"],
-                        ["schedule_url", "Сайт расписания"],
-                        ["locale", "Язык"],
+                        ["name", translate("Название")],
+                        ["timezone", translate("Часовой пояс")],
+                        ["schedule_url", translate("Сайт расписания")],
+                        ["locale", translate("Язык")],
                       ] as const
                     ).map(([key, label]) => (
                       <tr key={key}>
@@ -465,16 +441,12 @@ export function ConnectorsPage({
                     ))}
                   </tbody>
                 </table>
-                <p>
-                  Группы: +{activation.preview.summary.added_groups}, −
-                  {activation.preview.summary.removed_groups}, изменено{" "}
-                  {activation.preview.summary.changed_groups}. Занятий:{" "}
+                <p>{translate("Группы: +")}{activation.preview.summary.added_groups}, −
+                  {activation.preview.summary.removed_groups}{translate(", изменено")}{" "}
+                  {activation.preview.summary.changed_groups}{translate(". Занятий:")}{" "}
                   {activation.preview.candidate_lesson_count}.
                 </p>
-                <p>
-                  Снимок: {activation.preview.snapshot_id}. Если действующее
-                  расписание изменится, потребуется новое сравнение.
-                </p>
+                <p>{translate("Снимок:") + " "}{activation.preview.snapshot_id}{translate(". Если действующее расписание изменится, потребуется новое сравнение.")}</p>
               </div>
               <footer className={dialogStyles["dialog-footer"]}>
                 <button
@@ -482,9 +454,7 @@ export function ConnectorsPage({
                   data-dialog-dismiss
                   disabled={!!busy}
                   onClick={() => setActivation(null)}
-                >
-                  Отмена
-                </button>
+                >{translate("Отмена")}</button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                   disabled={!!busy}
@@ -495,9 +465,7 @@ export function ConnectorsPage({
                       activation.preview,
                     )
                   }
-                >
-                  Активировать и опубликовать
-                </button>
+                >{translate("Активировать и опубликовать")}</button>
               </footer>
             </section>
           </div>

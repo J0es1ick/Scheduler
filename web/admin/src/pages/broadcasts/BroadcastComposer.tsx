@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -103,7 +104,7 @@ export function BroadcastComposer({
     let current = broadcast;
     for (const file of files) {
       if (file.size > 10_000_000)
-        throw new Error(`${file.name}: максимальный размер 10 МБ`);
+        throw new Error(`${file.name}${translate(": максимальный размер 10 МБ")}`);
       const kind =
         linkType === "photo" && ["image/jpeg", "image/png"].includes(file.type)
           ? "photo"
@@ -143,15 +144,14 @@ export function BroadcastComposer({
               if (canLeave()) onBack();
             }}
           >
-            <ArrowLeft size={15} /> Все рассылки
-          </button>
-          <h2>{draft ? "Новое сообщение" : "Результат рассылки"}</h2>
+            <ArrowLeft size={15} />{" " + translate("Все рассылки")}</button>
+          <h2>{draft ? translate("Новое сообщение") : translate("Результат рассылки")}</h2>
           {!draft && <p>{audienceLabels[broadcast.audience_mode]}</p>}
           <p>
             {labels[broadcast.status]} · {formatDateTime(broadcast.created_at)}
             {broadcast.author_id
-              ? ` · Автор ${broadcast.author_id}`
-              : " · Локальный администратор"}
+              ? `${" " + translate("· Автор") + " "}${broadcast.author_id}`
+              : (" " + translate("· Локальный администратор"))}
           </p>
         </div>
         {!draft && broadcast.status === "sending" && (
@@ -161,12 +161,10 @@ export function BroadcastComposer({
             onClick={() =>
               void run(async () => {
                 setBroadcast(await broadcastAPI.stop(broadcast.id));
-                notify("Оставшаяся отправка остановлена");
+                notify(translate("Оставшаяся отправка остановлена"));
               })
             }
-          >
-            Остановить отправку
-          </button>
+          >{translate("Остановить отправку")}</button>
         )}
       </div>
       {error && (
@@ -175,10 +173,10 @@ export function BroadcastComposer({
         </div>
       )}
       <div className={styles["broadcast-workspace"]}>
-        <section className={styles["broadcast-compose"]} aria-label="Редактор рассылки">
+        <section className={styles["broadcast-compose"]} aria-label={translate("Редактор рассылки")}>
           {draft ? (
             <>
-              <label className={styles["field-label"]}>Текст сообщения</label>
+              <label className={styles["field-label"]}>{translate("Текст сообщения")}</label>
               <MessageEditor
                 initial={initial.document}
                 disabled={busy}
@@ -189,28 +187,24 @@ export function BroadcastComposer({
               />
               <section className={styles["broadcast-attachments"]}>
                 <div className={styles["section-heading"]}>
-                  <h3>Вложения</h3>
+                  <h3>{translate("Вложения")}</h3>
                   <span>{attachments.length} / 10</span>
                 </div>
-                <p>
-                  Текст придёт первым, затем фото и документы в этом порядке. До
-                  10 МБ на файл, до 50 МБ всего.
-                </p>
+                <p>{translate("Текст придёт первым, затем фото и документы в этом порядке. До 10 МБ на файл, до 50 МБ всего.")}</p>
                 <div className={styles["attachment-upload"]}>
                   <select
-                    aria-label="Как отправлять изображения"
+                    aria-label={translate("Как отправлять изображения")}
                     value={linkType}
                     disabled={busy}
                     onChange={(e) =>
                       setLinkType(e.target.value as "photo" | "document")
                     }
                   >
-                    <option value="photo">Изображения как фото</option>
-                    <option value="document">Все вложения как документы</option>
+                    <option value="photo">{translate("Изображения как фото")}</option>
+                    <option value="document">{translate("Все вложения как документы")}</option>
                   </select>
                   <label className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}>
-                    <Plus size={16} /> Прикрепить файлы
-                    <input
+                    <Plus size={16} />{" " + translate("Прикрепить файлы")}<input
                       type="file"
                       multiple
                       disabled={busy || attachments.length >= 10}
@@ -233,10 +227,10 @@ export function BroadcastComposer({
                       >
                         {a.filename}
                       </a>
-                      <small>{(a.size / 1_000_000).toFixed(2)} МБ</small>
+                      <small>{(a.size / 1_000_000).toFixed(2)}{" " + translate("МБ")}</small>
                       <button
                         type="button"
-                        aria-label={`Выше: ${a.filename}`}
+                        aria-label={`${translate("Выше:") + " "}${a.filename}`}
                         disabled={busy || i === 0}
                         onClick={() => move(i, -1)}
                       >
@@ -244,7 +238,7 @@ export function BroadcastComposer({
                       </button>
                       <button
                         type="button"
-                        aria-label={`Ниже: ${a.filename}`}
+                        aria-label={`${translate("Ниже:") + " "}${a.filename}`}
                         disabled={busy || i === attachments.length - 1}
                         onClick={() => move(i, 1)}
                       >
@@ -252,7 +246,7 @@ export function BroadcastComposer({
                       </button>
                       <button
                         type="button"
-                        aria-label={`Удалить: ${a.filename}`}
+                        aria-label={`${translate("Удалить:") + " "}${a.filename}`}
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {
@@ -276,7 +270,7 @@ export function BroadcastComposer({
                 </ol>
               </section>
               <section className={styles["broadcast-audience"]}>
-                <h3>Получатели</h3>
+                <h3>{translate("Получатели")}</h3>
                 <div className={styles["audience-mode"]}>
                   <label>
                     <input
@@ -289,9 +283,7 @@ export function BroadcastComposer({
                         setAudience(null);
                         change();
                       }}
-                    />{" "}
-                    Все подписавшиеся
-                  </label>
+                    />{" "}{translate("Все подписавшиеся")}</label>
                   <label>
                     <input
                       type="radio"
@@ -303,9 +295,7 @@ export function BroadcastComposer({
                         setAudience(null);
                         change();
                       }}
-                    />{" "}
-                    По никам
-                  </label>
+                    />{" "}{translate("По никам")}</label>
                   <label>
                     <input
                       type="radio"
@@ -317,14 +307,12 @@ export function BroadcastComposer({
                         setAudience(null);
                         change();
                       }}
-                    />{" "}
-                    Все пользователи
-                  </label>
+                    />{" "}{translate("Все пользователи")}</label>
                 </div>
                 {mode === "selected" && (
                   <>
                     <textarea
-                      aria-label="Ники получателей"
+                      aria-label={translate("Ники получателей")}
                       placeholder="@username, @another_user"
                       value={usernames}
                       disabled={busy}
@@ -357,17 +345,14 @@ export function BroadcastComposer({
                           change();
                         })
                       }
-                    >
-                      Проверить ники
-                    </button>
+                    >{translate("Проверить ники")}</button>
                   </>
                 )}
                 <p>
                   {mode === "all_users"
-                    ? "Для важных объявлений: техработы, запуск сервиса и другие существенные новости. Сообщение получат и отказавшиеся от обновлений, и те, кто ещё не ответил."
-                    : "Обновления сервиса получают только согласившиеся пользователи, в том числе при выборе по нику."}
-                  {" "}Пользователи с заблокированным ботом исключаются.
-                </p>
+                    ? translate("Для важных объявлений: техработы, запуск сервиса и другие существенные новости. Сообщение получат и отказавшиеся от обновлений, и те, кто ещё не ответил.")
+                    : translate("Обновления сервиса получают только согласившиеся пользователи, в том числе при выборе по нику.")}
+                  {" "}{translate("Пользователи с заблокированным ботом исключаются.")}</p>
                 {audience && (
                   <div className={styles["audience-results"]}>
                     {audience.recipients.map((r, i) => (
@@ -388,7 +373,7 @@ export function BroadcastComposer({
                         <span>
                           @{r.username}
                           {r.reason === "ambiguous"
-                            ? ` · ID ${r.user_id} — выберите явно`
+                            ? ` · ID ${r.user_id}${" " + translate("— выберите явно")}`
                             : ""}
                         </span>
                         <small>{labels[r.status]}</small>
@@ -397,7 +382,7 @@ export function BroadcastComposer({
                   </div>
                 )}
                 {mode === "selected" && (
-                  <strong>Выбрано: {userIDs.length}</strong>
+                  <strong>{translate("Выбрано:") + " "}{userIDs.length}</strong>
                 )}
               </section>
               <div className={styles["broadcast-actions"]}>
@@ -407,12 +392,10 @@ export function BroadcastComposer({
                   onClick={() =>
                     void run(async () => {
                       await save();
-                      notify("Черновик сохранён");
+                      notify(translate("Черновик сохранён"));
                     })
                   }
-                >
-                  Сохранить черновик
-                </button>
+                >{translate("Сохранить черновик")}</button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                   disabled={busy || (mode === "selected" && !userIDs.length)}
@@ -423,24 +406,20 @@ export function BroadcastComposer({
                       sendKey.current = crypto.randomUUID();
                     })
                   }
-                >
-                  Проверить и отправить
-                </button>
+                >{translate("Проверить и отправить")}</button>
                 <button
                   className={buttonStyles["text-button"]}
                   disabled={busy}
                   onClick={() =>
                     void run(async () => {
-                      if (window.confirm("Удалить этот черновик?")) {
+                      if (window.confirm(translate("Удалить этот черновик?"))) {
                         await broadcastAPI.delete(broadcast.id);
                         setDirty(false);
                         onBack();
                       }
                     })
                   }
-                >
-                  Удалить черновик
-                </button>
+                >{translate("Удалить черновик")}</button>
               </div>
             </>
           ) : (
@@ -457,9 +436,9 @@ export function BroadcastComposer({
                 <table>
                   <thead>
                     <tr>
-                      <th>Получатель</th>
-                      <th>Результат</th>
-                      <th>Частей</th>
+                      <th>{translate("Получатель")}</th>
+                      <th>{translate("Результат")}</th>
+                      <th>{translate("Частей")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -481,25 +460,22 @@ export function BroadcastComposer({
         </section>
         <aside
           className={styles["broadcast-preview"]}
-          aria-label="Предпросмотр сообщения"
+          aria-label={translate("Предпросмотр сообщения")}
         >
           <div className={styles["section-heading"]}>
             <h3>
               {preview
-                ? "Готово к отправке"
+                ? translate("Готово к отправке")
                 : draft
-                  ? "Перед отправкой"
-                  : "Отправленное сообщение"}
+                  ? translate("Перед отправкой")
+                  : translate("Отправленное сообщение")}
             </h3>
           </div>
           {draft && !preview ? (
             <div className={styles["broadcast-preview-empty"]}>
               <Send size={25} />
-              <p>Заполните сообщение и нажмите «Проверить и отправить».</p>
-              <small>
-                Здесь появятся точный текст, порядок вложений и число
-                получателей.
-              </small>
+              <p>{translate("Заполните сообщение и нажмите «Проверить и отправить».")}</p>
+              <small>{translate("Здесь появятся точный текст, порядок вложений и число получателей.")}</small>
             </div>
           ) : (
             <>
@@ -512,9 +488,7 @@ export function BroadcastComposer({
                   }}
                 />
                 {(preview?.broadcast.audience_mode ?? broadcast.audience_mode) !== "all_users" && (
-                  <div className={styles["telegram-message-unsubscribe"]}>
-                    Отключить обновления сервиса
-                  </div>
+                  <div className={styles["telegram-message-unsubscribe"]}>{translate("Отключить обновления сервиса")}</div>
                 )}
               </div>
               {(preview?.broadcast.attachments ?? broadcast.attachments).map(
@@ -538,12 +512,9 @@ export function BroadcastComposer({
               )}
               {preview && draft && (
                 <div className={styles["broadcast-confirm"]}>
-                  <strong>Получат: {preview.eligible}</strong>
-                  <p>Аудитория: {audienceLabels[preview.broadcast.audience_mode]}</p>
-                  <p>
-                    Отправка начнётся сразу. После запуска изменить сообщение
-                    нельзя.
-                  </p>
+                  <strong>{translate("Получат:") + " "}{preview.eligible}</strong>
+                  <p>{translate("Аудитория:") + " "}{audienceLabels[preview.broadcast.audience_mode]}</p>
+                  <p>{translate("Отправка начнётся сразу. После запуска изменить сообщение нельзя.")}</p>
                   <button
                     className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                     disabled={busy || !preview.eligible}
@@ -557,13 +528,11 @@ export function BroadcastComposer({
                         setBroadcast(sent);
                         setDirty(false);
                         setPreview(null);
-                        notify("Рассылка запущена");
+                        notify(translate("Рассылка запущена"));
                       })
                     }
                   >
-                    <Send size={16} /> Отправить {preview.eligible}{" "}
-                    пользователям
-                  </button>
+                    <Send size={16} />{" " + translate("Отправить") + " "}{preview.eligible}{" "}{translate("пользователям")}</button>
                 </div>
               )}
             </>

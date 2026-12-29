@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./Feedback.module.css";
 import buttonStyles from "../button/Button.module.css";
@@ -6,7 +7,7 @@ import { AlertCircle, Clock3 } from "lucide-react";
 
 export function LoadingBlock({ rows = 3 }: { rows?: number }) {
   return (
-    <div className={styles["loading-stack"]} role="status" aria-label="Загрузка">
+    <div className={styles["loading-stack"]} role="status" aria-label={translate("Загрузка")}>
       {Array.from({ length: rows }).map((_, index) => (
         <div
           className={styles["skeleton"]}
@@ -29,13 +30,11 @@ export function ErrorBlock({
     <div className={classNames(styles["state-block"], styles["state-error"])}>
       <AlertCircle size={24} />
       <div>
-        <strong>Не удалось загрузить данные</strong>
+        <strong>{translate("Не удалось загрузить данные")}</strong>
         <p>{message}</p>
       </div>
       {retry && (
-        <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={retry}>
-          Повторить
-        </button>
+        <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={retry}>{translate("Повторить")}</button>
       )}
     </div>
   );

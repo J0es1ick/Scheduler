@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 type Rights = { examples: boolean; stats: boolean; dictionary: boolean };
 export type Settings = {
   enabled: boolean;
@@ -33,17 +34,17 @@ export type Overview = {
   dictionary?: { alias: string; value: string; kind: string; university_id?: string }[];
   universities?: { id: string; name: string }[];
 };
-export const roles = { examples: "Проверка примеров", dictionary: "Словари", stats: "Статистика" };
+export const roles = { examples: translate("Проверка примеров"), dictionary: translate("Словари"), stats: translate("Статистика") };
 export const labels = {
-  "schedule.day": "Расписание",
-  "schedule.first": "Начало",
-  "schedule.last": "Окончание",
-  "schedule.span": "Длительность",
-  "schedule.count": "Количество",
-  "schedule.gaps": "Окна",
-  "schedule.lunch": "Обед",
-  "next_lesson.current": "Текущая пара",
-  "next_lesson.next": "Следующая пара",
-  unknown: "Вне темы",
+  "schedule.day": translate("Расписание"),
+  "schedule.first": translate("Начало"),
+  "schedule.last": translate("Окончание"),
+  "schedule.span": translate("Длительность"),
+  "schedule.count": translate("Количество"),
+  "schedule.gaps": translate("Окна"),
+  "schedule.lunch": translate("Обед"),
+  "next_lesson.current": translate("Текущая пара"),
+  "next_lesson.next": translate("Следующая пара"),
+  unknown: translate("Вне темы"),
 };
 export type Act = (action: string, params?: object) => Promise<void>;

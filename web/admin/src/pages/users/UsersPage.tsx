@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -13,13 +14,13 @@ import { useDebounced, useRemote } from "../../shared/hooks";
 import type { AdminIdentity, AdminRole, UserRestrictions } from "../../shared/model";
 
 const roleLabels: Record<AdminRole, string> = {
-  none: "Нет доступа",
-  read_only: "Только просмотр",
-  support: "Поддержка",
-  editor: "Редактор",
-  reviewer: "Проверяющий",
-  operator: "Оператор",
-  owner: "Владелец",
+  none: translate("Нет доступа"),
+  read_only: translate("Только просмотр"),
+  support: translate("Поддержка"),
+  editor: translate("Редактор"),
+  reviewer: translate("Проверяющий"),
+  operator: translate("Оператор"),
+  owner: translate("Владелец"),
 };
 
 export function UsersPage({
@@ -50,11 +51,11 @@ export function UsersPage({
     markBusy(id, true);
     try {
       await api.updateUser(id, role);
-      notify(`Назначена роль: ${roleLabels[role]}`);
+      notify(`${translate("Назначена роль:") + " "}${roleLabels[role]}`);
       await users.reload();
     } catch (caught) {
       notify(
-        caught instanceof Error ? caught.message : "Не удалось изменить роль",
+        caught instanceof Error ? caught.message : translate("Не удалось изменить роль"),
         "error",
       );
     } finally {
@@ -79,17 +80,17 @@ export function UsersPage({
       notify(
         field === "bot_blocked"
           ? result.bot_blocked
-            ? "Бот заблокирован для пользователя"
-            : "Бот снова доступен пользователю"
+            ? translate("Бот заблокирован для пользователя")
+            : translate("Бот снова доступен пользователю")
           : result.support_blocked
-            ? "Новые обращения запрещены"
-            : "Новые обращения разрешены",
+            ? translate("Новые обращения запрещены")
+            : translate("Новые обращения разрешены"),
       );
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось изменить ограничение",
+          : translate("Не удалось изменить ограничение"),
         "error",
       );
     } finally {
@@ -101,33 +102,31 @@ export function UsersPage({
     <div className={classNames(layoutStyles["page-stack"], styles["users-page"])}>
       <div className={classNames(layoutStyles["page-intro"], layoutStyles["compact-intro"])}>
         <div>
-          <h2>Пользователи и права</h2>
-          <p>Права доступа и ограничения применяются сразу.</p>
+          <h2>{translate("Пользователи и права")}</h2>
+          <p>{translate("Права доступа и ограничения применяются сразу.")}</p>
           <details className={styles.help}>
-            <summary>Как работают ограничения</summary>
-            Для входа в админку нужна подтверждённая учётная запись Telegram. Блокировка бота отключает ответы и уведомления. Запрет обращений закрывает только горячую линию.
-          </details>
+            <summary>{translate("Как работают ограничения")}</summary>{translate("Для входа в админку нужна подтверждённая учётная запись Telegram. Блокировка бота отключает ответы и уведомления. Запрет обращений закрывает только горячую линию.")}</details>
         </div>
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="ID или username"
+          placeholder={translate("ID или username")}
         />
       </div>
-      <section aria-label="Пользователи">
-        <div className={styles.filters} role="group" aria-label="Фильтр пользователей">
-          {Object.entries({all: "Все", student: "Студенты", teacher: "Преподаватели", admin: "Администраторы"}).map(([id, title]) =>
+      <section aria-label={translate("Пользователи")}>
+        <div className={styles.filters} role="group" aria-label={translate("Фильтр пользователей")}>
+          {Object.entries({all: translate("Все"), student: translate("Студенты"), teacher: translate("Преподаватели"), admin: translate("Администраторы")}).map(([id, title]) =>
             <button type="button" key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>{title}</button>)}
         </div>
-        {users.data?.length === 200 && <p className={styles.limit}>Фильтр применяется к первым 200 результатам. Уточните ID или имя пользователя, чтобы сузить поиск.</p>}
+        {users.data?.length === 200 && <p className={styles.limit}>{translate("Фильтр применяется к первым 200 результатам. Уточните ID или имя пользователя, чтобы сузить поиск.")}</p>}
         {users.loading && !users.data ? (
           <LoadingBlock rows={6} />
         ) : users.error ? (
           <ErrorBlock message={users.error} retry={users.reload} />
         ) : !visibleUsers?.length ? (
           <EmptyBlock
-            title="Пользователей нет"
-            text={query || filter !== "all" ? "Измените запрос или выберите другой фильтр." : "Они появятся после первого запуска бота."}
+            title={translate("Пользователей нет")}
+            text={query || filter !== "all" ? translate("Измените запрос или выберите другой фильтр.") : translate("Они появятся после первого запуска бота.")}
           />
         ) : (
           <div className={styles["user-grid"]}>
@@ -135,7 +134,7 @@ export function UsersPage({
               <article
                 className={styles["user-card"]}
                 key={item.id}
-                aria-label={`Пользователь ${item.username || item.id}`}
+                aria-label={`${translate("Пользователь") + " "}${item.username || item.id}`}
               >
                 <div
                   className={classNames(styles["user-avatar"], item.is_admin ? stateStyles["is-admin"] : undefined)}
@@ -158,43 +157,43 @@ export function UsersPage({
                   <p>Telegram ID: {item.id}</p>
                   <dl className={styles["user-details"]}>
                     <div>
-                      <dt>Расписание</dt>
+                      <dt>{translate("Расписание")}</dt>
                       <dd>
                         {item.role === "teacher"
-                          ? `Преподаватель · ${item.teacher_name || "не выбран"}${item.teacher_university_name ? ` · ${item.teacher_university_name}` : ""}`
-                          : `Студент · ${item.default_group_name || "группа не выбрана"}${item.default_group_university_name ? ` · ${item.default_group_university_name}` : ""}`}
+                          ? `${translate("Преподаватель ·") + " "}${item.teacher_name || translate("не выбран")}${item.teacher_university_name ? ` · ${item.teacher_university_name}` : ""}`
+                          : `${translate("Студент ·") + " "}${item.default_group_name || translate("группа не выбрана")}${item.default_group_university_name ? ` · ${item.default_group_university_name}` : ""}`}
                       </dd>
                     </div>
                     <div>
-                      <dt>Подписки на группы</dt>
+                      <dt>{translate("Подписки на группы")}</dt>
                       <dd>{item.subscriptions}</dd>
                     </div>
                     <div>
-                      <dt>Обновления сервиса</dt>
+                      <dt>{translate("Обновления сервиса")}</dt>
                       <dd>
                         {item.service_updates_consent == null
-                          ? "Ответа нет"
+                          ? translate("Ответа нет")
                           : item.service_updates_consent
-                            ? "Согласие получено"
-                            : "Отказ"}
+                            ? translate("Согласие получено")
+                            : translate("Отказ")}
                       </dd>
                     </div>
                     <div>
-                      <dt>Ежедневное расписание</dt>
+                      <dt>{translate("Ежедневное расписание")}</dt>
                       <dd>
                         {item.daily_enabled
                           ? [item.daily_time, item.schedule_timezone].filter(Boolean).join(" · ")
-                          : "Выключено"}
+                          : translate("Выключено")}
                       </dd>
                     </div>
                     <div>
-                      <dt>Уведомления</dt>
+                      <dt>{translate("Уведомления")}</dt>
                       <dd>
-                        {item.notifications_enabled ? "Включены" : "Выключены"}
+                        {item.notifications_enabled ? translate("Включены") : translate("Выключены")}
                       </dd>
                     </div>
                     <div>
-                      <dt>Дата регистрации</dt>
+                      <dt>{translate("Дата регистрации")}</dt>
                       <dd>{formatDateTime(item.created_at)}</dd>
                     </div>
                   </dl>
@@ -203,7 +202,7 @@ export function UsersPage({
                   <label className={styles["role-select"]}>
                     <Shield size={15} />
                     <select
-                      aria-label="Административная роль"
+                      aria-label={translate("Административная роль")}
                       value={item.admin_role}
                       disabled={busy.has(item.id) || item.id === user.id}
                       onChange={(event) =>
@@ -223,8 +222,7 @@ export function UsersPage({
                   <div className={styles["user-restrictions"]}>
                     <span
                       className={item.bot_blocked ? classNames(styles["restriction-status"], stateStyles["is-blocked"]) : styles["restriction-status"]}
-                    >
-                      Бот: {item.bot_blocked ? "заблокирован" : "доступен"}
+                    >{translate("Бот:") + " "}{item.bot_blocked ? translate("заблокирован") : translate("доступен")}
                     </span>
                     <button
                       type="button"
@@ -239,14 +237,13 @@ export function UsersPage({
                       }
                     >
                       {item.bot_blocked
-                        ? "Разблокировать бота"
-                        : "Заблокировать бота"}
+                        ? translate("Разблокировать бота")
+                        : translate("Заблокировать бота")}
                     </button>
                     <span
                       className={item.support_blocked ? classNames(styles["restriction-status"], stateStyles["is-blocked"]) : styles["restriction-status"]}
-                    >
-                      Обращения:{" "}
-                      {item.support_blocked ? "запрещены" : "разрешены"}
+                    >{translate("Обращения:")}{" "}
+                      {item.support_blocked ? translate("запрещены") : translate("разрешены")}
                     </span>
                     <button
                       type="button"
@@ -261,8 +258,8 @@ export function UsersPage({
                       }
                     >
                       {item.support_blocked
-                        ? "Разрешить обращения"
-                        : "Запретить обращения"}
+                        ? translate("Разрешить обращения")
+                        : translate("Запретить обращения")}
                     </button>
                   </div>
                 </div>

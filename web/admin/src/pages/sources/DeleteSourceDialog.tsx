@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import buttonStyles from "../../ui/button/Button.module.css";
 import dialogStyles from "../../ui/dialog/Dialog.module.css";
@@ -28,33 +29,23 @@ export function DeleteSourceDialog({
           <span className={dialogStyles["dialog-danger-icon"]}>
             <Trash2 size={19} />
           </span>
-          <h2 id="delete-source-title">
-            Архивировать источник {source.university_name}?
+          <h2 id="delete-source-title">{translate("Архивировать источник") + " "}{source.university_name}?
           </h2>
-          <p>
-            Источник перестанет запускаться и исчезнет из рабочего списка.
-            Настройки, история запусков, диагностика и снимки сохранятся.
-          </p>
-          <p className={dialogStyles["dialog-note"]}>
-            Уже опубликованные группы и занятия останутся в базе и перестанут
-            автоматически обновляться. Источник можно восстановить на вкладке
-            «Архив».
-          </p>
+          <p>{translate("Источник перестанет запускаться и исчезнет из рабочего списка. Настройки, история запусков, диагностика и снимки сохранятся.")}</p>
+          <p className={dialogStyles["dialog-note"]}>{translate("Уже опубликованные группы и занятия останутся в базе и перестанут автоматически обновляться. Источник можно восстановить на вкладке «Архив».")}</p>
           <div className={dialogStyles["dialog-actions"]}>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
               disabled={busy}
               data-dialog-dismiss
               onClick={onCancel}
-            >
-              Отмена
-            </button>
+            >{translate("Отмена")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-danger"])}
               disabled={busy}
               onClick={onConfirm}
             >
-              <Trash2 size={15} /> {busy ? "Архивация…" : "Перенести в архив"}
+              <Trash2 size={15} /> {busy ? translate("Архивация…") : translate("Перенести в архив")}
             </button>
           </div>
         </section>

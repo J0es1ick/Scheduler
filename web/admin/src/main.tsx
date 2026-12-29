@@ -1,3 +1,4 @@
+import { translate } from "./i18n";
 import "./app/styles/global.css";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,7 +16,7 @@ const application = (
   <StrictMode>
     <ErrorBoundary>
       {window.location.pathname.replace(/\/$/, "").endsWith("/app") ? (
-        <Suspense fallback={<p>Загрузка…</p>}>
+        <Suspense fallback={<p>{translate("Загрузка…")}</p>}>
           {access ? <Account token={access} /> : <PersonalApp />}
         </Suspense>
       ) : (

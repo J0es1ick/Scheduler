@@ -1,10 +1,11 @@
+import { translate, formatLocale } from "../../i18n";
 
 
-export const number = new Intl.NumberFormat("ru-RU");
+export const number = new Intl.NumberFormat(formatLocale);
 
 export function formatDateTime(value?: string | null) {
-  if (!value) return "ещё не запускался";
-  return new Intl.DateTimeFormat("ru-RU", {
+  if (!value) return translate("ещё не запускался");
+  return new Intl.DateTimeFormat(formatLocale, {
     day: "2-digit",
     month: "short",
     hour: "2-digit",
@@ -14,7 +15,7 @@ export function formatDateTime(value?: string | null) {
 
 export function formatDate(value?: string | null) {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("ru-RU", {
+  return new Intl.DateTimeFormat(formatLocale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -22,18 +23,18 @@ export function formatDate(value?: string | null) {
 }
 
 export function formatDuration(milliseconds: number) {
-  if (milliseconds < 1000) return `${milliseconds} мс`;
+  if (milliseconds < 1000) return `${milliseconds}${" " + translate("мс")}`;
   const seconds = Math.round(milliseconds / 1000);
-  if (seconds < 60) return `${seconds} сек`;
+  if (seconds < 60) return `${seconds}${" " + translate("сек")}`;
   const minutes = Math.floor(seconds / 60);
-  return `${minutes} мин ${seconds % 60} сек`;
+  return `${minutes}${" " + translate("мин") + " "}${seconds % 60}${" " + translate("сек")}`;
 }
 
 export function relativeTime(value?: string | null) {
-  if (!value) return "нет данных";
+  if (!value) return translate("нет данных");
   const delta = new Date(value).getTime() - Date.now();
   const absolute = Math.abs(delta);
-  const formatter = new Intl.RelativeTimeFormat("ru-RU", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(formatLocale, { numeric: "auto" });
   if (absolute < 60_000)
     return formatter.format(Math.round(delta / 1000), "second");
   if (absolute < 3_600_000)
@@ -44,7 +45,7 @@ export function relativeTime(value?: string | null) {
 }
 
 export function intervalLabel(seconds: number) {
-  if (seconds % 86400 === 0) return `${seconds / 86400} дн.`;
-  if (seconds % 3600 === 0) return `${seconds / 3600} ч.`;
-  return `${Math.round(seconds / 60)} мин.`;
+  if (seconds % 86400 === 0) return `${seconds / 86400}${" " + translate("дн.")}`;
+  if (seconds % 3600 === 0) return `${seconds / 3600}${" " + translate("ч.")}`;
+  return `${Math.round(seconds / 60)}${" " + translate("мин.")}`;
 }

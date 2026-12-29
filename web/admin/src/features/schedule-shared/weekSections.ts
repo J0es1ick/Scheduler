@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 export type ScheduleWeekFilter = "all" | "odd" | "even" | "date";
 
 export type WeekTypedLesson = {
@@ -47,8 +48,8 @@ function alternatingSection<T extends WeekTypedLesson>(
 ): ScheduleWeekSection<T> {
   return {
     key: week,
-    title: week === "odd" ? "Нечётная неделя" : "Чётная неделя",
-    note: "Общие занятия включены в обе недели.",
+    title: week === "odd" ? translate("Нечётная неделя") : translate("Чётная неделя"),
+    note: translate("Общие занятия включены в обе недели."),
     lessons: lessons.filter(
       (lesson) => lesson.week_type === "every" || lesson.week_type === week,
     ),
@@ -60,8 +61,8 @@ function datedSection<T extends WeekTypedLesson>(
 ): ScheduleWeekSection<T> {
   return {
     key: "date",
-    title: "Занятия по датам",
-    note: "Разовые занятия и события показаны отдельно.",
+    title: translate("Занятия по датам"),
+    note: translate("Разовые занятия и события показаны отдельно."),
     lessons: lessons.filter((lesson) => lesson.week_type === "date"),
   };
 }

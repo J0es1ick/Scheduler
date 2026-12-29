@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime, formatDuration, number } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -35,37 +36,37 @@ export function ParserRuns() {
           <CheckCircle2 size={21} />
           <div>
             <strong>{successful}</strong>
-            <span>успешных</span>
+            <span>{translate("успешных")}</span>
           </div>
         </article>
         <article>
           <AlertTriangle size={21} />
           <div>
             <strong>{failed}</strong>
-            <span>с ошибкой</span>
+            <span>{translate("с ошибкой")}</span>
           </div>
         </article>
         <article>
           <LoaderCircle size={21} />
           <div>
             <strong>{formatDuration(averageDuration)}</strong>
-            <span>среднее время</span>
+            <span>{translate("среднее время")}</span>
           </div>
         </article>
       </section>
 
       <section className={classNames(layoutStyles["card-surface"], tableStyles["table-card"])}>
         <SectionTitle
-          title="Запуски парсеров"
+          title={translate("Запуски парсеров")}
           action={
             <div className={styles["filter-row"]}>
               <Filter size={16} />
               <select
-                aria-label="Источник запусков"
+                aria-label={translate("Источник запусков")}
                 value={source}
                 onChange={(event) => setSource(event.target.value)}
               >
-                <option value="">Все источники</option>
+                <option value="">{translate("Все источники")}</option>
                 {(sources.data ?? []).map((item) => (
                   <option value={item.id} key={item.id}>
                     {item.university_name}
@@ -73,15 +74,15 @@ export function ParserRuns() {
                 ))}
               </select>
               <select
-                aria-label="Статус запуска"
+                aria-label={translate("Статус запуска")}
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
               >
-                <option value="">Все статусы</option>
-                <option value="success">Успешно</option>
-                <option value="failed">Ошибка</option>
-                <option value="running">Выполняется</option>
-                <option value="quarantined">Карантин</option>
+                <option value="">{translate("Все статусы")}</option>
+                <option value="success">{translate("Успешно")}</option>
+                <option value="failed">{translate("Ошибка")}</option>
+                <option value="running">{translate("Выполняется")}</option>
+                <option value="quarantined">{translate("Карантин")}</option>
               </select>
             </div>
           }
@@ -92,38 +93,38 @@ export function ParserRuns() {
           <ErrorBlock message={logs.error} retry={logs.reload} />
         ) : items.length === 0 ? (
           <EmptyBlock
-            title="Ничего не найдено"
-            text="Измените фильтры или запустите парсер."
+            title={translate("Ничего не найдено")}
+            text={translate("Измените фильтры или запустите парсер.")}
           />
         ) : (
           <div className={classNames(tableStyles["responsive-table"], styles["logs-table"])}>
             <div className={tableStyles["table-head"]}>
-              <span>Источник</span>
-              <span>Начало</span>
-              <span>Длительность</span>
-              <span>Записи</span>
-              <span>Результат</span>
+              <span>{translate("Источник")}</span>
+              <span>{translate("Начало")}</span>
+              <span>{translate("Длительность")}</span>
+              <span>{translate("Записи")}</span>
+              <span>{translate("Результат")}</span>
             </div>
             {items.map((log) => (
               <article className={tableStyles["table-row"]} key={log.id}>
-                <div data-label="Источник">
+                <div data-label={translate("Источник")}>
                   <i className={classNames(styles["log-dot"], styles[`log-${log.status}`])} />
                   <div>
                     <strong>{log.university_name}</strong>
                     <span>{log.data_source_id}</span>
                   </div>
                 </div>
-                <div data-label="Начало">
+                <div data-label={translate("Начало")}>
                   <strong>{formatDateTime(log.started_at)}</strong>
-                  <span>{log.finished_at ? "завершён" : "в процессе"}</span>
+                  <span>{log.finished_at ? translate("завершён") : translate("в процессе")}</span>
                 </div>
-                <div data-label="Длительность">
+                <div data-label={translate("Длительность")}>
                   <strong>{formatDuration(log.duration_ms)}</strong>
                 </div>
-                <div data-label="Записи">
+                <div data-label={translate("Записи")}>
                   <strong>{number.format(log.records_fetched)}</strong>
                 </div>
-                <div data-label="Результат">
+                <div data-label={translate("Результат")}>
                   <StatusPill
                     health={
                       log.status === "success"

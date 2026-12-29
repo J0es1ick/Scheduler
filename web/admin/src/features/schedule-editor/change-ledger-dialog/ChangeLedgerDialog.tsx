@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { classNames } from "../../../../../shared/classNames";
 import dialogStyles from "../../../ui/dialog/Dialog.module.css";
 import styles from "./ChangeLedgerDialog.module.css";
@@ -37,49 +38,45 @@ export function ChangeLedgerDialog({
             <div className={styles["change-ledger-head"]}>
               <History size={19} />
               <div>
-                <h2 id="ledger-title">Ручные изменения</h2>
-                <p>Подтверждённые правки итогового расписания</p>
+                <h2 id="ledger-title">{translate("Ручные изменения")}</h2>
+                <p>{translate("Подтверждённые правки итогового расписания")}</p>
               </div>
             </div>
             <button
               className={dialogStyles["dialog-close"]}
               data-dialog-dismiss
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={translate("Закрыть")}
             >
               <X size={18} />
             </button>
           </header>
           {empty ? (
-            <p className={styles["ledger-empty"]}>
-              Расписание совпадает с данными источника.
-            </p>
+            <p className={styles["ledger-empty"]}>{translate("Расписание совпадает с данными источника.")}</p>
           ) : (
             <div className={styles["ledger-list"]}>
               {additions.map((lesson) => (
                 <article key={lesson.id}>
-                  <span className={classNames(styles["ledger-mark"], stateStyles["is-added"])}>ДОБ</span>
+                  <span className={classNames(styles["ledger-mark"], stateStyles["is-added"])}>{translate("ДОБ")}</span>
                   <div>
                     <strong>{lesson.subject}</strong>
                     <span>
-                      {days[lessonDay(lesson) - 1]} · добавлено вручную
-                    </span>
+                      {days[lessonDay(lesson) - 1]}{" " + translate("· добавлено вручную")}</span>
                   </div>
                 </article>
               ))}
               {overrides.map((lesson) => (
                 <article key={lesson.id}>
-                  <span className={styles["ledger-mark"]}>ИЗМ</span>
+                  <span className={styles["ledger-mark"]}>{translate("ИЗМ")}</span>
                   <div>
                     <strong>{lesson.subject}</strong>
                     <span>
-                      {days[lessonDay(lesson) - 1]} · изменено вручную
-                    </span>
+                      {days[lessonDay(lesson) - 1]}{" " + translate("· изменено вручную")}</span>
                   </div>
                   <button
                     disabled={busy}
                     onClick={() => onRestore(lesson)}
-                    title="Вернуть версию с сайта"
+                    title={translate("Вернуть версию с сайта")}
                   >
                     <RotateCcw size={15} />
                   </button>
@@ -87,15 +84,15 @@ export function ChangeLedgerDialog({
               ))}
               {deletedLessons.map((lesson) => (
                 <article key={lesson.id}>
-                  <span className={classNames(styles["ledger-mark"], stateStyles["is-deleted"])}>СКР</span>
+                  <span className={classNames(styles["ledger-mark"], stateStyles["is-deleted"])}>{translate("СКР")}</span>
                   <div>
                     <strong>{lesson.subject}</strong>
-                    <span>скрыто из расписания</span>
+                    <span>{translate("скрыто из расписания")}</span>
                   </div>
                   <button
                     disabled={busy}
                     onClick={() => onRestore(lesson)}
-                    title="Вернуть занятие"
+                    title={translate("Вернуть занятие")}
                   >
                     <RotateCcw size={15} />
                   </button>
@@ -105,10 +102,7 @@ export function ChangeLedgerDialog({
           )}
           <footer className={styles["ledger-note"]}>
             <Check size={16} />
-            <span>
-              Бот использует только уже подтверждённые изменения из этого
-              списка.
-            </span>
+            <span>{translate("Бот использует только уже подтверждённые изменения из этого списка.")}</span>
           </footer>
         </section>
       </div>

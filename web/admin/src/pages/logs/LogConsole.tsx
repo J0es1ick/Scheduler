@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./LogConsole.module.css";
@@ -24,13 +25,13 @@ export function LogConsole({
     <div className={styles["log-console-shell"]}>
       <div className={styles["log-console-caption"]}>
         <strong>{label}</strong>
-        <span>Новые записи внизу</span>
+        <span>{translate("Новые записи внизу")}</span>
       </div>
       <div
         className={styles["log-console"]}
         ref={viewport}
         role="region"
-        aria-label={`Консоль: ${label}`}
+        aria-label={`${translate("Консоль:") + " "}${label}`}
         tabIndex={0}
         onScroll={(event) => {
           const node = event.currentTarget;
@@ -39,10 +40,7 @@ export function LogConsole({
         }}
       >
         {entries.length === 0 ? (
-          <p className={styles["log-console-empty"]}>
-            В этом потоке нет записей за выбранный период и с заданными
-            фильтрами.
-          </p>
+          <p className={styles["log-console-empty"]}>{translate("В этом потоке нет записей за выбранный период и с заданными фильтрами.")}</p>
         ) : (
           [...entries].reverse().map((entry) => (
             <div
@@ -77,9 +75,7 @@ export function LogConsole({
           if (viewport.current)
             viewport.current.scrollTop = viewport.current.scrollHeight;
         }}
-      >
-        К последним записям на странице ↓
-      </button>
+      >{translate("К последним записям на странице ↓")}</button>
     </div>
   );
 }

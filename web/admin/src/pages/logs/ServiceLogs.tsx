@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -18,21 +19,21 @@ import { LogTabs } from "./LogTabs";
 import { LogConsole } from "./LogConsole";
 
 const labels: Record<string, string> = {
-  bot: "Telegram-бот",
-  admin: "Административный API",
-  site: "Публичный сайт",
-  "parser-worker": "Парсеры",
-  "privacy-worker": "Удаление данных",
-  backup: "Резервные копии",
+  bot: translate("Telegram-бот"),
+  admin: translate("Административный API"),
+  site: translate("Публичный сайт"),
+  "parser-worker": translate("Парсеры"),
+  "privacy-worker": translate("Удаление данных"),
+  backup: translate("Резервные копии"),
   postgres: "PostgreSQL",
-  migrator: "Миграции",
-  "postgres-bootstrap": "Настройка PostgreSQL",
-  "log-reader": "Просмотр журналов",
-  notification: "Доставка сообщений",
-  reminder: "Напоминания",
-  connector: "Интеграции",
-  parser: "Парсинг",
-  privacy: "Удаление данных",
+  migrator: translate("Миграции"),
+  "postgres-bootstrap": translate("Настройка PostgreSQL"),
+  "log-reader": translate("Просмотр журналов"),
+  notification: translate("Доставка сообщений"),
+  reminder: translate("Напоминания"),
+  connector: translate("Интеграции"),
+  parser: translate("Парсинг"),
+  privacy: translate("Удаление данных"),
 };
 
 function timeRange(minutes: string) {
@@ -88,7 +89,7 @@ export function ServiceLogs() {
       }
     } catch (caught) {
       if (sequence.current === current)
-        setError(caught instanceof Error ? caught.message : "Не удалось загрузить журнал");
+        setError(caught instanceof Error ? caught.message : translate("Не удалось загрузить журнал"));
     } finally {
       if (sequence.current === current) setLoading(false);
     }
@@ -152,15 +153,14 @@ export function ServiceLogs() {
         tableStyles["table-card"],
         styles["service-logs"],
       )}
-      aria-label="Журналы компонентов"
+      aria-label={translate("Журналы компонентов")}
     >
       <div className={styles.logHeading}>
         <SectionTitle
-          title="Журналы компонентов"
+          title={translate("Журналы компонентов")}
           action={
             <button className={buttonStyles["text-button"]} disabled={loading} onClick={refresh}>
-              <RefreshCw size={15} /> Обновить журнал
-            </button>
+              <RefreshCw size={15} />{" " + translate("Обновить журнал")}</button>
           }
         />
         <button
@@ -169,16 +169,15 @@ export function ServiceLogs() {
           aria-controls="log-filters"
           onClick={() => setShowFilters(!showFilters)}
         >
-          <SlidersHorizontal size={15} /> Фильтры
-          <ChevronDown size={14} />
+          <SlidersHorizontal size={15} />{" " + translate("Фильтры")}<ChevronDown size={14} />
         </button>
-        <div className={parserRunsStyles["log-view-control"]} role="group" aria-label="Вид журнала">
-          <span className={view === "list" ? stateStyles["is-active"] : undefined}>Список</span>
+        <div className={parserRunsStyles["log-view-control"]} role="group" aria-label={translate("Вид журнала")}>
+          <span className={view === "list" ? stateStyles["is-active"] : undefined}>{translate("Список")}</span>
           <button
             type="button"
             className={themeSwitchStyles["theme-switch"]}
             role="switch"
-            aria-label="Консольный вид логов"
+            aria-label={translate("Консольный вид логов")}
             aria-checked={view === "console"}
             onClick={() => {
               if (view === "list" && !filters.component) selectStream("bot");
@@ -191,14 +190,14 @@ export function ServiceLogs() {
               <span className={themeSwitchStyles["theme-switch-thumb"]} />
             </span>
           </button>
-          <span className={view === "console" ? stateStyles["is-active"] : undefined}>Консоли</span>
+          <span className={view === "console" ? stateStyles["is-active"] : undefined}>{translate("Консоли")}</span>
         </div>
       </div>
       {view === "console" && (
         <LogTabs
           id="log-stream"
-          label="Потоки приложения"
-          options={[{ value: "all", label: "Все потоки" }, ...streams]}
+          label={translate("Потоки приложения")}
+          options={[{ value: "all", label: translate("Все потоки") }, ...streams]}
           value={stream}
           onChange={(value) => selectStream(value === "all" ? "" : value)}
         />
@@ -213,14 +212,12 @@ export function ServiceLogs() {
         }}
       >
         {view === "list" && (
-          <label>
-            Компонент
-            <select
-              aria-label="Компонент"
+          <label>{translate("Компонент")}<select
+              aria-label={translate("Компонент")}
               value={filters.component}
               onChange={(event) => change("component", event.target.value)}
             >
-              <option value="">Все компоненты</option>
+              <option value="">{translate("Все компоненты")}</option>
               {catalog.components.map((item) => (
                 <option key={item.name} value={item.name}>
                   {labels[item.name] ?? item.name} · {item.state}
@@ -235,14 +232,12 @@ export function ServiceLogs() {
             </select>
           </label>
         )}
-        <label>
-          Модуль
-          <select
-            aria-label="Модуль"
+        <label>{translate("Модуль")}<select
+            aria-label={translate("Модуль")}
             value={filters.module}
             onChange={(event) => change("module", event.target.value)}
           >
-            <option value="">Все модули</option>
+            <option value="">{translate("Все модули")}</option>
             {[...new Set([...catalog.modules, ...(filters.module ? [filters.module] : [])])].map(
               (module) => (
                 <option key={module} value={module}>
@@ -252,14 +247,12 @@ export function ServiceLogs() {
             )}
           </select>
         </label>
-        <label>
-          Парсер / источник
-          <select
-            aria-label="Парсер / источник"
+        <label>{translate("Парсер / источник")}<select
+            aria-label={translate("Парсер / источник")}
             value={filters.source}
             onChange={(event) => change("source", event.target.value)}
           >
-            <option value="">Все источники</option>
+            <option value="">{translate("Все источники")}</option>
             {(sources.data ?? []).map((source) => (
               <option key={source.id} value={source.id}>
                 {source.university_name} · {source.adapter_type}
@@ -267,20 +260,18 @@ export function ServiceLogs() {
             ))}
           </select>
         </label>
-        <label>
-          Уровень
-          <select
-            aria-label="Уровень"
+        <label>{translate("Уровень")}<select
+            aria-label={translate("Уровень")}
             value={filters.level}
             onChange={(event) => change("level", event.target.value)}
           >
-            <option value="">Все уровни</option>
+            <option value="">{translate("Все уровни")}</option>
             {[
-              ["ERROR", "Ошибки"],
-              ["WARN", "Предупреждения"],
-              ["INFO", "Информация"],
-              ["DEBUG", "Отладка"],
-              ["UNKNOWN", "Без уровня"],
+              ["ERROR", translate("Ошибки")],
+              ["WARN", translate("Предупреждения")],
+              ["INFO", translate("Информация")],
+              ["DEBUG", translate("Отладка")],
+              ["UNKNOWN", translate("Без уровня")],
             ].map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -288,19 +279,17 @@ export function ServiceLogs() {
             ))}
           </select>
         </label>
-        <label className={styles.period}>
-          Период
-          <select
-            aria-label="Период"
+        <label className={styles.period}>{translate("Период")}<select
+            aria-label={translate("Период")}
             value={filters.period}
             onChange={(event) => change("period", event.target.value)}
           >
             {[
-              ["15", "15 минут"],
-              ["60", "Час"],
-              ["360", "6 часов"],
-              ["1440", "Сутки"],
-              ["10080", "7 дней"],
+              ["15", translate("15 минут")],
+              ["60", translate("Час")],
+              ["360", translate("6 часов")],
+              ["1440", translate("Сутки")],
+              ["10080", translate("7 дней")],
             ].map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -308,22 +297,19 @@ export function ServiceLogs() {
             ))}
           </select>
         </label>
-        <label className={styles["service-log-search"]}>
-          Текст или request ID
-          <input
+        <label className={styles["service-log-search"]}>{translate("Текст или request ID")}<input
             type="search"
             maxLength={300}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Например, timeout"
+            placeholder={translate("Например, timeout")}
           />
         </label>
         <button
           className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
           type="submit"
         >
-          <Search size={16} /> Найти
-        </button>
+          <Search size={16} />{" " + translate("Найти")}</button>
       </form>
       {sources.error && <ErrorBlock message={sources.error} retry={sources.reload} />}
       <div className={styles["service-log-toolbar"]}>
@@ -335,20 +321,15 @@ export function ServiceLogs() {
               setAutomatic(event.target.checked);
               if (event.target.checked) refresh();
             }}
-          />{" "}
-          Обновлять каждые 10 секунд
-        </label>
+          />{" "}{translate("Обновлять каждые 10 секунд")}</label>
         <span>
-          {page ? `Проверено: ${formatDateTime(page.checked_at)}` : ""}
-          {loading && page ? " · обновление…" : ""}
+          {page ? `${translate("Проверено:") + " "}${formatDateTime(page.checked_at)}` : ""}
+          {loading && page ? (" " + translate("· обновление…")) : ""}
         </span>
       </div>
-      <p className={styles["service-log-hint"]}>
-        Часовой пояс: {Intl.DateTimeFormat().resolvedOptions().timeZone}. Сбор начинается после
-        подключения журналов. История хранится до 7 дней с ограничением объёма.
-      </p>
+      <p className={styles["service-log-hint"]}>{translate("Часовой пояс:") + " "}{Intl.DateTimeFormat().resolvedOptions().timeZone}{translate(". Сбор начинается после подключения журналов. История хранится до 7 дней с ограничением объёма.")}</p>
       {error && <ErrorBlock message={error} retry={load} />}
-      {error && page && <p role="status">Ниже показаны данные последней успешной загрузки.</p>}
+      {error && page && <p role="status">{translate("Ниже показаны данные последней успешной загрузки.")}</p>}
       {page?.warnings.map((warning, index) => (
         <p className={styles["service-log-warning"]} role="status" key={`${index}:${warning}`}>
           {warning}
@@ -367,25 +348,25 @@ export function ServiceLogs() {
               >
                 <LogConsole
                   entries={page.entries}
-                  label={labels[filters.component] ?? (filters.component || "Все потоки")}
+                  label={labels[filters.component] ?? (filters.component || translate("Все потоки"))}
                 />
               </div>
             ) : page.entries.length === 0 ? (
               <EmptyBlock
-                title="Записей не найдено"
+                title={translate("Записей не найдено")}
                 text={
                   page.next_cursor
-                    ? "В просмотренной части журнала совпадений нет. Перейдите к более ранним записям."
-                    : "Измените фильтры или период. Старые записи могли быть удалены при ротации."
+                    ? translate("В просмотренной части журнала совпадений нет. Перейдите к более ранним записям.")
+                    : translate("Измените фильтры или период. Старые записи могли быть удалены при ротации.")
                 }
               />
             ) : (
               <div className={styles["service-log-entries"]}>
                 <div className={styles.columns} aria-hidden="true">
-                  <span>Время</span>
-                  <span>Уровень</span>
-                  <span>Компонент / модуль</span>
-                  <span>Сообщение</span>
+                  <span>{translate("Время")}</span>
+                  <span>{translate("Уровень")}</span>
+                  <span>{translate("Компонент / модуль")}</span>
+                  <span>{translate("Сообщение")}</span>
                 </div>
                 {page.entries.map((entry) => (
                   <details
@@ -410,13 +391,12 @@ export function ServiceLogs() {
                       <ChevronDown size={16} aria-hidden="true" />
                     </summary>
                     {entry.source && (
-                      <p>
-                        Источник:{" "}
+                      <p>{translate("Источник:")}{" "}
                         {sources.data?.find((source) => source.id === entry.source)?.university_name ??
                           entry.source}
                       </p>
                     )}
-                    <pre aria-label="Поля записи">{JSON.stringify(entry.fields, null, 2)}</pre>
+                    <pre aria-label={translate("Поля записи")}>{JSON.stringify(entry.fields, null, 2)}</pre>
                   </details>
                 ))}
               </div>
@@ -430,11 +410,8 @@ export function ServiceLogs() {
                   setPage(null);
                   setCursors(cursors.slice(0, -1));
                 }}
-              >
-                Позже
-              </button>
-              <span>
-                Страница {cursors.length} · Записей: {page.entries.length}
+              >{translate("Позже")}</button>
+              <span>{translate("Страница") + " "}{cursors.length}{" " + translate("· Записей:") + " "}{page.entries.length}
               </span>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
@@ -444,9 +421,7 @@ export function ServiceLogs() {
                   setPage(null);
                   setCursors([...cursors, page.next_cursor!]);
                 }}
-              >
-                Раньше
-              </button>
+              >{translate("Раньше")}</button>
             </div>
           </>
         )

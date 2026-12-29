@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useEffect } from "react";
 
 export function useUnsavedChanges(dirty: boolean) {
@@ -7,7 +8,7 @@ export function useUnsavedChanges(dirty: boolean) {
       event.preventDefault();
     };
     const navigate = (event: Event) => {
-      if (!window.confirm("Уйти без сохранения введённых данных?"))
+      if (!window.confirm(translate("Уйти без сохранения введённых данных?")))
         event.preventDefault();
     };
     window.addEventListener("beforeunload", unload);
@@ -19,5 +20,5 @@ export function useUnsavedChanges(dirty: boolean) {
       window.Telegram?.WebApp?.disableClosingConfirmation?.();
     };
   }, [dirty]);
-  return () => !dirty || window.confirm("Закрыть форму без сохранения?");
+  return () => !dirty || window.confirm(translate("Закрыть форму без сохранения?"));
 }

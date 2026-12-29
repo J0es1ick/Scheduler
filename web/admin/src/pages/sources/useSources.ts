@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { intervalLabel } from "../../shared/lib/format";
 import { useViewState } from "../../shared/hooks/useViewState";
 import { useState } from "react";
@@ -57,13 +58,13 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     setBusy(id);
     try {
       await api.syncSource(id);
-      notify("Обновление запущено");
+      notify(translate("Обновление запущено"));
       window.setTimeout(() => void reload(), 800);
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось запустить обновление",
+          : translate("Не удалось запустить обновление"),
         "error",
       );
     } finally {
@@ -75,13 +76,13 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     setBusy(id);
     try {
       await api.updateSource(id, { update_interval: seconds });
-      notify(`Интервал изменён: ${intervalLabel(seconds)}`);
+      notify(`${translate("Интервал изменён:") + " "}${intervalLabel(seconds)}`);
       await reload();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось изменить интервал",
+          : translate("Не удалось изменить интервал"),
         "error",
       );
     } finally {
@@ -96,15 +97,15 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
       await api.updateSource(source.id, { is_enabled: nextState });
       notify(
         nextState
-          ? "Источник включён и будет обновлён ближайшим проходом воркера"
-          : "Источник отключён. Опубликованное расписание сохранено",
+          ? translate("Источник включён и будет обновлён ближайшим проходом воркера")
+          : translate("Источник отключён. Опубликованное расписание сохранено"),
       );
       await reload();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось изменить состояние источника",
+          : translate("Не удалось изменить состояние источника"),
         "error",
       );
     } finally {
@@ -117,13 +118,13 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     try {
       await api.deleteSource(source.id);
       setDeleteTarget(null);
-      notify(`Источник ${source.university_name} перенесён в архив`);
+      notify(`${translate("Источник") + " "}${source.university_name}${" " + translate("перенесён в архив")}`);
       await reload();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось архивировать источник",
+          : translate("Не удалось архивировать источник"),
         "error",
       );
     } finally {
@@ -136,14 +137,14 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     try {
       await api.restoreSource(source.id);
       notify(
-        `${source.university_name} возвращён из архива. Перед автоматическим обновлением проверьте настройки и включите источник.`,
+        `${source.university_name}${" " + translate("возвращён из архива. Перед автоматическим обновлением проверьте настройки и включите источник.")}`,
       );
       await reload();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось восстановить источник",
+          : translate("Не удалось восстановить источник"),
         "error",
       );
     } finally {
@@ -158,8 +159,8 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     if (
       !window.confirm(
         approvalOnly
-          ? "Одобрить снимок для последующей активации источника? Боевое расписание пока не изменится."
-          : "Опубликовать этот снимок несмотря на обнаруженные отклонения?",
+          ? translate("Одобрить снимок для последующей активации источника? Боевое расписание пока не изменится.")
+          : translate("Опубликовать этот снимок несмотря на обнаруженные отклонения?"),
       )
     ) {
       return false;
@@ -168,12 +169,12 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     try {
       await api.publishParserSnapshot(
         id,
-        "Отклонения проверены администратором",
+        translate("Отклонения проверены администратором"),
       );
       notify(
         approvalOnly
-          ? "Снимок одобрен. Он будет применён атомарно при активации источника"
-          : "Снимок опубликован",
+          ? translate("Снимок одобрен. Он будет применён атомарно при активации источника")
+          : translate("Снимок опубликован"),
       );
       await reload();
       return true;
@@ -182,8 +183,8 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
         caught instanceof Error
           ? caught.message
           : approvalOnly
-            ? "Не удалось одобрить снимок"
-            : "Не удалось опубликовать снимок",
+            ? translate("Не удалось одобрить снимок")
+            : translate("Не удалось опубликовать снимок"),
         "error",
       );
       return false;
@@ -193,19 +194,19 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
   }
 
   async function rejectSnapshot(id: string) {
-    const reason = window.prompt("Почему снимок отклонён?");
+    const reason = window.prompt(translate("Почему снимок отклонён?"));
     if (!reason?.trim()) return false;
     setBusy(id);
     try {
       await api.rejectParserSnapshot(id, reason.trim());
-      notify("Снимок отклонён, рабочие данные не изменены");
+      notify(translate("Снимок отклонён, рабочие данные не изменены"));
       await reload();
       return true;
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось отклонить снимок",
+          : translate("Не удалось отклонить снимок"),
         "error",
       );
       return false;
@@ -217,7 +218,7 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
   async function rollback(id: string) {
     if (
       !window.confirm(
-        "Восстановить предыдущий опубликованный снимок? Подписчики получат уведомления о фактических изменениях.",
+        translate("Восстановить предыдущий опубликованный снимок? Подписчики получат уведомления о фактических изменениях."),
       )
     ) {
       return;
@@ -225,11 +226,11 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
     setBusy(id);
     try {
       await api.rollbackSource(id);
-      notify("Предыдущий снимок восстановлен");
+      notify(translate("Предыдущий снимок восстановлен"));
       await reload();
     } catch (caught) {
       notify(
-        caught instanceof Error ? caught.message : "Не удалось выполнить откат",
+        caught instanceof Error ? caught.message : translate("Не удалось выполнить откат"),
         "error",
       );
     } finally {
@@ -254,11 +255,11 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
         await api.syncSource(source.id);
       } catch (syncError) {
         notify(
-          `Решение сохранено, но обновление не запустилось: ${
+          `${translate("Решение сохранено, но обновление не запустилось:") + " "}${
             syncError instanceof Error
               ? syncError.message
-              : "неизвестная ошибка"
-          }. Запустите источник вручную.`,
+              : translate("неизвестная ошибка")
+          }${translate(". Запустите источник вручную.")}`,
           "error",
         );
         await reload();
@@ -266,8 +267,8 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
       }
       notify(
         resolution === "rename"
-          ? `Группа переименована в ${conflict.incoming_name}. Обновление источника запущено`
-          : `Для ${conflict.incoming_name} создана отдельная группа. Обновление источника запущено`,
+          ? `${translate("Группа переименована в") + " "}${conflict.incoming_name}${translate(". Обновление источника запущено")}`
+          : `${translate("Для") + " "}${conflict.incoming_name}${" " + translate("создана отдельная группа. Обновление источника запущено")}`,
       );
       window.setTimeout(() => void reload(), 900);
     } catch (caught) {
@@ -275,7 +276,7 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось разрешить конфликт группы",
+          : translate("Не удалось разрешить конфликт группы"),
         "error",
       );
     } finally {
@@ -289,7 +290,7 @@ export function useSources(notify: (text: string, tone?: ToastMessage["tone"]) =
 
     const minutes = Number(draft);
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 10_080) {
-      notify("Интервал должен быть целым числом от 5 до 10 080 минут", "error");
+      notify(translate("Интервал должен быть целым числом от 5 до 10 080 минут"), "error");
       setIntervalDrafts((current) => {
         const next = { ...current };
         delete next[id];

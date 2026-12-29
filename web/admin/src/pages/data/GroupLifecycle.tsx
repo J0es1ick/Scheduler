@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { number } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./DataPage.module.css";
@@ -14,27 +15,27 @@ export function GroupLifecycleStatus({ group }: { group: GroupView }) {
   if (group.is_active) {
     return (
       <span className={classNames(styles["group-lifecycle"], stateStyles["is-active"])}>
-        <strong>Активна</strong>
-        <span>есть в актуальном снимке</span>
+        <strong>{translate("Активна")}</strong>
+        <span>{translate("есть в актуальном снимке")}</span>
       </span>
     );
   }
   if (group.manually_disabled) {
     return (
       <span className={classNames(styles["group-lifecycle"], stateStyles["is-manual"])}>
-        <strong>Отключена вручную</strong>
+        <strong>{translate("Отключена вручную")}</strong>
         <span>
           {group.source_active
-            ? "источник продолжает публиковать"
-            : "источник больше не публикует"}
+            ? translate("источник продолжает публиковать")
+            : translate("источник больше не публикует")}
         </span>
       </span>
     );
   }
   return (
     <span className={classNames(styles["group-lifecycle"], stateStyles["is-archived"])}>
-      <strong>Неактивна</strong>
-      <span>нет в актуальном снимке</span>
+      <strong>{translate("Неактивна")}</strong>
+      <span>{translate("нет в актуальном снимке")}</span>
     </span>
   );
 }
@@ -70,47 +71,30 @@ export function GroupLifecycleDialog({
           </span>
           <h2 id="group-lifecycle-title">
             {deleting
-              ? `Удалить группу ${group.name}?`
+              ? `${translate("Удалить группу") + " "}${group.name}?`
               : activating
-                ? `Включить группу ${group.name}?`
-                : `Отключить группу ${group.name}?`}
+                ? `${translate("Включить группу") + " "}${group.name}?`
+                : `${translate("Отключить группу") + " "}${group.name}?`}
           </h2>
           {deleting ? (
             <>
-              <p>
-                Группа отсутствует в последнем снимке источника. Она и её
-                рабочие данные будут удалены без возможности восстановления.
-              </p>
+              <p>{translate("Группа отсутствует в последнем снимке источника. Она и её рабочие данные будут удалены без возможности восстановления.")}</p>
               <div className={styles["group-impact-summary"]}>
-                <span>{number.format(group.lesson_count)} занятий</span>
-                <span>{number.format(group.subscription_count)} подписок</span>
+                <span>{number.format(group.lesson_count)}{" " + translate("занятий")}</span>
+                <span>{number.format(group.subscription_count)}{" " + translate("подписок")}</span>
                 <span>
-                  {number.format(group.default_group_count)} основных групп
-                </span>
-                <span>{number.format(group.chat_count)} групповых чатов</span>
-                <span>{number.format(group.override_count)} ручных правок</span>
+                  {number.format(group.default_group_count)}{" " + translate("основных групп")}</span>
+                <span>{number.format(group.chat_count)}{" " + translate("групповых чатов")}</span>
+                <span>{number.format(group.override_count)}{" " + translate("ручных правок")}</span>
               </div>
-              <p className={dialogStyles["dialog-note"]}>
-                Подписки будут удалены, пользователи потеряют выбор основной
-                группы, а настройки связанных чатов — очищены. Исторические
-                снимки и журнал аудита сохранятся.
-              </p>
+              <p className={dialogStyles["dialog-note"]}>{translate("Подписки будут удалены, пользователи потеряют выбор основной группы, а настройки связанных чатов — очищены. Исторические снимки и журнал аудита сохранятся.")}</p>
             </>
           ) : activating ? (
-            <p>
-              Ручное отключение будет снято. Группа снова появится у
-              пользователей, потому что она присутствует в актуальном снимке.
-            </p>
+            <p>{translate("Ручное отключение будет снято. Группа снова появится у пользователей, потому что она присутствует в актуальном снимке.")}</p>
           ) : (
             <>
-              <p>
-                Группа исчезнет из поиска и расписания пользователей, даже если
-                источник продолжит её публиковать.
-              </p>
-              <p className={dialogStyles["dialog-note"]}>
-                Занятия, подписки, ручные правки и настройки чатов сохранятся.
-                Группу можно будет включить позднее.
-              </p>
+              <p>{translate("Группа исчезнет из поиска и расписания пользователей, даже если источник продолжит её публиковать.")}</p>
+              <p className={dialogStyles["dialog-note"]}>{translate("Занятия, подписки, ручные правки и настройки чатов сохранятся. Группу можно будет включить позднее.")}</p>
             </>
           )}
           <div className={dialogStyles["dialog-actions"]}>
@@ -119,21 +103,19 @@ export function GroupLifecycleDialog({
               disabled={busy}
               data-dialog-dismiss
               onClick={onCancel}
-            >
-              Отмена
-            </button>
+            >{translate("Отмена")}</button>
             <button
               className={classNames(buttonStyles["button"], deleting ? buttonStyles["button-danger"] : buttonStyles["button-primary"])}
               disabled={busy}
               onClick={onConfirm}
             >
               {busy
-                ? "Применение…"
+                ? translate("Применение…")
                 : deleting
-                  ? "Удалить навсегда"
+                  ? translate("Удалить навсегда")
                   : activating
-                    ? "Включить"
-                    : "Отключить"}
+                    ? translate("Включить")
+                    : translate("Отключить")}
             </button>
           </div>
         </section>

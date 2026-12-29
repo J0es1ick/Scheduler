@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { RotateCcw } from "lucide-react";
 import { channels, defaultAccent, defaults, usePreferences } from "../../app/layout/appearance";
 import styles from "./SettingsPage.module.css";
@@ -5,11 +6,11 @@ import styles from "./SettingsPage.module.css";
 const options = [
   [
     "tabs",
-    "Боковая панель и вкладки в шапке",
-    "Показывать иконки слева и вкладки сверху. Активный раздел выделяется в обеих панелях.",
+    translate("Боковая панель и вкладки в шапке"),
+    translate("Показывать иконки слева и вкладки сверху. Активный раздел выделяется в обеих панелях."),
   ],
-  ["dense", "Компактная компоновка", "Уменьшить отступы и высоту пунктов меню на компьютере."],
-  ["reduced", "Минимум движения", "Отключить анимации в рабочей области."],
+  ["dense", translate("Компактная компоновка"), translate("Уменьшить отступы и высоту пунктов меню на компьютере.")],
+  ["reduced", translate("Минимум движения"), translate("Отключить анимации в рабочей области.")],
 ] as const;
 const presets = ["#6745ce", "#a22b6a", "#cf5123", "#1e825b", "#077679", "#444455"];
 
@@ -21,24 +22,22 @@ export function AppearanceSettings() {
   return (
     <div className={styles.grid}>
       <div className={styles.rail}>
-        <h2>Рабочее место</h2>
+        <h2>{translate("Рабочее место")}</h2>
         <p>
           {localOnly
-            ? "Браузер запретил сохранение. Выбор действует до закрытия страницы."
-            : "Изменения видны сразу и сохраняются для вашего профиля в этом браузере."}
+            ? translate("Браузер запретил сохранение. Выбор действует до закрытия страницы.")
+            : translate("Изменения видны сразу и сохраняются для вашего профиля в этом браузере.")}
         </p>
         <button className={styles.secondary} onClick={() => update(defaults)}>
-          <RotateCcw size={16} />
-          Вернуть исходный вид
-        </button>
+          <RotateCcw size={16} />{translate("Вернуть исходный вид")}</button>
       </div>
       <div className={styles.stack}>
         <div className={styles.panel}>
-          <h3>Акцентный цвет</h3>
+          <h3>{translate("Акцентный цвет")}</h3>
           <div className={styles.colors}>
             <label className={styles.picker} style={{ background: color }}>
               <input
-                aria-label="Акцентный цвет"
+                aria-label={translate("Акцентный цвет")}
                 type="color"
                 value={color}
                 onChange={(event) => update({ accent: event.target.value })}
@@ -70,17 +69,17 @@ export function AppearanceSettings() {
               <button
                 key={hex}
                 style={{ background: hex }}
-                aria-label={"Цвет " + hex}
+                aria-label={(translate("Цвет") + " ") + hex}
                 aria-pressed={color === hex}
                 onClick={() => update({ accent: hex === defaultAccent ? "" : hex })}
               />
             ))}
             <code>{color.toUpperCase()}</code>
           </div>
-          <p>Оттенки текста и кнопок подстраиваются под контраст светлой и тёмной темы.</p>
+          <p>{translate("Оттенки текста и кнопок подстраиваются под контраст светлой и тёмной темы.")}</p>
         </div>
         <div className={styles.panel}>
-          <h3>Навигация и движение</h3>
+          <h3>{translate("Навигация и движение")}</h3>
           {options.map(([id, title, description]) => (
             <label key={id} className={styles.row}>
               <span>
@@ -97,10 +96,8 @@ export function AppearanceSettings() {
           ))}
         </div>
         <div className={styles.panel}>
-          <h3>Видимость модулей</h3>
-          <p>
-            Выберите, что показывать в меню и быстром поиске. Права доступа и прямые ссылки сохраняются.
-          </p>
+          <h3>{translate("Видимость модулей")}</h3>
+          <p>{translate("Выберите, что показывать в меню и быстром поиске. Права доступа и прямые ссылки сохраняются.")}</p>
           <div className={styles.modules}>
             {modules.map(({ id, label }) => (
               <label key={id} className={styles.option}>

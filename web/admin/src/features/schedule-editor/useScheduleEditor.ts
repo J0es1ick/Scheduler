@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import { useViewState } from "../../shared/hooks/useViewState";
 import { useEffect, useMemo, useState } from "react";
 import { APIError, api } from "../../shared/api";
@@ -62,11 +63,11 @@ export function useScheduleEditor(
   );
 
   const searchedLessons = useMemo(() => {
-    const query = lessonQuery.trim().toLocaleLowerCase("ru-RU");
+    const query = lessonQuery.trim().toLocaleLowerCase(formatLocale);
     return (schedule.data?.lessons ?? []).filter((lesson) => {
       const haystack =
         `${lesson.subject} ${lesson.teacher} ${lesson.room}`.toLocaleLowerCase(
-          "ru-RU",
+          formatLocale,
         );
       return !query || haystack.includes(query);
     });
@@ -94,10 +95,10 @@ export function useScheduleEditor(
     try {
       if (dialog.lesson) {
         await api.updateEditorLesson(dialog.lesson.id, payload);
-        notify("Занятие обновлено");
+        notify(translate("Занятие обновлено"));
       } else {
         await api.createEditorLesson(payload);
-        notify("Занятие добавлено");
+        notify(translate("Занятие добавлено"));
       }
       setDialog(null);
       await schedule.reload();
@@ -120,7 +121,7 @@ export function useScheduleEditor(
           );
         } catch {
           notify(
-            "Не удалось загрузить новую версию для сравнения. Ваш ввод сохранён.",
+            translate("Не удалось загрузить новую версию для сравнения. Ваш ввод сохранён."),
             "error",
           );
         }
@@ -128,7 +129,7 @@ export function useScheduleEditor(
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось сохранить занятие",
+          : translate("Не удалось сохранить занятие"),
         "error",
       );
     } finally {
@@ -143,14 +144,14 @@ export function useScheduleEditor(
       await api.deleteEditorLesson(deleteTarget);
       notify(
         deleteTarget.base_lesson_id || deleteTarget.origin === "parsed"
-          ? "Занятие скрыто. Исходную версию можно восстановить"
-          : "Занятие удалено",
+          ? translate("Занятие скрыто. Исходную версию можно восстановить")
+          : translate("Занятие удалено"),
       );
       setDeleteTarget(null);
       await schedule.reload();
     } catch (caught) {
       notify(
-        caught instanceof Error ? caught.message : "Не удалось удалить занятие",
+        caught instanceof Error ? caught.message : translate("Не удалось удалить занятие"),
         "error",
       );
     } finally {
@@ -163,7 +164,7 @@ export function useScheduleEditor(
     setBusy(true);
     try {
       await api.restoreEditorLesson(restoreTarget);
-      notify("Версия с сайта восстановлена");
+      notify(translate("Версия с сайта восстановлена"));
       setRestoreTarget(null);
       await schedule.reload();
     } catch (caught) {
@@ -171,7 +172,7 @@ export function useScheduleEditor(
         setRestoreTarget(null);
         await schedule.reload();
         notify(
-          "Занятие изменено другим администратором. Проверьте новую версию перед восстановлением.",
+          translate("Занятие изменено другим администратором. Проверьте новую версию перед восстановлением."),
           "error",
         );
         return;
@@ -179,7 +180,7 @@ export function useScheduleEditor(
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось восстановить занятие",
+          : translate("Не удалось восстановить занятие"),
         "error",
       );
     } finally {

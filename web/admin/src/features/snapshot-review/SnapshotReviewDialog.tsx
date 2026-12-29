@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime, number } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import dialogStyles from "../../ui/dialog/Dialog.module.css";
@@ -91,7 +92,7 @@ export function SnapshotReviewDialog({
         setPreviewError(
           caught instanceof Error
             ? caught.message
-            : "Не удалось загрузить содержимое снимка",
+            : translate("Не удалось загрузить содержимое снимка"),
         );
       })
       .finally(() => {
@@ -120,7 +121,7 @@ export function SnapshotReviewDialog({
         setScheduleError(
           caught instanceof Error
             ? caught.message
-            : "Не удалось загрузить расписание группы",
+            : translate("Не удалось загрузить расписание группы"),
         );
       })
       .finally(() => {
@@ -175,10 +176,10 @@ export function SnapshotReviewDialog({
             <div className={styles["snapshot-review-title"]}>
               <span className={layoutStyles["eyebrow"]}>
                 {approvalOnly
-                  ? "Проверка перед активацией"
-                  : "Проверка перед публикацией"}
+                  ? translate("Проверка перед активацией")
+                  : translate("Проверка перед публикацией")}
               </span>
-              <h2 id="snapshot-review-title">Содержимое нового снимка</h2>
+              <h2 id="snapshot-review-title">{translate("Содержимое нового снимка")}</h2>
               <p>
                 {sourceName} · {formatDateTime(snapshot.created_at)}
               </p>
@@ -187,7 +188,7 @@ export function SnapshotReviewDialog({
               className={dialogStyles["dialog-close"]}
               data-dialog-dismiss
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={translate("Закрыть")}
             >
               <X size={19} />
             </button>
@@ -197,14 +198,14 @@ export function SnapshotReviewDialog({
             {previewLoading ? (
               <div className={styles["snapshot-review-loading"]}>
                 <span className={styles["spinner"]} />
-                <strong>Сравниваем снимки</strong>
-                <p>Готовим список групп и отличия от опубликованной версии.</p>
+                <strong>{translate("Сравниваем снимки")}</strong>
+                <p>{translate("Готовим список групп и отличия от опубликованной версии.")}</p>
               </div>
             ) : previewError || !preview ? (
               <div className={styles["snapshot-review-error"]}>
                 <ShieldAlert size={24} />
-                <strong>Сравнение недоступно</strong>
-                <p>{previewError || "Снимок не найден"}</p>
+                <strong>{translate("Сравнение недоступно")}</strong>
+                <p>{previewError || translate("Снимок не найден")}</p>
               </div>
             ) : (
               <>
@@ -216,14 +217,14 @@ export function SnapshotReviewDialog({
                       <input
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Группа или идентификатор"
-                        aria-label="Поиск группы в снимке"
+                        placeholder={translate("Группа или идентификатор")}
+                        aria-label={translate("Поиск группы в снимке")}
                       />
                     </div>
                     <div className={styles["snapshot-group-filters"]}>
                       <FilterButton
                         active={filter === "attention"}
-                        label="Изменения"
+                        label={translate("Изменения")}
                         count={
                           preview.summary.added_groups +
                           preview.summary.removed_groups +
@@ -233,13 +234,13 @@ export function SnapshotReviewDialog({
                       />
                       <FilterButton
                         active={filter === "all"}
-                        label="Все"
+                        label={translate("Все")}
                         count={preview.groups.length}
                         onClick={() => setFilter("all")}
                       />
                       <FilterButton
                         active={filter === "unchanged"}
-                        label="Без изменений"
+                        label={translate("Без изменений")}
                         count={preview.summary.unchanged_groups}
                         onClick={() => setFilter("unchanged")}
                       />
@@ -257,8 +258,8 @@ export function SnapshotReviewDialog({
                       ) : (
                         <div className={styles["snapshot-group-empty"]}>
                           <Search size={19} />
-                          <strong>Группы не найдены</strong>
-                          <p>Измените запрос или выберите другой фильтр.</p>
+                          <strong>{translate("Группы не найдены")}</strong>
+                          <p>{translate("Измените запрос или выберите другой фильтр.")}</p>
                         </div>
                       )}
                     </div>
@@ -267,8 +268,7 @@ export function SnapshotReviewDialog({
                   <main className={styles["snapshot-schedule-comparison"]}>
                     {scheduleLoading ? (
                       <div className={styles["snapshot-schedule-loading"]}>
-                        <span className={styles["spinner"]} /> Загружаем расписание группы
-                      </div>
+                        <span className={styles["spinner"]} />{" " + translate("Загружаем расписание группы")}</div>
                     ) : scheduleError ? (
                       <div className={classNames(styles["snapshot-review-error"], stateStyles["is-compact"])}>
                         <ShieldAlert size={20} />
@@ -288,18 +288,18 @@ export function SnapshotReviewDialog({
                         </header>
                         <div className={styles["snapshot-schedule-columns"]}>
                           <SnapshotSchedulePanel
-                            title="Опубликовано сейчас"
-                            subtitle="Последний снимок, который видят пользователи"
+                            title={translate("Опубликовано сейчас")}
+                            subtitle={translate("Последний снимок, который видят пользователи")}
                             lessons={schedule.current}
-                            emptyText="В опубликованной версии у группы занятий не было."
+                            emptyText={translate("В опубликованной версии у группы занятий не было.")}
                             tone="current"
                             splitAlternatingWeeks={splitAlternatingWeeks}
                           />
                           <SnapshotSchedulePanel
-                            title="Получено с сайта"
-                            subtitle="Расписание, которое попадёт к пользователям"
+                            title={translate("Получено с сайта")}
+                            subtitle={translate("Расписание, которое попадёт к пользователям")}
                             lessons={schedule.candidate}
-                            emptyText="Источник не вернул занятия для этой группы."
+                            emptyText={translate("Источник не вернул занятия для этой группы.")}
                             tone="candidate"
                             splitAlternatingWeeks={splitAlternatingWeeks}
                           />
@@ -308,8 +308,8 @@ export function SnapshotReviewDialog({
                     ) : (
                       <div className={styles["snapshot-schedule-empty-state"]}>
                         <BookOpen size={25} />
-                        <strong>Выберите группу</strong>
-                        <p>Здесь появится расписание до и после публикации.</p>
+                        <strong>{translate("Выберите группу")}</strong>
+                        <p>{translate("Здесь появится расписание до и после публикации.")}</p>
                       </div>
                     )}
                   </main>
@@ -321,8 +321,8 @@ export function SnapshotReviewDialog({
           <footer className={styles["snapshot-review-footer"]}>
             <p>
               {approvalOnly
-                ? "Одобрение не меняет рабочее расписание. Снимок будет применён вместе с активацией источника одной транзакцией."
-                : "Публикация заменит данные источника. Ручные правки редактора останутся отдельным слоем."}
+                ? translate("Одобрение не меняет рабочее расписание. Снимок будет применён вместе с активацией источника одной транзакцией.")
+                : translate("Публикация заменит данные источника. Ручные правки редактора останутся отдельным слоем.")}
             </p>
             <div>
               <button
@@ -330,8 +330,7 @@ export function SnapshotReviewDialog({
                 disabled={busy}
                 onClick={() => void reject()}
               >
-                <X size={15} /> Отклонить
-              </button>
+                <X size={15} />{" " + translate("Отклонить")}</button>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                 disabled={busy || !snapshot.publishable}
@@ -339,8 +338,8 @@ export function SnapshotReviewDialog({
               >
                 <Check size={15} />{" "}
                 {approvalOnly
-                  ? "Одобрить для активации"
-                  : "Подтвердить публикацию"}
+                  ? translate("Одобрить для активации")
+                  : translate("Подтвердить публикацию")}
               </button>
             </div>
           </footer>
@@ -355,44 +354,43 @@ function SnapshotSummary({ preview }: { preview: SnapshotPreview }) {
     <section className={styles["snapshot-review-summary"]}>
       <div className={styles["snapshot-version-comparison"]}>
         <article>
-          <span>Опубликовано</span>
-          <strong>{number.format(preview.current_group_count)} групп</strong>
-          <p>{number.format(preview.current_lesson_count)} занятий</p>
+          <span>{translate("Опубликовано")}</span>
+          <strong>{number.format(preview.current_group_count)}{" " + translate("групп")}</strong>
+          <p>{number.format(preview.current_lesson_count)}{" " + translate("занятий")}</p>
         </article>
         <ArrowRight size={19} />
         <article className={stateStyles["is-candidate"]}>
-          <span>Новый снимок</span>
-          <strong>{number.format(preview.candidate_group_count)} групп</strong>
-          <p>{number.format(preview.candidate_lesson_count)} занятий</p>
+          <span>{translate("Новый снимок")}</span>
+          <strong>{number.format(preview.candidate_group_count)}{" " + translate("групп")}</strong>
+          <p>{number.format(preview.candidate_lesson_count)}{" " + translate("занятий")}</p>
         </article>
         <article className={styles["snapshot-period"]}>
-          <span>Период нового снимка</span>
+          <span>{translate("Период нового снимка")}</span>
           <strong>
             {formatSnapshotDate(preview.candidate_start_date)} —{" "}
             {formatSnapshotDate(preview.candidate_end_date)}
           </strong>
           <p>
             {preview.comparison_available
-              ? "Сравнение с последней опубликованной версией"
-              : "Предыдущий снимок для сравнения отсутствует"}
+              ? translate("Сравнение с последней опубликованной версией")
+              : translate("Предыдущий снимок для сравнения отсутствует")}
           </p>
         </article>
       </div>
       <div className={styles["snapshot-delta-strip"]}>
         <span className={stateStyles["is-changed"]}>
-          <BookOpen size={15} /> Изменено групп:{" "}
+          <BookOpen size={15} />{" " + translate("Изменено групп:")}{" "}
           {preview.summary.changed_groups}
         </span>
         <span className={stateStyles["is-added"]}>
-          <Users size={15} /> Новых: {preview.summary.added_groups}
+          <Users size={15} />{" " + translate("Новых:") + " "}{preview.summary.added_groups}
         </span>
         <span className={stateStyles["is-removed"]}>
-          <Users size={15} /> Исчезло: {preview.summary.removed_groups}
+          <Users size={15} />{" " + translate("Исчезло:") + " "}{preview.summary.removed_groups}
         </span>
         <span>
           +{number.format(preview.summary.added_lessons)} / −
-          {number.format(preview.summary.removed_lessons)} занятий
-        </span>
+          {number.format(preview.summary.removed_lessons)}{" " + translate("занятий")}</span>
       </div>
     </section>
   );

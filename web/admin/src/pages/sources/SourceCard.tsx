@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime, formatDuration, number, relativeTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -29,9 +30,9 @@ import type { SourceControls } from "./useSources";
 const adapterLabels: Record<string, string> = {
   isuct: "ISUCT",
   ispu: "ISPU",
-  external_push: "Внешний коннектор",
-  "managed:ivgpu": "Управляемый парсер",
-  declarative_snapshot: "JSON по HTTPS",
+  external_push: translate("Внешний коннектор"),
+  "managed:ivgpu": translate("Управляемый парсер"),
+  declarative_snapshot: translate("JSON по HTTPS"),
 };
 
 type SourceCardProps = {
@@ -74,8 +75,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
           <p>{source.university_full_name}</p>
           {source.insecure_transport && (
             <span className={styles["source-transport-warning"]}>
-              <Info size={13} /> Официальный сайт использует HTTP
-            </span>
+              <Info size={13} />{" " + translate("Официальный сайт использует HTTP")}</span>
           )}
           <span className={styles["source-adapter-label"]}>
             {adapterLabels[source.adapter_type] ?? source.adapter_type}
@@ -87,14 +87,14 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
         <div>
           <span>
             {!source.is_enabled
-              ? "Автообновление"
+              ? translate("Автообновление")
               : source.last_error
-                ? "Следующая попытка"
-                : "Последний запуск"}
+                ? translate("Следующая попытка")
+                : translate("Последний запуск")}
           </span>
           <strong>
             {!source.is_enabled
-              ? "Отключено"
+              ? translate("Отключено")
               : formatDateTime(
                   source.last_error
                     ? source.next_retry_at
@@ -103,49 +103,47 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
           </strong>
           <em>
             {!source.is_enabled
-              ? "Данные в базе сохранены"
+              ? translate("Данные в базе сохранены")
               : source.last_error
-                ? `${number.format(source.consecutive_failures)} ошибок подряд`
+                ? `${number.format(source.consecutive_failures)}${" " + translate("ошибок подряд")}`
                 : relativeTime(source.last_run_at)}
           </em>
         </div>
         <div>
-          <span>Последняя публикация</span>
+          <span>{translate("Последняя публикация")}</span>
           <strong>
             {source.last_published_at
               ? formatDateTime(source.last_published_at)
-              : "Ещё не опубликовано"}
+              : translate("Ещё не опубликовано")}
           </strong>
-          <em>Последняя попытка: {duration}</em>
+          <em>{translate("Последняя попытка:") + " "}{duration}</em>
         </div>
         <div>
-          <span>В базе</span>
-          <strong>{number.format(source.lesson_count)} занятий</strong>
-          <em>{number.format(source.group_count)} групп</em>
+          <span>{translate("В базе")}</span>
+          <strong>{number.format(source.lesson_count)}{" " + translate("занятий")}</strong>
+          <em>{number.format(source.group_count)}{" " + translate("групп")}</em>
         </div>
       </div>
 
       <div className={styles["source-row-actions"]}>
         {archived ? (
           <>
-            <span className={styles["source-archive-status"]}>
-              Архивирован {formatDateTime(source.archived_at)}
+            <span className={styles["source-archive-status"]}>{translate("Архивирован") + " "}{formatDateTime(source.archived_at)}
             </span>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               disabled={!canOperate || busy === source.id}
               onClick={() => void restoreSource(source)}
             >
-              <ArchiveRestore size={15} /> Восстановить
-            </button>
+              <ArchiveRestore size={15} />{" " + translate("Восстановить")}</button>
           </>
         ) : (
           <>
             {externalConnector ? (
               <>
                 <div className={styles["source-external-control"]}>
-                  <span>Обновление</span>
-                  <strong>Управляется внешним коннектором</strong>
+                  <span>{translate("Обновление")}</span>
+                  <strong>{translate("Управляется внешним коннектором")}</strong>
                 </div>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
@@ -154,8 +152,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                   }
                   onClick={() => void rollback(source.id)}
                 >
-                  <RotateCcw size={15} /> Откатить снимок
-                </button>
+                  <RotateCcw size={15} />{" " + translate("Откатить снимок")}</button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                   disabled={!canOperate}
@@ -163,13 +160,12 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                     window.location.hash = "/connectors";
                   }}
                 >
-                  <PlugZap size={15} /> Открыть коннектор
-                </button>
+                  <PlugZap size={15} />{" " + translate("Открыть коннектор")}</button>
               </>
             ) : (
               <>
                 <label>
-                  <span>Интервал, мин</span>
+                  <span>{translate("Интервал, мин")}</span>
                   <input
                     type="number"
                     min={5}
@@ -181,7 +177,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                       String(source.update_interval / 60)
                     }
                     disabled={!canOperate || busy === source.id}
-                    aria-label={`Интервал обновления ${source.university_name} в минутах`}
+                    aria-label={`${translate("Интервал обновления") + " "}${source.university_name}${" " + translate("в минутах")}`}
                     onChange={(event) =>
                       setIntervalDrafts((current) => ({
                         ...current,
@@ -217,7 +213,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                     size={16}
                     className={isBusy ? progressStyles["spin"] : undefined}
                   />{" "}
-                  {source.running ? "Обновляется" : "Запустить"}
+                  {source.running ? translate("Обновляется") : translate("Запустить")}
                 </button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
@@ -226,8 +222,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                   }
                   onClick={() => void rollback(source.id)}
                 >
-                  <RotateCcw size={15} /> Откатить
-                </button>
+                  <RotateCcw size={15} />{" " + translate("Откатить")}</button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                   disabled={!canOperate || isBusy}
@@ -235,12 +230,10 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                 >
                   {source.is_enabled ? (
                     <>
-                      <PowerOff size={15} /> Отключить
-                    </>
+                      <PowerOff size={15} />{" " + translate("Отключить")}</>
                   ) : (
                     <>
-                      <Power size={15} /> Включить
-                    </>
+                      <Power size={15} />{" " + translate("Включить")}</>
                   )}
                 </button>
                 <button
@@ -248,8 +241,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                   disabled={!canOperate || isBusy}
                   onClick={() => setDeleteTarget(source)}
                 >
-                  <Trash2 size={15} /> В архив
-                </button>
+                  <Trash2 size={15} />{" " + translate("В архив")}</button>
               </>
             )}
           </>
@@ -259,8 +251,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
             href={source.schedule_url}
             target="_blank"
             rel="noreferrer"
-          >
-            Сайт расписания <ExternalLink size={13} />
+          >{translate("Сайт расписания") + " "}<ExternalLink size={13} />
           </a>
         )}
       </div>
@@ -271,45 +262,36 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
             <div className={styles["identity-conflict-heading"]}>
               <ShieldAlert size={20} />
               <div>
-                <strong>Сайт изменил принадлежность ID группы</strong>
-                <span>
-                  Требуется решение администратора перед следующим
-                  обновлением.
-                </span>
+                <strong>{translate("Сайт изменил принадлежность ID группы")}</strong>
+                <span>{translate("Требуется решение администратора перед следующим обновлением.")}</span>
               </div>
             </div>
             <div
               className={styles["identity-conflict-transition"]}
-              aria-label={`${conflict.existing_name} изменено на ${conflict.incoming_name}`}
+              aria-label={`${conflict.existing_name}${" " + translate("изменено на") + " "}${conflict.incoming_name}`}
             >
               <div>
-                <span>Сейчас в базе</span>
+                <span>{translate("Сейчас в базе")}</span>
                 <strong>{conflict.existing_name}</strong>
               </div>
               <ArrowRight size={18} />
               <div>
-                <span>Пришло с сайта</span>
+                <span>{translate("Пришло с сайта")}</span>
                 <strong>{conflict.incoming_name}</strong>
               </div>
             </div>
             <div className={styles["identity-conflict-meta"]}>
-              <span>ID источника: {conflict.external_group_id}</span>
-              <span>
-                Обнаружено: {formatDateTime(conflict.first_seen_at)}
+              <span>{translate("ID источника:") + " "}{conflict.external_group_id}</span>
+              <span>{translate("Обнаружено:") + " "}{formatDateTime(conflict.first_seen_at)}
               </span>
-              <span>
-                Повторений: {number.format(conflict.occurrences)}
+              <span>{translate("Повторений:") + " "}{number.format(conflict.occurrences)}
               </span>
             </div>
             <div className={styles["identity-conflict-impact"]}>
               <Users size={15} />
               <span>
-                {number.format(conflict.subscription_count)} подписок ·{" "}
-                {number.format(conflict.default_group_count)} основных
-                групп · {number.format(conflict.chat_count)} групповых
-                чатов · {number.format(conflict.lesson_count)} старых
-                занятий
-              </span>
+                {number.format(conflict.subscription_count)}{" " + translate("подписок ·")}{" "}
+                {number.format(conflict.default_group_count)}{" " + translate("основных групп ·") + " "}{number.format(conflict.chat_count)}{" " + translate("групповых чатов ·") + " "}{number.format(conflict.lesson_count)}{" " + translate("старых занятий")}</span>
             </div>
             <div className={styles["identity-conflict-actions"]}>
               <button
@@ -324,9 +306,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                     resolution: "new_group",
                   })
                 }
-              >
-                Создать новую группу
-              </button>
+              >{translate("Создать новую группу")}</button>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                 disabled={
@@ -339,27 +319,25 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                     resolution: "rename",
                   })
                 }
-              >
-                Считать переименованием
-              </button>
+              >{translate("Считать переименованием")}</button>
             </div>
           </div>
         ))}
 
       {!archived && source.last_error && (
         <div className={styles["source-error"]}>
-          <strong>Последняя ошибка</strong>
+          <strong>{translate("Последняя ошибка")}</strong>
           <span>{source.last_error}</span>
           {source.diagnostic_id && (
             <details className={styles["source-diagnostic"]}>
-              <summary>Диагностика ответа источника</summary>
+              <summary>{translate("Диагностика ответа источника")}</summary>
               <dl>
                 <div>
-                  <dt>Категория</dt>
+                  <dt>{translate("Категория")}</dt>
                   <dd>{source.diagnostic_category}</dd>
                 </div>
                 <div>
-                  <dt>Получено</dt>
+                  <dt>{translate("Получено")}</dt>
                   <dd>
                     {formatDateTime(source.diagnostic_created_at)}
                   </dd>
@@ -367,30 +345,28 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                 <div>
                   <dt>HTTP</dt>
                   <dd>
-                    {source.diagnostic_http_status || "нет ответа"}
+                    {source.diagnostic_http_status || translate("нет ответа")}
                   </dd>
                 </div>
                 <div>
-                  <dt>Тип ответа</dt>
+                  <dt>{translate("Тип ответа")}</dt>
                   <dd>
-                    {source.diagnostic_content_type || "не указан"}
+                    {source.diagnostic_content_type || translate("не указан")}
                   </dd>
                 </div>
                 <div>
-                  <dt>Размер</dt>
+                  <dt>{translate("Размер")}</dt>
                   <dd>
-                    {number.format(source.diagnostic_response_size)}{" "}
-                    байт
-                  </dd>
+                    {number.format(source.diagnostic_response_size)}{" "}{translate("байт")}</dd>
                 </div>
                 <div>
-                  <dt>Совпадений</dt>
+                  <dt>{translate("Совпадений")}</dt>
                   <dd>
                     {number.format(source.diagnostic_occurrences)}
                   </dd>
                 </div>
                 <div>
-                  <dt>Контрольная группа</dt>
+                  <dt>{translate("Контрольная группа")}</dt>
                   <dd>{source.diagnostic_group_id || "—"}</dd>
                 </div>
                 <div>
@@ -416,14 +392,13 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
               <div>
                 <strong>
                   {snapshot.status === "staged"
-                    ? "Тестовый снимок коннектора ожидает проверки"
-                    : "Новый снимок ожидает проверки"}
+                    ? translate("Тестовый снимок коннектора ожидает проверки")
+                    : translate("Новый снимок ожидает проверки")}
                 </strong>
                 <span>
                   {formatDateTime(snapshot.created_at)} ·{" "}
-                  {number.format(snapshot.group_count)} групп ·{" "}
-                  {number.format(snapshot.lesson_count)} занятий
-                </span>
+                  {number.format(snapshot.group_count)}{" " + translate("групп ·")}{" "}
+                  {number.format(snapshot.lesson_count)}{" " + translate("занятий")}</span>
               </div>
             </div>
             <ul>
@@ -436,10 +411,7 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
               ))}
             </ul>
             {!snapshot.publishable && (
-              <p>
-                Снимок содержит структурные ошибки и не может быть
-                опубликован вручную.
-              </p>
+              <p>{translate("Снимок содержит структурные ошибки и не может быть опубликован вручную.")}</p>
             )}
             <div className={styles["snapshot-quarantine-actions"]}>
               <button
@@ -453,15 +425,13 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
                   })
                 }
               >
-                <Eye size={15} /> Изучить данные
-              </button>
+                <Eye size={15} />{" " + translate("Изучить данные")}</button>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-danger-soft"])}
                 disabled={busy === snapshot.id}
                 onClick={() => void rejectSnapshot(snapshot.id)}
               >
-                <X size={15} /> Отклонить
-              </button>
+                <X size={15} />{" " + translate("Отклонить")}</button>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                 disabled={busy === snapshot.id || !snapshot.publishable}
@@ -469,8 +439,8 @@ export function SourceCard({ source, canOperate, controls }: SourceCardProps) {
               >
                 <Check size={15} />{" "}
                 {source.lifecycle_status === "active"
-                  ? "Подтвердить публикацию"
-                  : "Одобрить для активации"}
+                  ? translate("Подтвердить публикацию")
+                  : translate("Одобрить для активации")}
               </button>
             </div>
           </div>

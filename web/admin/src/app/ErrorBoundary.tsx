@@ -1,3 +1,4 @@
+import { translate } from "../i18n";
 import styles from "./ErrorBoundary.module.css";
 import layoutStyles from "../ui/layout/Layout.module.css";
 import { Component, type ErrorInfo, type ReactNode } from "react";
@@ -39,15 +40,10 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <main className={styles["fatal-error"]}>
           <section>
-            <p className={layoutStyles["eyebrow"]}>Ошибка интерфейса</p>
-            <h1>Страница не смогла продолжить работу</h1>
-            <p>
-              Данные не изменены. Перезагрузите страницу; техническая информация
-              уже записана в журнал сервера.
-            </p>
-            <button type="button" onClick={() => window.location.reload()}>
-              Перезагрузить
-            </button>
+            <p className={layoutStyles["eyebrow"]}>{translate("Ошибка интерфейса")}</p>
+            <h1>{translate("Страница не смогла продолжить работу")}</h1>
+            <p>{translate("Данные не изменены. Перезагрузите страницу; техническая информация уже записана в журнал сервера.")}</p>
+            <button type="button" onClick={() => window.location.reload()}>{translate("Перезагрузить")}</button>
           </section>
         </main>
       );

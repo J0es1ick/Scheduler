@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./ConnectorsPage.module.css";
 import buttonStyles from "../../ui/button/Button.module.css";
@@ -59,11 +60,11 @@ export function QualityPolicyDialog({
     setBusy(true);
     try {
       await api.updateConnector(connector.id, { quality_policy: policy });
-      notify("Правила проверки снимков сохранены");
+      notify(translate("Правила проверки снимков сохранены"));
       await onSaved();
     } catch (error) {
       notify(
-        error instanceof Error ? error.message : "Не удалось сохранить правила",
+        error instanceof Error ? error.message : translate("Не удалось сохранить правила"),
         "error",
       );
     } finally {
@@ -81,42 +82,39 @@ export function QualityPolicyDialog({
           <header>
             <div>
               <span>{connector.university_name}</span>
-              <h2>Правила качества снимка</h2>
+              <h2>{translate("Правила качества снимка")}</h2>
             </div>
             <button
               data-dialog-dismiss
               disabled={busy}
               onClick={close}
-              aria-label="Закрыть"
+              aria-label={translate("Закрыть")}
             >
               <X size={19} />
             </button>
           </header>
-          <p>
-            Снимок, выходящий за эти границы, попадёт в карантин и не заменит
-            рабочее расписание без проверки.
-          </p>
+          <p>{translate("Снимок, выходящий за эти границы, попадёт в карантин и не заменит рабочее расписание без проверки.")}</p>
           <div className={formStyles["form-grid"]}>
-            {numericField("minimum_groups", "Минимум групп", "1")}
-            {numericField("minimum_lessons", "Минимум занятий", "1")}
+            {numericField("minimum_groups", translate("Минимум групп"), "1")}
+            {numericField("minimum_lessons", translate("Минимум занятий"), "1")}
             {numericField(
               "maximum_group_drop_ratio",
-              "Допустимое уменьшение групп (0.3 = 30%)",
+              translate("Допустимое уменьшение групп (0.3 = 30%)"),
               "0.05",
             )}
             {numericField(
               "maximum_group_growth_ratio",
-              "Допустимый рост групп",
+              translate("Допустимый рост групп"),
               "0.05",
             )}
             {numericField(
               "maximum_lesson_drop_ratio",
-              "Допустимое уменьшение занятий",
+              translate("Допустимое уменьшение занятий"),
               "0.05",
             )}
             {numericField(
               "maximum_lesson_growth_ratio",
-              "Допустимый рост занятий",
+              translate("Допустимый рост занятий"),
               "0.05",
             )}
           </div>
@@ -131,7 +129,7 @@ export function QualityPolicyDialog({
                 }))
               }
             />
-            <span>Разрешить публикацию полностью пустого расписания</span>
+            <span>{translate("Разрешить публикацию полностью пустого расписания")}</span>
           </label>
           <footer>
             <button
@@ -139,15 +137,13 @@ export function QualityPolicyDialog({
               disabled={busy}
               data-dialog-dismiss
               onClick={close}
-            >
-              Отмена
-            </button>
+            >{translate("Отмена")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               disabled={busy}
               onClick={() => void save()}
             >
-              <Check size={15} /> {busy ? "Сохранение…" : "Сохранить правила"}
+              <Check size={15} /> {busy ? translate("Сохранение…") : translate("Сохранить правила")}
             </button>
           </footer>
         </section>

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -115,12 +116,12 @@ export function CombinedNavigation({
   return (
     <>
       <header className={styles.header} ref={header}>
-        <button className={styles.brand} aria-label="Scheduler — обзор" onClick={() => go("overview")}>
+        <button className={styles.brand} aria-label={translate("Scheduler — обзор")} onClick={() => go("overview")}>
           <LogoMark compact />
           <strong>Scheduler</strong>
-          {import.meta.env.MODE === "demo" && <small>Демо</small>}
+          {import.meta.env.MODE === "demo" && <small>{translate("Демо")}</small>}
         </button>
-        <nav className={styles.top} aria-label="Верхняя навигация">
+        <nav className={styles.top} aria-label={translate("Верхняя навигация")}>
           {top.map(({ id, label }) => (
             <button key={id} onClick={() => go(id)} aria-current={id === view ? "page" : undefined}>
               {label}
@@ -132,9 +133,7 @@ export function CombinedNavigation({
                 ref={more}
                 aria-expanded={open === "more"}
                 onClick={() => setOpen(open === "more" ? null : "more")}
-              >
-                Ещё
-                <ChevronDown size={14} />
+              >{translate("Ещё")}<ChevronDown size={14} />
               </button>
               {open === "more" && (
                 <div className={styles.popover}>
@@ -152,7 +151,7 @@ export function CombinedNavigation({
         <div className={styles.tools}>
           <div className={styles.shortcuts}>
             <QuickNav items={links} onNavigate={go} />
-            <a href="/app" aria-label="К выбору сервиса" title="К выбору сервиса">
+            <a href="/app" aria-label={translate("К выбору сервиса")} title={translate("К выбору сервиса")}>
               <PanelsTopLeft size={18} />
             </a>
           </div>
@@ -160,7 +159,7 @@ export function CombinedNavigation({
             <button
               className={styles.profile}
               ref={profile}
-              aria-label={"Профиль " + username}
+              aria-label={(translate("Профиль") + " ") + username}
               aria-expanded={open === "profile"}
               onClick={() => setOpen(open === "profile" ? null : "profile")}
             >
@@ -181,13 +180,9 @@ export function CombinedNavigation({
                 </div>
                 <div className={styles.mobileTheme}>{themeControl}</div>
                 <button onClick={() => go("settings")}>
-                  <Settings2 size={17} />
-                  Настройки
-                </button>
+                  <Settings2 size={17} />{translate("Настройки")}</button>
                 <button onClick={onLogout}>
-                  <LogOut size={17} />
-                  Выйти
-                </button>
+                  <LogOut size={17} />{translate("Выйти")}</button>
               </div>
             )}
           </div>
@@ -195,7 +190,7 @@ export function CombinedNavigation({
       </header>
       <aside className={styles.rail}>
         <div className={styles.theme}>{themeControl}</div>
-        <nav ref={navigation} className={styles.icons} aria-label="Основная навигация">
+        <nav ref={navigation} className={styles.icons} aria-label={translate("Основная навигация")}>
           {groups.map(({ title, items }) => (
             <div key={title} className={styles.iconGroup} role="group" aria-label={title}>
               {items.map(({ id, label, icon: Icon }) => (
@@ -213,7 +208,7 @@ export function CombinedNavigation({
             </div>
           ))}
         </nav>
-        <button className={styles.logout} title="Выйти" aria-label="Выйти" onClick={onLogout}>
+        <button className={styles.logout} title={translate("Выйти")} aria-label={translate("Выйти")} onClick={onLogout}>
           <LogOut size={18} />
         </button>
       </aside>

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDate, number } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -34,14 +35,14 @@ import type { GroupView } from "../../shared/model";
 import { type GroupAction, GroupLifecycleDialog, GroupLifecycleStatus } from "./GroupLifecycle";
 
 const lessonLabels: Record<string, string> = {
-  lecture: "Лекция",
-  practice: "Практика",
-  lab: "Лабораторная",
-  seminar: "Семинар",
-  exam: "Экзамен",
-  credit: "Зачёт",
-  consultation: "Консультация",
-  other: "Другое",
+  lecture: translate("Лекция"),
+  practice: translate("Практика"),
+  lab: translate("Лабораторная"),
+  seminar: translate("Семинар"),
+  exam: translate("Экзамен"),
+  credit: translate("Зачёт"),
+  consultation: translate("Консультация"),
+  other: translate("Другое"),
 };
 
 type GroupStatus = "active" | "inactive" | "all";
@@ -135,14 +136,14 @@ export function DataPage({
     try {
       if (action === "delete") {
         await api.deleteGroup(group.id);
-        notify(`Группа ${group.name} удалена`);
+        notify(`${translate("Группа") + " "}${group.name}${" " + translate("удалена")}`);
       } else {
         const active = action === "activate";
         await api.updateGroup(group.id, active);
         notify(
           active
-            ? `Группа ${group.name} снова активна`
-            : `Группа ${group.name} отключена`,
+            ? `${translate("Группа") + " "}${group.name}${" " + translate("снова активна")}`
+            : `${translate("Группа") + " "}${group.name}${" " + translate("отключена")}`,
         );
       }
       setGroupAction(null);
@@ -151,7 +152,7 @@ export function DataPage({
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось изменить состояние группы",
+          : translate("Не удалось изменить состояние группы"),
         "error",
       );
     } finally {
@@ -169,31 +170,29 @@ export function DataPage({
             className={tab === "groups" ? stateStyles["is-active"] : undefined}
             onClick={() => switchTab("groups")}
           >
-            <UsersRound size={17} /> Группы
-          </button>
+            <UsersRound size={17} />{" " + translate("Группы")}</button>
           <button
             className={tab === "lessons" ? stateStyles["is-active"] : undefined}
             onClick={() => switchTab("lessons")}
           >
-            <BookOpen size={17} /> Занятия
-          </button>
+            <BookOpen size={17} />{" " + translate("Занятия")}</button>
         </div>
         <SearchField
           value={query}
           onChange={setQuery}
           placeholder={
             tab === "groups"
-              ? "Номер группы или ID"
-              : "Предмет, преподаватель, аудитория"
+              ? translate("Номер группы или ID")
+              : translate("Предмет, преподаватель, аудитория")
           }
         />
         <select
           className={formStyles["select-control"]}
           value={university}
           onChange={(event) => setUniversity(event.target.value)}
-          aria-label="Университет"
+          aria-label={translate("Университет")}
         >
-          <option value="">Все университеты</option>
+          <option value="">{translate("Все университеты")}</option>
           {(universities.data ?? []).map((item) => (
             <option value={item.id} key={item.id}>
               {item.name}
@@ -208,11 +207,11 @@ export function DataPage({
               onChange={(event) =>
                 setGroupStatus(event.target.value as GroupStatus)
               }
-              aria-label="Состояние групп"
+              aria-label={translate("Состояние групп")}
             >
-              <option value="active">Активные группы</option>
-              <option value="inactive">Неактивные группы</option>
-              <option value="all">Все группы</option>
+              <option value="active">{translate("Активные группы")}</option>
+              <option value="inactive">{translate("Неактивные группы")}</option>
+              <option value="all">{translate("Все группы")}</option>
             </select>
             <select
               className={formStyles["select-control"]}
@@ -220,11 +219,11 @@ export function DataPage({
               onChange={(event) =>
                 setGroupOrder(event.target.value as GroupOrder)
               }
-              aria-label="Сортировка групп"
+              aria-label={translate("Сортировка групп")}
             >
-              <option value="name">По названию</option>
-              <option value="newest">Сначала новые</option>
-              <option value="oldest">Сначала старые</option>
+              <option value="name">{translate("По названию")}</option>
+              <option value="newest">{translate("Сначала новые")}</option>
+              <option value="oldest">{translate("Сначала старые")}</option>
             </select>
           </>
         )}
@@ -233,22 +232,20 @@ export function DataPage({
       {selectedGroup && tab === "lessons" && (
         <div className={styles["active-filter"]}>
           <SourceGlyph name={selectedGroup.university_name} small />
-          <span>
-            Расписание группы <strong>{selectedGroup.name}</strong>
+          <span>{translate("Расписание группы") + " "}<strong>{selectedGroup.name}</strong>
           </span>
-          <button onClick={() => setSelectedGroup(null)}>Показать все</button>
+          <button onClick={() => setSelectedGroup(null)}>{translate("Показать все")}</button>
         </div>
       )}
 
       {tab === "groups" ? (
         <section className={classNames(layoutStyles["card-surface"], tableStyles["table-card"])}>
           <SectionTitle
-            eyebrow="Справочник"
-            title="Учебные группы"
+            eyebrow={translate("Справочник")}
+            title={translate("Учебные группы")}
             action={
               <span className={styles["directory-count"]}>
-                {number.format(groups.data?.pagination.total ?? 0)} групп
-              </span>
+                {number.format(groups.data?.pagination.total ?? 0)}{" " + translate("групп")}</span>
             }
           />
           {groups.loading && !groups.data ? (
@@ -257,26 +254,26 @@ export function DataPage({
             <ErrorBlock message={groups.error} retry={groups.reload} />
           ) : !groups.data?.items.length ? (
             <EmptyBlock
-              title="Группы не найдены"
-              text="Попробуйте изменить университет, состояние или поисковый запрос."
+              title={translate("Группы не найдены")}
+              text={translate("Попробуйте изменить университет, состояние или поисковый запрос.")}
             />
           ) : (
             <>
               <div className={classNames(tableStyles["responsive-table"], styles["groups-table"])}>
                 <div className={tableStyles["table-head"]}>
-                  <span>Группа</span>
-                  <span>Состояние</span>
-                  <span>Университет</span>
-                  <span>Связанные данные</span>
-                  <span>Появилась</span>
-                  <span>Действия</span>
+                  <span>{translate("Группа")}</span>
+                  <span>{translate("Состояние")}</span>
+                  <span>{translate("Университет")}</span>
+                  <span>{translate("Связанные данные")}</span>
+                  <span>{translate("Появилась")}</span>
+                  <span>{translate("Действия")}</span>
                 </div>
                 {groups.data.items.map((group) => (
                   <div
                     className={classNames(tableStyles["table-row"], styles["group-directory-row"], group.is_active ? undefined : stateStyles["is-inactive"])}
                     key={group.id}
                   >
-                    <div data-label="Группа">
+                    <div data-label={translate("Группа")}>
                       <SourceGlyph name={group.university_name} small />
                       <button
                         className={styles["group-name-button"]}
@@ -286,28 +283,25 @@ export function DataPage({
                         <span>{group.id}</span>
                       </button>
                     </div>
-                    <div data-label="Состояние">
+                    <div data-label={translate("Состояние")}>
                       <GroupLifecycleStatus group={group} />
                     </div>
-                    <div data-label="Университет">
+                    <div data-label={translate("Университет")}>
                       <strong>{group.university_name}</strong>
                     </div>
-                    <div data-label="Связанные данные">
+                    <div data-label={translate("Связанные данные")}>
                       <strong>
-                        {number.format(group.lesson_count)} занятий ·{" "}
-                        {number.format(group.subscription_count)} подписок
-                      </strong>
-                      <span>
-                        Основная у {number.format(group.default_group_count)} ·
-                        чатов {number.format(group.chat_count)} · правок{" "}
+                        {number.format(group.lesson_count)}{" " + translate("занятий ·")}{" "}
+                        {number.format(group.subscription_count)}{" " + translate("подписок")}</strong>
+                      <span>{translate("Основная у") + " "}{number.format(group.default_group_count)}{" " + translate("· чатов") + " "}{number.format(group.chat_count)}{" " + translate("· правок")}{" "}
                         {number.format(group.override_count)}
                       </span>
                     </div>
-                    <div data-label="Появилась">
+                    <div data-label={translate("Появилась")}>
                       <strong>{formatDate(group.created_at)}</strong>
-                      <span>Обновлена {formatDate(group.updated_at)}</span>
+                      <span>{translate("Обновлена") + " "}{formatDate(group.updated_at)}</span>
                     </div>
-                    <div className={styles["group-row-actions"]} data-label="Действия">
+                    <div className={styles["group-row-actions"]} data-label={translate("Действия")}>
                       {canManage &&
                         (group.is_active ? (
                           <button
@@ -316,8 +310,7 @@ export function DataPage({
                               setGroupAction({ group, action: "deactivate" })
                             }
                           >
-                            <PauseCircle size={15} /> Отключить
-                          </button>
+                            <PauseCircle size={15} />{" " + translate("Отключить")}</button>
                         ) : group.manually_disabled && group.source_active ? (
                           <button
                             className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
@@ -325,8 +318,7 @@ export function DataPage({
                               setGroupAction({ group, action: "activate" })
                             }
                           >
-                            <PlayCircle size={15} /> Включить
-                          </button>
+                            <PlayCircle size={15} />{" " + translate("Включить")}</button>
                         ) : null)}
                       {canManage && !group.source_active && (
                         <button
@@ -335,15 +327,13 @@ export function DataPage({
                             setGroupAction({ group, action: "delete" })
                           }
                         >
-                          <Trash2 size={15} /> Удалить
-                        </button>
+                          <Trash2 size={15} />{" " + translate("Удалить")}</button>
                       )}
                       <button
                         className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                         onClick={() => openGroup(group)}
                       >
-                        <Eye size={15} /> Занятия
-                      </button>
+                        <Eye size={15} />{" " + translate("Занятия")}</button>
                     </div>
                   </div>
                 ))}
@@ -358,9 +348,9 @@ export function DataPage({
       ) : (
         <section className={styles["lesson-browser"]}>
           <SectionTitle
-            eyebrow="Снимок"
+            eyebrow={translate("Снимок")}
             title={
-              selectedGroup ? `Группа ${selectedGroup.name}` : "Все занятия"
+              selectedGroup ? `${translate("Группа") + " "}${selectedGroup.name}` : translate("Все занятия")
             }
           />
           {lessons.loading && !lessons.data ? (
@@ -369,8 +359,8 @@ export function DataPage({
             <ErrorBlock message={lessons.error} retry={lessons.reload} />
           ) : !lessons.data?.items.length ? (
             <EmptyBlock
-              title="Занятия не найдены"
-              text="В актуальном снимке нет подходящих записей."
+              title={translate("Занятия не найдены")}
+              text={translate("В актуальном снимке нет подходящих записей.")}
             />
           ) : (
             <>
@@ -388,8 +378,8 @@ export function DataPage({
                       </span>
                       <h3>{lesson.subject}</h3>
                       <p>
-                        {lesson.teacher || "Преподаватель не указан"} ·{" "}
-                        {lesson.room || "аудитория не указана"}
+                        {lesson.teacher || translate("Преподаватель не указан")} ·{" "}
+                        {lesson.room || translate("аудитория не указана")}
                       </p>
                       <div>
                         <span>

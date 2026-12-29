@@ -1,45 +1,46 @@
+import { translate } from "../../i18n";
 import type { EditorLesson, SemesterOption, RecurrenceRule } from "../../shared/model";
 import type { ScheduleWeekFilter } from "../schedule-shared/weekSections";
 
 export const days = [
-  "Понедельник",
-  "Вторник",
-  "Среда",
-  "Четверг",
-  "Пятница",
-  "Суббота",
-  "Воскресенье",
+  translate("Понедельник"),
+  translate("Вторник"),
+  translate("Среда"),
+  translate("Четверг"),
+  translate("Пятница"),
+  translate("Суббота"),
+  translate("Воскресенье"),
 ];
 
 export const daysAfterPreposition = [
-  "понедельник",
-  "вторник",
-  "среду",
-  "четверг",
-  "пятницу",
-  "субботу",
-  "воскресенье",
+  translate("понедельник"),
+  translate("вторник"),
+  translate("среду"),
+  translate("четверг"),
+  translate("пятницу"),
+  translate("субботу"),
+  translate("воскресенье"),
 ];
 
 export const lessonTypes = [
-  ["lecture", "Лекция"],
-  ["practice", "Практика"],
-  ["lab", "Лабораторная"],
-  ["seminar", "Семинар"],
-  ["exam", "Экзамен"],
-  ["credit", "Зачёт"],
-  ["consultation", "Консультация"],
-  ["other", "Другое"],
+  ["lecture", translate("Лекция")],
+  ["practice", translate("Практика")],
+  ["lab", translate("Лабораторная")],
+  ["seminar", translate("Семинар")],
+  ["exam", translate("Экзамен")],
+  ["credit", translate("Зачёт")],
+  ["consultation", translate("Консультация")],
+  ["other", translate("Другое")],
 ] as const;
 
 export const lessonTypeLabels: Record<string, string> =
   Object.fromEntries(lessonTypes);
 
 export const weekLabels: Record<EditorLesson["week_type"], string> = {
-  every: "Каждую неделю",
-  odd: "Нечётная неделя",
-  even: "Чётная неделя",
-  date: "Точная дата",
+  every: translate("Каждую неделю"),
+  odd: translate("Нечётная неделя"),
+  even: translate("Чётная неделя"),
+  date: translate("Точная дата"),
 };
 
 export type WeekFilter = ScheduleWeekFilter;
@@ -116,15 +117,15 @@ export function lessonDay(lesson: EditorLesson) {
 export function pluralLessons(value: number) {
   const mod10 = value % 10;
   const mod100 = value % 100;
-  if (mod10 === 1 && mod100 !== 11) return "занятие";
+  if (mod10 === 1 && mod100 !== 11) return translate("занятие");
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return "занятия";
+    return translate("занятия");
   }
-  return "занятий";
+  return translate("занятий");
 }
 
 export function recurrenceLabel(lesson: EditorLesson): string {
   if (lesson.recurrence?.cycle_length)
-    return `Цикл ${lesson.recurrence.cycle_length}: недели ${lesson.recurrence.cycle_weeks?.join(", ") ?? "—"}`;
+    return `${translate("Цикл") + " "}${lesson.recurrence.cycle_length}${translate(": недели") + " "}${lesson.recurrence.cycle_weeks?.join(", ") ?? "—"}`;
   return weekLabels[lesson.week_type];
 }

@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { classNames } from "../../../../../shared/classNames";
 import dialogStyles from "../../../ui/dialog/Dialog.module.css";
 import styles from "./LessonDialog.module.css";
@@ -95,7 +96,7 @@ export function LessonDialog({
             {
               ...form,
               group_id: lesson?.group_id ?? "",
-              subject: form.subject || "Предпросмотр",
+              subject: form.subject || translate("Предпросмотр"),
             },
             previewFrom,
             112,
@@ -105,7 +106,7 @@ export function LessonDialog({
       );
     } catch (error) {
       setPreviewError(
-        error instanceof Error ? error.message : "Не удалось рассчитать даты",
+        error instanceof Error ? error.message : translate("Не удалось рассчитать даты"),
       );
     } finally {
       setPreviewBusy(false);
@@ -133,20 +134,20 @@ export function LessonDialog({
           <header>
             <div>
               <span className={layoutStyles["eyebrow"]}>
-                {lesson ? "Редактирование" : "Новое занятие"}
+                {lesson ? translate("Редактирование") : translate("Новое занятие")}
               </span>
               <h2 id="lesson-dialog-title">
                 {lesson ? lesson.subject : days[form.day_of_week - 1]}
               </h2>
               {lesson?.base_lesson_id && (
-                <p>Правка сохранится поверх версии с сайта.</p>
+                <p>{translate("Правка сохранится поверх версии с сайта.")}</p>
               )}
             </div>
             <button
               className={dialogStyles["dialog-close"]}
               data-dialog-dismiss
               onClick={close}
-              aria-label="Закрыть"
+              aria-label={translate("Закрыть")}
             >
               <X size={18} />
             </button>
@@ -154,15 +155,15 @@ export function LessonDialog({
 
           {conflict !== undefined && (
             <div className={styles["conflict-comparison"]} role="alert">
-              <strong>Запись изменилась на сервере. Ваш ввод сохранён.</strong>
+              <strong>{translate("Запись изменилась на сервере. Ваш ввод сохранён.")}</strong>
               {conflict ? (
                 <>
                   <table>
                     <thead>
                       <tr>
-                        <th>Поле</th>
-                        <th>Ваш вариант</th>
-                        <th>На сервере</th>
+                        <th>{translate("Поле")}</th>
+                        <th>{translate("Ваш вариант")}</th>
+                        <th>{translate("На сервере")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -181,13 +182,13 @@ export function LessonDialog({
                           <th>
                             {
                               {
-                                subject: "Предмет",
-                                teacher: "Преподаватель",
-                                room: "Аудитория",
-                                time_start: "Начало",
-                                time_end: "Конец",
-                                week_type: "Повторение",
-                                recurrence: "Цикл",
+                                subject: translate("Предмет"),
+                                teacher: translate("Преподаватель"),
+                                room: translate("Аудитория"),
+                                time_start: translate("Начало"),
+                                time_end: translate("Конец"),
+                                week_type: translate("Повторение"),
+                                recurrence: translate("Цикл"),
                               }[key]
                             }
                           </th>
@@ -212,12 +213,10 @@ export function LessonDialog({
                       onRebase();
                       setReviewing(false);
                     }}
-                  >
-                    Сравнение выполнено — продолжить с моим вводом
-                  </button>
+                  >{translate("Сравнение выполнено — продолжить с моим вводом")}</button>
                 </>
               ) : (
-                <p>Занятие удалено. Закройте редактор и обновите расписание.</p>
+                <p>{translate("Занятие удалено. Закройте редактор и обновите расписание.")}</p>
               )}
             </div>
           )}
@@ -232,17 +231,17 @@ export function LessonDialog({
             <form onSubmit={submit}>
               <div className={formStyles["form-grid"]}>
                 <label className={classNames(formStyles["field"], styles["field-wide"])}>
-                  <span>Предмет</span>
+                  <span>{translate("Предмет")}</span>
                   <input
                     required
                     maxLength={300}
                     value={form.subject}
                     onChange={(event) => patch("subject", event.target.value)}
-                    placeholder="Название дисциплины"
+                    placeholder={translate("Название дисциплины")}
                   />
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Тип занятия</span>
+                  <span>{translate("Тип занятия")}</span>
                   <select
                     value={form.type}
                     onChange={(event) => patch("type", event.target.value)}
@@ -255,7 +254,7 @@ export function LessonDialog({
                   </select>
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Семестр</span>
+                  <span>{translate("Семестр")}</span>
                   <select
                     value={form.semester_id}
                     onChange={(event) =>
@@ -271,7 +270,7 @@ export function LessonDialog({
                   </select>
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Повторение</span>
+                  <span>{translate("Повторение")}</span>
                   <select
                     value={customCycle ? "cycle" : form.week_type}
                     onChange={(event) => repetition(event.target.value)}
@@ -281,13 +280,12 @@ export function LessonDialog({
                         {label}
                       </option>
                     ))}
-                    <option value="cycle">Произвольный цикл</option>
+                    <option value="cycle">{translate("Произвольный цикл")}</option>
                   </select>
                 </label>
                 {form.week_type !== "date" && (
                   <div className={classNames(formStyles["field"], styles["field-wide"], styles["recurrence-summary"])}>
-                    <span>
-                      Начало отсчёта недель:{" "}
+                    <span>{translate("Начало отсчёта недель:")}{" "}
                       {(
                         form.recurrence?.anchor_date ??
                         semester?.start_date ??
@@ -297,17 +295,12 @@ export function LessonDialog({
                     {!form.recurrence?.cycle_length &&
                       lesson &&
                       form.week_type !== "every" && (
-                        <small>
-                          Историческое правило: первая дата{" "}
-                          {form.valid_from || "по семестру"}. Оно сохранится при
-                          изменении реквизитов.
-                        </small>
+                        <small>{translate("Историческое правило: первая дата")}{" "}
+                          {form.valid_from || translate("по семестру")}{translate(". Оно сохранится при изменении реквизитов.")}</small>
                       )}
                     {customCycle && (
                       <>
-                        <label>
-                          Длина цикла (недель)
-                          <input
+                        <label>{translate("Длина цикла (недель)")}<input
                             type="number"
                             min={2}
                             max={16}
@@ -327,7 +320,7 @@ export function LessonDialog({
                           />
                         </label>
                         <fieldset>
-                          <legend>Недели с занятиями</legend>
+                          <legend>{translate("Недели с занятиями")}</legend>
                           {Array.from(
                             { length: form.recurrence?.cycle_length ?? 3 },
                             (_, index) => index + 1,
@@ -362,9 +355,7 @@ export function LessonDialog({
                       </>
                     )}
                     {!!form.recurrence?.cycle_length && (
-                      <label>
-                        Начало отсчёта
-                        <input
+                      <label>{translate("Начало отсчёта")}<input
                           type="date"
                           required
                           value={
@@ -383,7 +374,7 @@ export function LessonDialog({
                 )}
                 {form.week_type === "date" ? (
                   <label className={formStyles["field"]}>
-                    <span>Дата занятия</span>
+                    <span>{translate("Дата занятия")}</span>
                     <input
                       type="date"
                       required
@@ -395,7 +386,7 @@ export function LessonDialog({
                   </label>
                 ) : (
                   <label className={formStyles["field"]}>
-                    <span>День недели</span>
+                    <span>{translate("День недели")}</span>
                     <select
                       value={form.day_of_week}
                       onChange={(event) =>
@@ -411,7 +402,7 @@ export function LessonDialog({
                   </label>
                 )}
                 <label className={formStyles["field"]}>
-                  <span>Начало</span>
+                  <span>{translate("Начало")}</span>
                   <input
                     type="time"
                     required
@@ -422,7 +413,7 @@ export function LessonDialog({
                   />
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Окончание</span>
+                  <span>{translate("Окончание")}</span>
                   <input
                     type="time"
                     required
@@ -433,7 +424,7 @@ export function LessonDialog({
                 {form.week_type !== "date" && (
                   <>
                     <label className={formStyles["field"]}>
-                      <span>Действует с</span>
+                      <span>{translate("Действует с")}</span>
                       <input
                         type="date"
                         value={form.valid_from}
@@ -443,7 +434,7 @@ export function LessonDialog({
                       />
                     </label>
                     <label className={formStyles["field"]}>
-                      <span>Действует до</span>
+                      <span>{translate("Действует до")}</span>
                       <input
                         type="date"
                         value={form.valid_to}
@@ -455,41 +446,41 @@ export function LessonDialog({
                   </>
                 )}
                 <label className={classNames(formStyles["field"], styles["field-wide"])}>
-                  <span>Преподаватель</span>
+                  <span>{translate("Преподаватель")}</span>
                   <input
                     maxLength={200}
                     value={form.teacher}
                     onChange={(event) => patch("teacher", event.target.value)}
-                    placeholder="Фамилия и инициалы"
+                    placeholder={translate("Фамилия и инициалы")}
                   />
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Аудитория</span>
+                  <span>{translate("Аудитория")}</span>
                   <input
                     maxLength={100}
                     value={form.room}
                     onChange={(event) => patch("room", event.target.value)}
-                    placeholder="Например, А-305"
+                    placeholder={translate("Например, А-305")}
                   />
                 </label>
                 <label className={formStyles["field"]}>
-                  <span>Подгруппа</span>
+                  <span>{translate("Подгруппа")}</span>
                   <select
                     value={form.subgroup}
                     onChange={(event) =>
                       patch("subgroup", Number(event.target.value))
                     }
                   >
-                    <option value={0}>Вся группа</option>
-                    <option value={1}>Подгруппа 1</option>
-                    <option value={2}>Подгруппа 2</option>
-                    <option value={3}>Подгруппа 3</option>
+                    <option value={0}>{translate("Вся группа")}</option>
+                    <option value={1}>{translate("Подгруппа 1")}</option>
+                    <option value={2}>{translate("Подгруппа 2")}</option>
+                    <option value={3}>{translate("Подгруппа 3")}</option>
                   </select>
                 </label>
               </div>
               <div className={calendarPreviewStyles["calendar-preview"]}>
                 <label className={formStyles["field"]}>
-                  <span>Просмотр дат за 112 дней, начиная с</span>
+                  <span>{translate("Просмотр дат за 112 дней, начиная с")}</span>
                   <input
                     type="date"
                     value={previewFrom}
@@ -505,20 +496,20 @@ export function LessonDialog({
                   disabled={previewBusy}
                   onClick={() => void calculateDates()}
                 >
-                  {previewBusy ? "Рассчитываем…" : "Рассчитать даты занятий"}
+                  {previewBusy ? translate("Рассчитываем…") : translate("Рассчитать даты занятий")}
                 </button>
                 {previewError && <p role="alert">{previewError}</p>}
                 {preview && (
                   <p role="status">
                     {preview.length
                       ? preview.join(" · ")
-                      : "В выбранном диапазоне занятий нет"}
+                      : translate("В выбранном диапазоне занятий нет")}
                   </p>
                 )}
               </div>
               <footer>
                 <span>
-                  {dirty ? "Есть несохранённые изменения" : "Изменений нет"}
+                  {dirty ? translate("Есть несохранённые изменения") : translate("Изменений нет")}
                 </span>
                 <div className={dialogStyles["dialog-actions"]}>
                   <button
@@ -526,15 +517,12 @@ export function LessonDialog({
                     className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                     data-dialog-dismiss
                     onClick={close}
-                  >
-                    Отмена
-                  </button>
+                  >{translate("Отмена")}</button>
                   <button
                     className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                     disabled={busy || !form.subject.trim()}
                   >
-                    <Check size={16} /> Проверить изменения
-                  </button>
+                    <Check size={16} />{" " + translate("Проверить изменения")}</button>
                 </div>
               </footer>
             </form>

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
 import styles from "./SourcesPage.module.css";
@@ -34,39 +35,36 @@ export function SourcesPage({
     <div className={classNames(layoutStyles["page-stack"], styles["sources-page"])}>
       <div className={layoutStyles["page-intro"]}>
         <div>
-          <h2>Подключённые источники</h2>
-          <p>Интервал задаёт частоту полной синхронизации каждого сайта.</p>
+          <h2>{translate("Подключённые источники")}</h2>
+          <p>{translate("Интервал задаёт частоту полной синхронизации каждого сайта.")}</p>
         </div>
         <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={() => void reload()}>
-          <RefreshCw size={16} /> Обновить список
-        </button>
+          <RefreshCw size={16} />{" " + translate("Обновить список")}</button>
       </div>
 
       {error && <ErrorBlock message={error} retry={reloadSources} />}
       {snapshotsLoading && !snapshots && (
-        <p role="status">Снимки расписания загружаются…</p>
+        <p role="status">{translate("Снимки расписания загружаются…")}</p>
       )}
       {snapshotsError && (
         <ErrorBlock
-          message={`Снимки расписания: ${snapshotsError}`}
+          message={`${translate("Снимки расписания:") + " "}${snapshotsError}`}
           retry={reloadSnapshots}
         />
       )}
 
-      <nav className={tabsStyles["lifecycle-tabs"]} aria-label="Состояние источников">
+      <nav className={tabsStyles["lifecycle-tabs"]} aria-label={translate("Состояние источников")}>
         <button
           className={listView === "active" ? stateStyles["is-active"] : undefined}
           type="button"
           onClick={() => setListView("active")}
-        >
-          Рабочие <span>{activeSources.length}</span>
+        >{translate("Рабочие") + " "}<span>{activeSources.length}</span>
         </button>
         <button
           className={listView === "archived" ? stateStyles["is-active"] : undefined}
           type="button"
           onClick={() => setListView("archived")}
-        >
-          Архив <span>{archivedSources.length}</span>
+        >{translate("Архив") + " "}<span>{archivedSources.length}</span>
         </button>
       </nav>
 
@@ -74,12 +72,12 @@ export function SourcesPage({
         {!visibleSources.length && (
           <EmptyBlock
             title={
-              listView === "archived" ? "Архив пуст" : "Рабочих источников нет"
+              listView === "archived" ? translate("Архив пуст") : translate("Рабочих источников нет")
             }
             text={
               listView === "archived"
-                ? "Архивированные источники появятся здесь и их можно будет восстановить."
-                : "Подключите источник или восстановите ранее архивированный."
+                ? translate("Архивированные источники появятся здесь и их можно будет восстановить.")
+                : translate("Подключите источник или восстановите ранее архивированный.")
             }
           />
         )}

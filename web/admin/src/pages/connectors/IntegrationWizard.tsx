@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./ConnectorsPage.module.css";
 import buttonStyles from "../../ui/button/Button.module.css";
@@ -49,7 +50,7 @@ const emptyDraft: Draft = {
   university_full_name: "",
   schedule_url: "",
   timezone: "Europe/Moscow",
-  locale: "ru-RU",
+  locale: formatLocale,
   display_name: "",
   description: "",
   maintainer_name: "",
@@ -99,21 +100,21 @@ export function IntegrationWizard({
           : true;
   const rows = useMemo(
     () => [
-      ["Способ", modeLabels[draft.integration_mode]],
+      [translate("Способ"), modeLabels[draft.integration_mode]],
       [
-        "Учебное заведение",
+        translate("Учебное заведение"),
         selected?.manifest.institution.name ??
           `${draft.university_name} (${draft.university_id})`,
       ],
       [
-        "Обновление",
-        `каждые ${Math.round((selected?.manifest.update_interval ?? draft.update_interval) / 60)} мин.`,
+        translate("Обновление"),
+        `${translate("каждые") + " "}${Math.round((selected?.manifest.update_interval ?? draft.update_interval) / 60)}${" " + translate("мин.")}`,
       ],
       [
-        "Исполнение",
+        translate("Исполнение"),
         draft.integration_mode === "external_push"
-          ? "на стороне владельца"
-          : "в Scheduler",
+          ? translate("на стороне владельца")
+          : translate("в Scheduler"),
       ],
     ],
     [draft, selected],
@@ -146,15 +147,15 @@ export function IntegrationWizard({
       const result = await api.createConnector(draft);
       notify(
         draft.integration_mode === "external_push"
-          ? "Интеграция создана. Сохраните закрытый ключ"
-          : "Интеграция создана в черновиках",
+          ? translate("Интеграция создана. Сохраните закрытый ключ")
+          : translate("Интеграция создана в черновиках"),
       );
       await onCreated(result.credentials);
     } catch (error) {
       notify(
         error instanceof Error
           ? error.message
-          : "Не удалось создать интеграцию",
+          : translate("Не удалось создать интеграцию"),
         "error",
       );
     } finally {
@@ -173,10 +174,10 @@ export function IntegrationWizard({
         >
           <header>
             <div>
-              <span>Шаг {step} из 4</span>
-              <h2 id="connector-wizard-title">Подключение расписания</h2>
+              <span>{translate("Шаг") + " "}{step}{" " + translate("из 4")}</span>
+              <h2 id="connector-wizard-title">{translate("Подключение расписания")}</h2>
             </div>
-            <button data-dialog-dismiss onClick={close} aria-label="Закрыть">
+            <button data-dialog-dismiss onClick={close} aria-label={translate("Закрыть")}>
               <X size={19} />
             </button>
           </header>
@@ -188,7 +189,7 @@ export function IntegrationWizard({
           </div>
           {step === 1 && (
             <div className={styles["wizard-fields"]}>
-              <p>Выберите, кто будет запускать получение расписания.</p>
+              <p>{translate("Выберите, кто будет запускать получение расписания.")}</p>
               <div className={styles["integration-mode-picker"]}>
                 <button
                   className={draft.integration_mode === "managed_parser" ? stateStyles["is-selected"] : undefined}
@@ -200,11 +201,8 @@ export function IntegrationWizard({
                   }
                 >
                   <ServerCog size={22} />
-                  <strong>Управляемый парсер</strong>
-                  <span>
-                    Рекомендуется. Автор передаёт код, Scheduler запускает его
-                    сам.
-                  </span>
+                  <strong>{translate("Управляемый парсер")}</strong>
+                  <span>{translate("Рекомендуется. Автор передаёт код, Scheduler запускает его сам.")}</span>
                 </button>
                 <button
                   className={draft.integration_mode === "declarative_pull" ? stateStyles["is-selected"] : undefined}
@@ -216,8 +214,8 @@ export function IntegrationWizard({
                   }
                 >
                   <FileJson size={22} />
-                  <strong>JSON по HTTPS</strong>
-                  <span>Источник уже отдаёт полный Schedule Snapshot v1.</span>
+                  <strong>{translate("JSON по HTTPS")}</strong>
+                  <span>{translate("Источник уже отдаёт полный Schedule Snapshot v1.")}</span>
                 </button>
                 <button
                   className={draft.integration_mode === "external_push" ? stateStyles["is-selected"] : undefined}
@@ -229,10 +227,8 @@ export function IntegrationWizard({
                   }
                 >
                   <CloudDownload size={22} />
-                  <strong>Внешний сервер</strong>
-                  <span>
-                    Владелец сам запускает парсер и отправляет снимки.
-                  </span>
+                  <strong>{translate("Внешний сервер")}</strong>
+                  <span>{translate("Владелец сам запускает парсер и отправляет снимки.")}</span>
                 </button>
               </div>
             </div>
@@ -241,10 +237,7 @@ export function IntegrationWizard({
             <div className={styles["wizard-fields"]}>
               {draft.integration_mode === "managed_parser" ? (
                 <>
-                  <p>
-                    Выберите парсер, уже прошедший review и включённый в эту
-                    сборку Scheduler.
-                  </p>
+                  <p>{translate("Выберите парсер, уже прошедший review и включённый в эту сборку Scheduler.")}</p>
                   {catalogLoading ? (
                     <LoadingBlock rows={2} />
                   ) : (
@@ -267,7 +260,7 @@ export function IntegrationWizard({
                             <small>{item.manifest.description}</small>
                             <em>
                               v{item.manifest.version} ·{" "}
-                              {item.connected ? "уже подключён" : "доступен"}
+                              {item.connected ? translate("уже подключён") : translate("доступен")}
                             </em>
                           </span>
                         </button>
@@ -277,18 +270,18 @@ export function IntegrationWizard({
                 </>
               ) : (
                 <>
-                  <p>Создайте стабильную карточку учебного заведения.</p>
+                  <p>{translate("Создайте стабильную карточку учебного заведения.")}</p>
                   <div className={formStyles["form-grid"]}>
                     {field("university_id", "Slug", "university")}
-                    {field("university_name", "Короткое название")}
-                    {field("university_full_name", "Полное название")}
+                    {field("university_name", translate("Короткое название"))}
+                    {field("university_full_name", translate("Полное название"))}
                     {field(
                       "schedule_url",
-                      "Официальная страница расписания",
+                      translate("Официальная страница расписания"),
                       "https://…",
                     )}
-                    {field("timezone", "Часовой пояс IANA")}
-                    {field("locale", "Локаль")}
+                    {field("timezone", translate("Часовой пояс IANA"))}
+                    {field("locale", translate("Локаль"))}
                   </div>
                 </>
               )}
@@ -298,24 +291,20 @@ export function IntegrationWizard({
             <div className={styles["wizard-fields"]}>
               {draft.integration_mode === "managed_parser" && selected ? (
                 <div className={styles["wizard-summary"]}>
-                  <p>
-                    Код хранится в репозитории проекта. После создания
-                    переведите интеграцию в тестирование и запустите первый
-                    снимок.
-                  </p>
+                  <p>{translate("Код хранится в репозитории проекта. После создания переведите интеграцию в тестирование и запустите первый снимок.")}</p>
                   <div>
-                    <span>Парсер</span>
+                    <span>{translate("Парсер")}</span>
                     <strong>{selected.manifest.display_name}</strong>
                   </div>
                   <div>
-                    <span>Контракт</span>
+                    <span>{translate("Контракт")}</span>
                     <strong>{selected.manifest.contract_version}</strong>
                   </div>
                   <div>
-                    <span>Ответственный</span>
+                    <span>{translate("Ответственный")}</span>
                     <strong>
                       {selected.manifest.maintainer_name ||
-                        "сообщество проекта"}
+                        translate("сообщество проекта")}
                     </strong>
                   </div>
                 </div>
@@ -323,21 +312,21 @@ export function IntegrationWizard({
                 <>
                   <p>
                     {draft.integration_mode === "declarative_pull"
-                      ? "Укажите HTTPS endpoint с готовым Schedule Snapshot v1. Внутренние и локальные адреса заблокированы."
-                      : "Укажите владельца внешнего коннектора. После создания будет выпущен одноразово показываемый ключ."}
+                      ? translate("Укажите HTTPS endpoint с готовым Schedule Snapshot v1. Внутренние и локальные адреса заблокированы.")
+                      : translate("Укажите владельца внешнего коннектора. После создания будет выпущен одноразово показываемый ключ.")}
                   </p>
                   <div className={formStyles["form-grid"]}>
                     {draft.integration_mode === "declarative_pull" &&
                       field(
                         "declarative_url",
-                        "URL снимка",
+                        translate("URL снимка"),
                         "https://schedule.example/snapshot.json",
                       )}
-                    {field("display_name", "Название интеграции")}
-                    {field("maintainer_name", "Ответственный")}
-                    {field("maintainer_url", "Ссылка на проект или автора")}
-                    {field("description", "Краткое описание")}
-                    {field("update_interval", "Интервал, секунд", "3600")}
+                    {field("display_name", translate("Название интеграции"))}
+                    {field("maintainer_name", translate("Ответственный"))}
+                    {field("maintainer_url", translate("Ссылка на проект или автора"))}
+                    {field("description", translate("Краткое описание"))}
+                    {field("update_interval", translate("Интервал, секунд"), "3600")}
                   </div>
                 </>
               )}
@@ -347,8 +336,8 @@ export function IntegrationWizard({
             <div className={styles["wizard-summary"]}>
               <p>
                 {draft.integration_mode === "external_push"
-                  ? "Закрытый Ed25519-ключ будет показан один раз."
-                  : "Первый запуск создаст тестовый снимок без автоматической публикации."}
+                  ? translate("Закрытый Ed25519-ключ будет показан один раз.")
+                  : translate("Первый запуск создаст тестовый снимок без автоматической публикации.")}
               </p>
               {rows.map(([label, value]) => (
                 <div key={label}>
@@ -358,10 +347,7 @@ export function IntegrationWizard({
               ))}
               <div className={styles["wizard-safety"]}>
                 <ShieldCheck size={18} />
-                <span>
-                  Любой способ использует одинаковые проверки структуры,
-                  сравнение с последней доверенной версией и карантин аномалий.
-                </span>
+                <span>{translate("Любой способ использует одинаковые проверки структуры, сравнение с последней доверенной версией и карантин аномалий.")}</span>
               </div>
             </div>
           )}
@@ -372,15 +358,14 @@ export function IntegrationWizard({
                 step === 1 ? close() : setStep((value) => value - 1)
               }
             >
-              <ArrowLeft size={15} /> {step === 1 ? "Отмена" : "Назад"}
+              <ArrowLeft size={15} /> {step === 1 ? translate("Отмена") : translate("Назад")}
             </button>
             {step < 4 ? (
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                 disabled={!canContinue}
                 onClick={() => setStep((value) => value + 1)}
-              >
-                Продолжить <ArrowRight size={15} />
+              >{translate("Продолжить") + " "}<ArrowRight size={15} />
               </button>
             ) : (
               <button
@@ -388,7 +373,7 @@ export function IntegrationWizard({
                 disabled={busy}
                 onClick={() => void create()}
               >
-                <Plus size={15} /> {busy ? "Создание…" : "Создать интеграцию"}
+                <Plus size={15} /> {busy ? translate("Создание…") : translate("Создать интеграцию")}
               </button>
             )}
           </footer>

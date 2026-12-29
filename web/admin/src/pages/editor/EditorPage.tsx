@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useRef } from "react";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -63,27 +64,27 @@ export function EditorPage({
     <div className={classNames(layoutStyles["page-stack"], styles["editor-page"])}>
       <section className={classNames(styles["editor-context"], layoutStyles["card-surface"])}>
         <div className={styles["editor-context-copy"]}>
-          <span className={layoutStyles["eyebrow"]}>Рабочая область</span>
+          <span className={layoutStyles["eyebrow"]}>{translate("Рабочая область")}</span>
           <h2>
             {schedule.data
-              ? `Группа ${schedule.data.group.name}`
-              : "Редактор расписания"}
+              ? `${translate("Группа") + " "}${schedule.data.group.name}`
+              : translate("Редактор расписания")}
           </h2>
           <p>
             {schedule.data
-              ? `${schedule.data.group.university_name} · изменения сразу видны в боте`
-              : "Выберите группу, чтобы открыть недельное расписание."}
+              ? `${schedule.data.group.university_name}${" " + translate("· изменения сразу видны в боте")}`
+              : translate("Выберите группу, чтобы открыть недельное расписание.")}
           </p>
         </div>
 
         <div className={styles["editor-group-controls"]}>
           <label>
-            <span>Университет</span>
+            <span>{translate("Университет")}</span>
             <select
               value={university}
               onChange={(event) => editor.changeUniversity(event.target.value)}
             >
-              <option value="">Все университеты</option>
+              <option value="">{translate("Все университеты")}</option>
               {(universities.data ?? []).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -102,7 +103,7 @@ export function EditorPage({
                 editor.setGroupSearchOpen(false);
             }}
           >
-            <label htmlFor="editor-group-search">Группа</label>
+            <label htmlFor="editor-group-search">{translate("Группа")}</label>
             <div className={styles["editor-group-search-input"]}>
               <Search size={16} />
               <input
@@ -125,16 +126,14 @@ export function EditorPage({
                   editor.setGroupQuery(event.target.value);
                   editor.setGroupSearchOpen(true);
                 }}
-                placeholder="Введите номер или часть названия"
+                placeholder={translate("Введите номер или часть названия")}
                 autoComplete="off"
               />
             </div>
             {groupSearchOpen && groupQuery.trim() && (
               <div className={styles["editor-group-results"]} role="listbox">
                 {groups.loading ? (
-                  <span className={styles["editor-group-result-state"]}>
-                    Ищем группы…
-                  </span>
+                  <span className={styles["editor-group-result-state"]}>{translate("Ищем группы…")}</span>
                 ) : groups.error ? (
                   <span className={classNames(styles["editor-group-result-state"], stateStyles["is-error"])}>
                     {groups.error}
@@ -151,19 +150,14 @@ export function EditorPage({
                     >
                       <strong>{group.name}</strong>
                       <span>
-                        {group.university_name} · {group.lesson_count} занятий
-                      </span>
+                        {group.university_name} · {group.lesson_count}{" " + translate("занятий")}</span>
                     </button>
                   ))
                 ) : (
-                  <span className={styles["editor-group-result-state"]}>
-                    Совпадений не найдено
-                  </span>
+                  <span className={styles["editor-group-result-state"]}>{translate("Совпадений не найдено")}</span>
                 )}
                 {(groups.data?.pagination?.total ?? 0) > 20 && (
-                  <span className={styles["editor-group-result-state"]}>
-                    Показаны первые 20 результатов — уточните запрос.
-                  </span>
+                  <span className={styles["editor-group-result-state"]}>{translate("Показаны первые 20 результатов — уточните запрос.")}</span>
                 )}
               </div>
             )}
@@ -176,20 +170,18 @@ export function EditorPage({
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
               onClick={() => void schedule.reload()}
             >
-              <RefreshCw size={16} /> Обновить
-            </button>
+              <RefreshCw size={16} />{" " + translate("Обновить")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               onClick={() => editor.setDialog({ lesson: null, day: 1 })}
             >
-              <CalendarPlus size={17} /> Добавить занятие
-            </button>
+              <CalendarPlus size={17} />{" " + translate("Добавить занятие")}</button>
           </div>
         )}
       </section>
 
       {!selectedGroupID ? (
-        <section className={styles.institutions} aria-label="Быстрый выбор вуза">
+        <section className={styles.institutions} aria-label={translate("Быстрый выбор вуза")}>
           {universities.error ? <ErrorBlock message={universities.error} retry={universities.reload} /> :
             universities.data?.map(item => (
               <button key={item.id} aria-pressed={item.id === university}
@@ -211,13 +203,13 @@ export function EditorPage({
       ) : schedule.data ? (
         <>
           <section className={styles["editor-toolbar"]}>
-            <div className={styles["week-switch"]} aria-label="Показать расписание">
+            <div className={styles["week-switch"]} aria-label={translate("Показать расписание")}>
               {(
                 [
-                  ["all", "Всё"],
-                  ["odd", "Нечётная"],
-                  ["even", "Чётная"],
-                  ["date", "По датам"],
+                  ["all", translate("Всё")],
+                  ["odd", translate("Нечётная")],
+                  ["even", translate("Чётная")],
+                  ["date", translate("По датам")],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -232,25 +224,22 @@ export function EditorPage({
             <SearchField
               value={lessonQuery}
               onChange={editor.setLessonQuery}
-              placeholder="Предмет, преподаватель или аудитория"
+              placeholder={translate("Предмет, преподаватель или аудитория")}
             />
             <div className={styles["editor-stats"]}>
               <span>
-                <strong>{editorLessons.length}</strong> занятий
-              </span>
+                <strong>{editorLessons.length}</strong>{" " + translate("занятий")}</span>
               <span>
-                <strong>{manualLessons.length}</strong> ручных
-              </span>
+                <strong>{manualLessons.length}</strong>{" " + translate("ручных")}</span>
               <span>
-                <strong>{deletedLessons.length}</strong> скрыто
-              </span>
+                <strong>{deletedLessons.length}</strong>{" " + translate("скрыто")}</span>
             </div>
             <div className={styles["editor-toolbar-actions"]}>
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                 onClick={() => editor.setChangesOpen(true)}
               >
-                <History size={16} /> Правки{" "}
+                <History size={16} />{" " + translate("Правки")}{" "}
                 {manualLessons.length + deletedLessons.length > 0 &&
                   `(${manualLessons.length + deletedLessons.length})`}
               </button>
@@ -258,8 +247,7 @@ export function EditorPage({
                 className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                 onClick={() => editor.setExportOpen(true)}
               >
-                <Download size={16} /> Выгрузить
-              </button>
+                <Download size={16} />{" " + translate("Выгрузить")}</button>
             </div>
           </section>
 
@@ -365,15 +353,11 @@ function ConfirmDelete({
           <span className={dialogStyles["dialog-danger-icon"]}>
             <Trash2 size={20} />
           </span>
-          <h2 id="delete-title">Удалить занятие?</h2>
+          <h2 id="delete-title">{translate("Удалить занятие?")}</h2>
           <p>
-            <strong>{subject}</strong> больше не будет показываться в расписании
-            бота.
-          </p>
+            <strong>{subject}</strong>{" " + translate("больше не будет показываться в расписании бота.")}</p>
           {parsed && (
-            <p className={dialogStyles["dialog-note"]}>
-              Версию с сайта можно будет восстановить в журнале изменений.
-            </p>
+            <p className={dialogStyles["dialog-note"]}>{translate("Версию с сайта можно будет восстановить в журнале изменений.")}</p>
           )}
           <div className={dialogStyles["dialog-actions"]}>
             <button
@@ -381,15 +365,13 @@ function ConfirmDelete({
               disabled={busy}
               data-dialog-dismiss
               onClick={onCancel}
-            >
-              Отмена
-            </button>
+            >{translate("Отмена")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-danger"])}
               disabled={busy}
               onClick={onConfirm}
             >
-              <Trash2 size={16} /> {busy ? "Удаляем…" : "Удалить"}
+              <Trash2 size={16} /> {busy ? translate("Удаляем…") : translate("Удалить")}
             </button>
           </div>
         </section>
@@ -421,26 +403,22 @@ function ConfirmRestore({
           <span className={dialogStyles["dialog-neutral-icon"]}>
             <RotateCcw size={20} />
           </span>
-          <h2 id="restore-title">Вернуть версию с сайта?</h2>
-          <p>
-            Ручная правка для <strong>{subject}</strong> будет удалена.
-          </p>
+          <h2 id="restore-title">{translate("Вернуть версию с сайта?")}</h2>
+          <p>{translate("Ручная правка для") + " "}<strong>{subject}</strong>{" " + translate("будет удалена.")}</p>
           <div className={dialogStyles["dialog-actions"]}>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
               disabled={busy}
               data-dialog-dismiss
               onClick={onCancel}
-            >
-              Отмена
-            </button>
+            >{translate("Отмена")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               disabled={busy}
               onClick={onConfirm}
             >
               <RotateCcw size={16} />{" "}
-              {busy ? "Восстанавливаем…" : "Восстановить"}
+              {busy ? translate("Восстанавливаем…") : translate("Восстановить")}
             </button>
           </div>
         </section>

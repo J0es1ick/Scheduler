@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import type { AdminIdentity } from "../model";
 
 export class APIError extends Error {
@@ -8,13 +9,13 @@ export class APIError extends Error {
   constructor(status: number, message: string, code = "", requestID = "") {
     const guidance =
       status === 401
-        ? "Сессия истекла. Войдите снова."
+        ? translate("Сессия истекла. Войдите снова.")
         : status === 403
-          ? "Нет права на это действие."
+          ? translate("Нет права на это действие.")
           : status >= 500
-            ? "Сервис временно недоступен. Повторите попытку."
+            ? translate("Сервис временно недоступен. Повторите попытку.")
             : message;
-    super(`${guidance}${requestID ? ` · Запрос ${requestID}` : ""}`);
+    super(`${guidance}${requestID ? `${" " + translate("· Запрос") + " "}${requestID}` : ""}`);
     this.status = status;
     this.code = code;
     this.requestID = requestID;
@@ -64,7 +65,7 @@ export async function request<T>(
       window.dispatchEvent(new CustomEvent("scheduler:session-expired"));
     }
     if (!response.ok) {
-      let message = `Ошибка ${response.status}`;
+      let message = `${translate("Ошибка") + " "}${response.status}`;
       let code = "";
       try {
         const payload = (await response.json()) as {
@@ -72,7 +73,7 @@ export async function request<T>(
           code?: string;
           request_id?: string;
         };
-        if (payload.error) message = payload.error;
+        if (payload.error) message = translate(payload.error);
         if (payload.code) code = payload.code;
         if (payload.request_id) requestID = payload.request_id;
       } catch {
@@ -85,11 +86,11 @@ export async function request<T>(
   } catch (caught) {
     if (timedOut) {
       const recovery = ["GET", "HEAD", "OPTIONS"].includes(method)
-        ? "Повторите загрузку."
-        : "Проверьте результат перед повтором действия.";
+        ? translate("Повторите загрузку.")
+        : translate("Проверьте результат перед повтором действия.");
       throw new APIError(
         408,
-        `Сервер не ответил за 25 секунд. ${recovery}`,
+        `${translate("Сервер не ответил за 25 секунд.") + " "}${recovery}`,
         "request_timeout",
         requestID,
       );

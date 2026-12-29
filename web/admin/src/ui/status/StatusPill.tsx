@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./StatusPill.module.css";
 import progressStyles from "../progress/Progress.module.css";
@@ -15,15 +16,15 @@ export function StatusPill({
   const text =
     label ??
     {
-      healthy: "В норме",
-      running: "Обновляется",
-      error: "Ошибка",
-      stale: "Данные устарели",
-      quarantined: "Карантин",
-      empty: "Нет занятий",
-      disabled: "Отключён",
-      success: "Успешно",
-      failed: "Ошибка",
+      healthy: translate("В норме"),
+      running: translate("Обновляется"),
+      error: translate("Ошибка"),
+      stale: translate("Данные устарели"),
+      quarantined: translate("Карантин"),
+      empty: translate("Нет занятий"),
+      disabled: translate("Отключён"),
+      success: translate("Успешно"),
+      failed: translate("Ошибка"),
     }[health];
   return (
     <span className={classNames(styles["status-pill"], styles[`status-${health}`])}>

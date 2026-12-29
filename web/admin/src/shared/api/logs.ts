@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { request } from "./client";
 import type { ServiceLogPage, ParseLogView } from "../model";
 
@@ -19,7 +20,7 @@ export const logs = {
         Array.isArray,
       )
     ) {
-      throw new Error("Сервер вернул некорректный журнал. Повторите загрузку.");
+      throw new Error(translate("Сервер вернул некорректный журнал. Повторите загрузку."));
     }
     return page;
   },

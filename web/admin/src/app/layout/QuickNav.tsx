@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { CornerDownLeft, Search, X, type LucideIcon } from "lucide-react";
 import type { ViewName } from "./AppLayout";
@@ -61,17 +62,17 @@ export function QuickNav({
       <button
         className={styles.trigger}
         onClick={open}
-        aria-label="Быстрый переход"
+        aria-label={translate("Быстрый переход")}
         aria-keyshortcuts="Control+k Meta+k"
       >
         <Search size={16} />
-        <span>Перейти к разделу</span>
+        <span>{translate("Перейти к разделу")}</span>
         <kbd>{/Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>
       </button>
       <dialog
         ref={dialog}
         className={styles.dialog}
-        aria-label="Быстрый переход"
+        aria-label={translate("Быстрый переход")}
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current?.close();
         }}
@@ -82,11 +83,11 @@ export function QuickNav({
             ref={input}
             value={query}
             role="combobox"
-            aria-label="Поиск раздела"
+            aria-label={translate("Поиск раздела")}
             aria-expanded="true"
             aria-controls="sections"
             aria-activedescendant={current && "section-" + current.id}
-            placeholder="Найти раздел…"
+            placeholder={translate("Найти раздел…")}
             onChange={(event) => {
               setIndex(0);
               setQuery(event.target.value);
@@ -103,11 +104,11 @@ export function QuickNav({
               }
             }}
           />
-          <button aria-label="Закрыть" onClick={() => dialog.current?.close()}>
+          <button aria-label={translate("Закрыть")} onClick={() => dialog.current?.close()}>
             <X size={18} />
           </button>
         </header>
-        <div id="sections" role="listbox" aria-label="Разделы">
+        <div id="sections" role="listbox" aria-label={translate("Разделы")}>
           {matches.map(({ id, icon: Icon, label, subtitle }, i) => (
             <button
               key={id}
@@ -126,7 +127,7 @@ export function QuickNav({
             </button>
           ))}
         </div>
-        {!matches.length && <p>Разделов по этому запросу нет</p>}
+        {!matches.length && <p>{translate("Разделов по этому запросу нет")}</p>}
       </dialog>
     </>
   );

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { SchedulerMark } from "../../../../shared/brand/SchedulerMark";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./LogoMark.module.css";
@@ -13,7 +14,7 @@ export function LogoMark({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div>
           <strong>Scheduler</strong>
-          <span>админ-панель</span>
+          <span>{translate("админ-панель")}</span>
         </div>
       )}
     </div>

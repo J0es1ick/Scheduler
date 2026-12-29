@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import { useId, useState } from "react";
 import { ArrowUpRight, ChartColumn, ChartSpline } from "lucide-react";
 import { classNames } from "../../../../shared/classNames";
@@ -7,9 +8,9 @@ import { EmptyBlock } from "../../ui";
 import layout from "../../ui/layout/Layout.module.css";
 import styles from "./ActivityChart.module.css";
 
-const compact = new Intl.NumberFormat("ru-RU", { notation: "compact", maximumFractionDigits: 1 });
-const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" });
-const date = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
+const compact = new Intl.NumberFormat(formatLocale, { notation: "compact", maximumFractionDigits: 1 });
+const weekday = new Intl.DateTimeFormat(formatLocale, { weekday: "short", timeZone: "UTC" });
+const date = new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short", timeZone: "UTC" });
 
 function chartScale(max: number) {
   const scale = 10 ** Math.floor(Math.log10(Math.max(1, max / 4)));
@@ -43,37 +44,34 @@ export function ActivityChart({ trend, onOpen }: { trend: TrendPoint[]; onOpen: 
         <button
           className={styles.link}
           onClick={onOpen}
-          aria-label="Получено записей — открыть запуски парсеров"
-        >
-          Получено записей <ArrowUpRight size={18} />
+          aria-label={translate("Получено записей — открыть запуски парсеров")}
+        >{translate("Получено записей") + " "}<ArrowUpRight size={18} />
         </button>
-        <div className={styles.toggle} role="group" aria-label="Вид графика">
-          <button aria-pressed={bars} aria-label="Столбцы" onClick={() => setBars(true)}>
+        <div className={styles.toggle} role="group" aria-label={translate("Вид графика")}>
+          <button aria-pressed={bars} aria-label={translate("Столбцы")} onClick={() => setBars(true)}>
             <ChartColumn size={17} />
           </button>
-          <button aria-pressed={!bars} aria-label="Линия" onClick={() => setBars(false)}>
+          <button aria-pressed={!bars} aria-label={translate("Линия")} onClick={() => setBars(false)}>
             <ChartSpline size={17} />
           </button>
         </div>
       </div>
       {points.length === 0 ? (
-        <EmptyBlock title="Истории пока нет" text="График появится после первых запусков." />
+        <EmptyBlock title={translate("Истории пока нет")} text={translate("График появится после первых запусков.")} />
       ) : (
         <>
           <div className={styles.summary} aria-live="polite">
             <strong>{number.format(selected?.records ?? total)}</strong>
             {selected ? (
               <span>
-                {date.format(new Date(selected.date))} · Успешно {selected.success} · Ошибок{" "}
+                {date.format(new Date(selected.date))}{" " + translate("· Успешно") + " "}{selected.success}{" " + translate("· Ошибок")}{" "}
                 {selected.failed}
               </span>
             ) : (
-              <span>{points.length === 7 ? "За 7 дней" : "За период"}</span>
+              <span>{points.length === 7 ? translate("За 7 дней") : translate("За период")}</span>
             )}
             {active === null && trend.some((day) => day.failed > 0) && (
-              <span className={styles.legend} data-bars={bars}>
-                Дни с ошибками
-              </span>
+              <span className={styles.legend} data-bars={bars}>{translate("Дни с ошибками")}</span>
             )}
           </div>
           <div
@@ -137,9 +135,9 @@ export function ActivityChart({ trend, onOpen }: { trend: TrendPoint[]; onOpen: 
                 onClick={() => setActive(i)}
                 aria-label={
                   date.format(new Date(day)) +
-                  ", записей " +
+                  (translate(", записей") + " ") +
                   number.format(records) +
-                  ", ошибок " +
+                  (translate(", ошибок") + " ") +
                   failed
                 }
               >

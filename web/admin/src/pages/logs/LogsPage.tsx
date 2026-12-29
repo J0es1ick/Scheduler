@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
 import styles from "./LogsPage.module.css";
@@ -18,15 +19,15 @@ export function LogsPage({ role }: { role: AdminRole }) {
   );
   const tab = selection === "logs" && !canReadLogs ? "parsers" : selection;
   const options = [
-    ...(canReadLogs ? [{ value: "logs", label: "Логи" }] : []),
-    { value: "parsers", label: "Запуски парсеров" },
-    { value: "delivery", label: "Доставка" },
+    ...(canReadLogs ? [{ value: "logs", label: translate("Логи") }] : []),
+    { value: "parsers", label: translate("Запуски парсеров") },
+    { value: "delivery", label: translate("Доставка") },
   ];
   return (
     <div className={classNames(layoutStyles["page-stack"], styles["logs-page"])}>
       <LogTabs
         id="diagnostic"
-        label="Разделы диагностики"
+        label={translate("Разделы диагностики")}
         options={options}
         value={tab}
         onChange={(value) => setSelection(value as LogTab)}

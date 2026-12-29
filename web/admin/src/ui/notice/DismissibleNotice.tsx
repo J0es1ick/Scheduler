@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./DismissibleNotice.module.css";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -89,8 +90,8 @@ export function DismissibleNotice({
       <button
         type="button"
         className={styles["notice-dismiss"]}
-        aria-label={`Скрыть уведомление «${title}»`}
-        title={operatorId ? "Скрыть до изменения состояния" : "Скрыть уведомление"}
+        aria-label={`${translate("Скрыть уведомление «")}${title}»`}
+        title={operatorId ? translate("Скрыть до изменения состояния") : translate("Скрыть уведомление")}
         onClick={dismiss}
       >
         <X size={18} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { api } from "../../shared/api";
 import type { EditorSchedule } from "../../shared/model";
 import {
@@ -57,20 +58,20 @@ export async function downloadSchedule(
 function buildCSV(schedule: EditorSchedule) {
   const rows = [
     [
-      "Группа",
-      "День",
-      "Дата",
-      "Начало",
-      "Окончание",
-      "Неделя",
-      "Предмет",
-      "Тип",
-      "Преподаватель",
-      "Аудитория",
-      "Подгруппа",
-      "Действует с",
-      "Действует до",
-      "Источник",
+      translate("Группа"),
+      translate("День"),
+      translate("Дата"),
+      translate("Начало"),
+      translate("Окончание"),
+      translate("Неделя"),
+      translate("Предмет"),
+      translate("Тип"),
+      translate("Преподаватель"),
+      translate("Аудитория"),
+      translate("Подгруппа"),
+      translate("Действует с"),
+      translate("Действует до"),
+      translate("Источник"),
     ],
     ...schedule.lessons.map((lesson) => [
       schedule.group.name,
@@ -83,10 +84,10 @@ function buildCSV(schedule: EditorSchedule) {
       lessonTypeLabels[lesson.type] ?? lesson.type,
       lesson.teacher,
       lesson.room,
-      lesson.subgroup ? String(lesson.subgroup) : "вся группа",
+      lesson.subgroup ? String(lesson.subgroup) : translate("вся группа"),
       datePart(lesson.valid_from),
       datePart(lesson.valid_to),
-      lesson.origin === "manual" ? "ручная правка" : "сайт",
+      lesson.origin === "manual" ? translate("ручная правка") : translate("сайт"),
     ]),
   ];
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`;

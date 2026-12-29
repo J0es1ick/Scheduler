@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { useState, useEffect, useRef } from "react";
 import { BrainCircuit, Power, RefreshCw } from "lucide-react";
 import { APIError, request } from "../../../shared/api/client";
@@ -9,11 +10,11 @@ import type { Overview } from "./model";
 import styles from "./Assistant.module.css";
 
 const panels = {
-  controls: "Управление",
-  versions: "Версии",
-  examples: "Примеры",
-  dictionary: "Словари",
-  admins: "Доступ",
+  controls: translate("Управление"),
+  versions: translate("Версии"),
+  examples: translate("Примеры"),
+  dictionary: translate("Словари"),
+  admins: translate("Доступ"),
 };
 type Panel = keyof typeof panels;
 async function load(signal?: AbortSignal) {
@@ -26,16 +27,16 @@ async function load(signal?: AbortSignal) {
   return overview;
 }
 const messages: Record<string, string> = {
-  settings: "Параметры обучения сохранены",
-  train: "Обучение добавлено в очередь",
-  refresh: "Данные обновлены",
-  publish: "Версия выбрана для публикации",
-  rollback: "Предыдущая версия выбрана для публикации",
-  permissions: "Права сохранены",
-  alias: "Сокращение сохранено",
-  remove_alias: "Сокращение удалено",
-  approve: "Пример одобрен",
-  reject: "Пример исключён",
+  settings: translate("Параметры обучения сохранены"),
+  train: translate("Обучение добавлено в очередь"),
+  refresh: translate("Данные обновлены"),
+  publish: translate("Версия выбрана для публикации"),
+  rollback: translate("Предыдущая версия выбрана для публикации"),
+  permissions: translate("Права сохранены"),
+  alias: translate("Сокращение сохранено"),
+  remove_alias: translate("Сокращение удалено"),
+  approve: translate("Пример одобрен"),
+  reject: translate("Пример исключён"),
 };
 
 export function Assistant({ owner }: { owner: boolean }) {
@@ -51,7 +52,7 @@ export function Assistant({ owner }: { owner: boolean }) {
     void load(controller.signal)
       .then(setData)
       .catch(() => {
-        if (!controller.signal.aborted) setError("Не удалось загрузить настройки Scheduler AI.");
+        if (!controller.signal.aborted) setError(translate("Не удалось загрузить настройки Scheduler AI."));
       });
     return () => controller.abort();
   }, []);
@@ -96,18 +97,18 @@ export function Assistant({ owner }: { owner: boolean }) {
       setData(await load());
       if (action === "toggle" && "surface" in params && params.surface === "auto_training") {
         setNotice(
-          "enabled" in params && params.enabled ? "Автообучение включено" : "Автообучение приостановлено",
+          "enabled" in params && params.enabled ? translate("Автообучение включено") : translate("Автообучение приостановлено"),
         );
       } else {
-        setNotice(messages[action] ?? "Изменения применены");
+        setNotice(messages[action] ?? translate("Изменения применены"));
       }
     } catch (e) {
       setError(
         e instanceof APIError && e.status === 409
-          ? "Данные изменились или действие недоступно. Проверьте текущее состояние."
+          ? translate("Данные изменились или действие недоступно. Проверьте текущее состояние.")
           : e instanceof Error
             ? e.message
-            : "Не удалось сохранить",
+            : translate("Не удалось сохранить"),
       );
       if (action !== "refresh") {
         try {
@@ -144,7 +145,7 @@ export function Assistant({ owner }: { owner: boolean }) {
               <h2>Scheduler AI</h2>
               {config && (
                 <span className={styles.status} data-on={config.enabled}>
-                  {config.enabled ? "Включён" : "Выключен"}
+                  {config.enabled ? translate("Включён") : translate("Выключен")}
                 </span>
               )}
             </div>
@@ -153,8 +154,8 @@ export function Assistant({ owner }: { owner: boolean }) {
             <button
               type="button"
               className={styles.refresh}
-              title="Обновить данные"
-              aria-label="Обновить данные"
+              title={translate("Обновить данные")}
+              aria-label={translate("Обновить данные")}
               disabled={busy || (!data && !error)}
               onClick={() => void act("refresh")}
             >
@@ -170,7 +171,7 @@ export function Assistant({ owner }: { owner: boolean }) {
                 }
               >
                 <Power size={17} />
-                {config.enabled ? "Выключить AI" : "Включить AI"}
+                {config.enabled ? translate("Выключить AI") : translate("Включить AI")}
               </button>
             )}
           </div>
@@ -179,17 +180,15 @@ export function Assistant({ owner }: { owner: boolean }) {
           <div className={styles.info}>
             <p>
               {config.enabled
-                ? "Помощник включён для выбранных каналов."
-                : "Помощник на паузе во всех каналах. Выбранные настройки сохранены."}{" "}
-              Команды и уведомления бота работают независимо.
-            </p>
+                ? translate("Помощник включён для выбранных каналов.")
+                : translate("Помощник на паузе во всех каналах. Выбранные настройки сохранены.")}{" "}{translate("Команды и уведомления бота работают независимо.")}</p>
             <div className={styles.service} data-ready={!!version}>
               <span>
                 {version
-                  ? "Модель на связи"
+                  ? translate("Модель на связи")
                   : data?.configured
-                    ? "Нет связи с моделью"
-                    : "Модель не подключена"}
+                    ? translate("Нет связи с моделью")
+                    : translate("Модель не подключена")}
               </span>
               {version && <code title={version}>{version.slice(0, 10)}</code>}
             </div>
@@ -198,24 +197,21 @@ export function Assistant({ owner }: { owner: boolean }) {
         {config && !version && (
           <p className={styles.warning}>
             {data?.configured
-              ? "Проверьте сервис модели и обновите данные."
-              : "Подключите сервис модели к боту и админке на сервере."}{" "}
-            Пока доступны только встроенные сценарии.
-          </p>
+              ? translate("Проверьте сервис модели и обновите данные.")
+              : translate("Подключите сервис модели к боту и админке на сервере.")}{" "}{translate("Пока доступны только встроенные сценарии.")}</p>
         )}
         {switching && version && (
-          <p>
-            Ожидаем загрузку версии {selected?.version?.slice(0, 10)}. Сейчас отвечает {version.slice(0, 10)}.
+          <p>{translate("Ожидаем загрузку версии") + " "}{selected?.version?.slice(0, 10)}{translate(". Сейчас отвечает") + " "}{version.slice(0, 10)}.
           </p>
         )}
-        {demo && <small>Демо · Тестовые данные. Изменения не влияют на рабочие боты.</small>}
-        {!data && !error && <p role="status">Загружаем настройки…</p>}
+        {demo && <small>{translate("Демо · Тестовые данные. Изменения не влияют на рабочие боты.")}</small>}
+        {!data && !error && <p role="status">{translate("Загружаем настройки…")}</p>}
         {data && visible.length === 0 && (
-          <p>Для управления помощником нужно индивидуальное разрешение владельца.</p>
+          <p>{translate("Для управления помощником нужно индивидуальное разрешение владельца.")}</p>
         )}
       </section>
       {visible.length > 1 && (
-        <nav aria-label="Настройки Scheduler AI" className={styles.tabs}>
+        <nav aria-label={translate("Настройки Scheduler AI")} className={styles.tabs}>
           {visible.map((key) => (
             <button
               key={key}

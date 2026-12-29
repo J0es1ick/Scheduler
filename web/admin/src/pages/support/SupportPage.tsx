@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { formatDateTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -25,15 +26,15 @@ import { useDebounced, useRemote } from "../../shared/hooks";
 import type { SupportRequestView } from "../../shared/model";
 
 const statusLabels: Record<SupportRequestView["status"], string> = {
-  pending: "Ожидает решения",
-  approved: "Принято в работу",
-  rejected: "Отклонено",
+  pending: translate("Ожидает решения"),
+  approved: translate("Принято в работу"),
+  rejected: translate("Отклонено"),
 };
 
 const typeLabels: Record<SupportRequestView["request_type"], string> = {
-  update_existing: "Обновление расписания",
-  new_institution: "Новое учебное заведение",
-  feedback: "Пожелания и обратная связь",
+  update_existing: translate("Обновление расписания"),
+  new_institution: translate("Новое учебное заведение"),
+  feedback: translate("Пожелания и обратная связь"),
 };
 
 export function SupportPage({
@@ -72,12 +73,12 @@ export function SupportPage({
     if (
       action === "delete" &&
       !window.confirm(
-        `Удалить обращение ${item.id} без возможности восстановления? Пользователь не получит уведомление об удалении.`,
+        `${translate("Удалить обращение") + " "}${item.id}${" " + translate("без возможности восстановления? Пользователь не получит уведомление об удалении.")}`,
       )
     ) return;
     if (action === "rejected" && !note) {
       notify(
-        "Укажите причину отклонения — пользователь получит этот комментарий",
+        translate("Укажите причину отклонения — пользователь получит этот комментарий"),
         "error",
       );
       return;
@@ -91,16 +92,16 @@ export function SupportPage({
       }
       clearNote(item.id);
       notify({
-        approved: "Обращение принято в работу",
-        rejected: "Обращение отклонено",
-        delete: "Обращение удалено",
+        approved: translate("Обращение принято в работу"),
+        rejected: translate("Обращение отклонено"),
+        delete: translate("Обращение удалено"),
       }[action]);
       await requests.reload();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось обработать обращение",
+          : translate("Не удалось обработать обращение"),
         "error",
       );
       if (caught instanceof APIError && [404, 409].includes(caught.status)) {
@@ -116,26 +117,23 @@ export function SupportPage({
     <div className={classNames(layoutStyles["page-stack"], styles["support-page"])}>
       <div className={classNames(layoutStyles["page-intro"], layoutStyles["compact-intro"])}>
         <div>
-          <h2>Обращения пользователей</h2>
-          <p>
-            Ошибки расписания, новые учебные заведения и пожелания о работе
-            бота.
-          </p>
+          <h2>{translate("Обращения пользователей")}</h2>
+          <p>{translate("Ошибки расписания, новые учебные заведения и пожелания о работе бота.")}</p>
         </div>
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="Текст обращения, заведение, Telegram ID"
+          placeholder={translate("Текст обращения, заведение, Telegram ID")}
         />
       </div>
 
       <div className={styles["support-toolbar"]}>
         <div className={formStyles["segmented-control"]}>
           {[
-            ["pending", "Новые"],
-            ["", "Все"],
-            ["approved", "Принятые"],
-            ["rejected", "Отклонённые"],
+            ["pending", translate("Новые")],
+            ["", translate("Все")],
+            ["approved", translate("Принятые")],
+            ["rejected", translate("Отклонённые")],
           ].map(([value, label]) => (
             <button
               key={label}
@@ -148,14 +146,14 @@ export function SupportPage({
         </div>
         <select
           className={formStyles["select-control"]}
-          aria-label="Тип обращения"
+          aria-label={translate("Тип обращения")}
           value={requestType}
           onChange={(event) => setRequestType(event.target.value)}
         >
-          <option value="">Все типы</option>
-          <option value="update_existing">Обновление расписания</option>
-          <option value="new_institution">Новое учебное заведение</option>
-          <option value="feedback">Пожелания и обратная связь</option>
+          <option value="">{translate("Все типы")}</option>
+          <option value="update_existing">{translate("Обновление расписания")}</option>
+          <option value="new_institution">{translate("Новое учебное заведение")}</option>
+          <option value="feedback">{translate("Пожелания и обратная связь")}</option>
         </select>
       </div>
 
@@ -165,8 +163,8 @@ export function SupportPage({
         <ErrorBlock message={requests.error} retry={requests.reload} />
       ) : !requests.data?.length ? (
         <EmptyBlock
-          title="Обращений нет"
-          text="Здесь появятся заявки, отправленные через горячую линию бота."
+          title={translate("Обращений нет")}
+          text={translate("Здесь появятся заявки, отправленные через горячую линию бота.")}
         />
       ) : (
         <section className={styles["support-list"]}>
@@ -200,8 +198,8 @@ export function SupportPage({
                   <button
                     type="button"
                     className={classNames(buttonStyles["icon-button"], buttonStyles["button-danger-soft"])}
-                    title="Удалить обращение"
-                    aria-label={`Удалить обращение ${item.id}`}
+                    title={translate("Удалить обращение")}
+                    aria-label={`${translate("Удалить обращение") + " "}${item.id}`}
                     disabled={busy}
                     onClick={() => void handleRequest(item, "delete")}
                   >
@@ -211,7 +209,7 @@ export function SupportPage({
               </header>
 
               <div className={styles["support-meta"]}>
-                <span>Заявка {item.id}</span>
+                <span>{translate("Заявка") + " "}{item.id}</span>
                 <span>{formatDateTime(item.created_at)}</span>
               </div>
               <pre>{item.details}</pre>
@@ -219,7 +217,7 @@ export function SupportPage({
               {item.status === "pending" ? (
                 <footer>
                   <label>
-                    <span>Комментарий пользователю</span>
+                    <span>{translate("Комментарий пользователю")}</span>
                     <textarea
                       disabled={busy}
                       maxLength={1000}
@@ -230,7 +228,7 @@ export function SupportPage({
                           [item.id]: event.target.value,
                         }))
                       }
-                      placeholder="Что будет сделано или почему запрос нельзя принять"
+                      placeholder={translate("Что будет сделано или почему запрос нельзя принять")}
                     />
                   </label>
                   <div>
@@ -239,15 +237,13 @@ export function SupportPage({
                       disabled={busy}
                       onClick={() => void handleRequest(item, "rejected")}
                     >
-                      <X size={16} /> Отклонить
-                    </button>
+                      <X size={16} />{" " + translate("Отклонить")}</button>
                     <button
                       className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                       disabled={busy}
                       onClick={() => void handleRequest(item, "approved")}
                     >
-                      <Check size={16} /> Принять в работу
-                    </button>
+                      <Check size={16} />{" " + translate("Принять в работу")}</button>
                   </div>
                 </footer>
               ) : (
@@ -255,7 +251,7 @@ export function SupportPage({
                   <MessageSquareText size={17} />
                   <div>
                     <strong>{statusLabels[item.status]}</strong>
-                    <p>{item.review_note || "Без комментария"}</p>
+                    <p>{item.review_note || translate("Без комментария")}</p>
                   </div>
                 </div>
               )}

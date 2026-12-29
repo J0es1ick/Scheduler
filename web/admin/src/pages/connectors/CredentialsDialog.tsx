@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./ConnectorsPage.module.css";
 import buttonStyles from "../../ui/button/Button.module.css";
@@ -27,7 +28,7 @@ export function CredentialsDialog({
   );
   async function copy() {
     await navigator.clipboard.writeText(config);
-    notify("Конфигурация скопирована");
+    notify(translate("Конфигурация скопирована"));
   }
   function download() {
     const link = document.createElement("a");
@@ -45,26 +46,20 @@ export function CredentialsDialog({
           <span className={styles["credentials-icon"]}>
             <KeyRound size={20} />
           </span>
-          <h2>Сохраните закрытый ключ</h2>
-          <p>
-            После закрытия это окно восстановить ключ невозможно. При утрате
-            выпустите новый — старый будет отозван.
-          </p>
+          <h2>{translate("Сохраните закрытый ключ")}</h2>
+          <p>{translate("После закрытия это окно восстановить ключ невозможно. При утрате выпустите новый — старый будет отозван.")}</p>
           <pre>{config}</pre>
           <div className={dialogStyles["dialog-actions"]}>
             <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={() => void copy()}>
-              <Clipboard size={15} /> Копировать
-            </button>
+              <Clipboard size={15} />{" " + translate("Копировать")}</button>
             <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={download}>
-              <ExternalLink size={15} /> Скачать JSON
-            </button>
+              <ExternalLink size={15} />{" " + translate("Скачать JSON")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               data-dialog-dismiss
               onClick={onClose}
             >
-              <Check size={15} /> Я сохранил ключ
-            </button>
+              <Check size={15} />{" " + translate("Я сохранил ключ")}</button>
           </div>
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { translate } from "../i18n";
 import styles from "./App.module.css";
 import { explicitlyLoggedOut, setExplicitLogout } from "./logoutState";
 import { RefreshStatus } from "../ui/refresh-status/RefreshStatus";
@@ -46,12 +47,12 @@ function viewFromHash(hash: string): ViewName {
 
 function messageFrom(error: unknown) {
   if (error instanceof APIError && error.status === 403)
-    return "Доступ разрешён только администраторам.";
+    return translate("Доступ разрешён только администраторам.");
   if (error instanceof APIError && error.status === 401)
-    return "Сессия недействительна. Откройте вход заново.";
+    return translate("Сессия недействительна. Откройте вход заново.");
   return error instanceof Error
     ? error.message
-    : "Не удалось выполнить запрос.";
+    : translate("Не удалось выполнить запрос.");
 }
 
 export default function App() {
@@ -153,7 +154,7 @@ export default function App() {
       clearViewState();
       setUser(null);
       setAuthError(
-        "Сессия истекла. Войдите снова через Telegram или аварийный ключ.",
+        translate("Сессия истекла. Войдите снова через Telegram или аварийный ключ."),
       );
     };
     window.addEventListener("scheduler:session-expired", sessionExpired);

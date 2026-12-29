@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { classNames } from "../../../../../shared/classNames";
 import dialogStyles from "../../../ui/dialog/Dialog.module.css";
 import styles from "./LessonDialog.module.css";
@@ -21,28 +22,25 @@ export function ManualReview({
       <div className={styles["manual-review-notice"]}>
         <Check size={18} />
         <div>
-          <strong>Подтвердите применение ручной версии</strong>
-          <p>
-            После подтверждения бот начнёт использовать эту запись вместо данных
-            источника.
-          </p>
+          <strong>{translate("Подтвердите применение ручной версии")}</strong>
+          <p>{translate("После подтверждения бот начнёт использовать эту запись вместо данных источника.")}</p>
         </div>
       </div>
       <dl>
         <div>
-          <dt>Повторение</dt>
+          <dt>{translate("Повторение")}</dt>
           <dd>
             {form.recurrence?.cycle_length
-              ? `Цикл ${form.recurrence.cycle_length}: недели ${form.recurrence.cycle_weeks?.join(", ")}; отсчёт ${form.recurrence.anchor_date?.slice(0, 10)}`
+              ? `${translate("Цикл") + " "}${form.recurrence.cycle_length}${translate(": недели") + " "}${form.recurrence.cycle_weeks?.join(", ")}${translate("; отсчёт") + " "}${form.recurrence.anchor_date?.slice(0, 10)}`
               : weekLabels[form.week_type]}
           </dd>
         </div>
         <div>
-          <dt>Предмет</dt>
+          <dt>{translate("Предмет")}</dt>
           <dd>{form.subject}</dd>
         </div>
         <div>
-          <dt>Когда</dt>
+          <dt>{translate("Когда")}</dt>
           <dd>
             {form.week_type === "date"
               ? form.special_date
@@ -51,12 +49,12 @@ export function ManualReview({
           </dd>
         </div>
         <div>
-          <dt>Преподаватель</dt>
-          <dd>{form.teacher || "Не указан"}</dd>
+          <dt>{translate("Преподаватель")}</dt>
+          <dd>{form.teacher || translate("Не указан")}</dd>
         </div>
         <div>
-          <dt>Аудитория</dt>
-          <dd>{form.room || "Не указана"}</dd>
+          <dt>{translate("Аудитория")}</dt>
+          <dd>{form.room || translate("Не указана")}</dd>
         </div>
       </dl>
       <div className={dialogStyles["dialog-actions"]}>
@@ -65,16 +63,14 @@ export function ManualReview({
           className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
           disabled={busy}
           onClick={onBack}
-        >
-          Вернуться к форме
-        </button>
+        >{translate("Вернуться к форме")}</button>
         <button
           type="button"
           className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
           disabled={busy}
           onClick={() => void onConfirm()}
         >
-          <Check size={16} /> {busy ? "Применяем…" : "Подтвердить и применить"}
+          <Check size={16} /> {busy ? translate("Применяем…") : translate("Подтвердить и применить")}
         </button>
       </div>
     </div>

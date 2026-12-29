@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./MessageEditor.module.css";
 import stateStyles from "../../ui/state/State.module.css";
@@ -49,7 +50,7 @@ export function MessageEditor({
     editorProps: {
       attributes: {
         role: "textbox",
-        "aria-label": "Текст сообщения",
+        "aria-label": translate("Текст сообщения"),
         "aria-multiline": "true",
       },
     },
@@ -74,12 +75,12 @@ export function MessageEditor({
   if (!editor) return null;
   return (
     <div className={classNames(styles["message-editor"], disabled ? stateStyles["is-disabled"] : undefined)}>
-      <div className={styles["message-toolbar"]} aria-label="Оформление текста">
+      <div className={styles["message-toolbar"]} aria-label={translate("Оформление текста")}>
         <button
           type="button"
           disabled={disabled}
-          title="Жирный"
-          aria-label="Жирный"
+          title={translate("Жирный")}
+          aria-label={translate("Жирный")}
           aria-pressed={state?.bold}
           onClick={() => editor.chain().focus().toggleBold().run()}
         >
@@ -88,8 +89,8 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Курсив"
-          aria-label="Курсив"
+          title={translate("Курсив")}
+          aria-label={translate("Курсив")}
           aria-pressed={state?.italic}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         >
@@ -98,8 +99,8 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Ссылка"
-          aria-label="Ссылка"
+          title={translate("Ссылка")}
+          aria-label={translate("Ссылка")}
           onClick={() => setShowLink(!showLink)}
         >
           <Link size={17} />
@@ -107,8 +108,8 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Маркированный список"
-          aria-label="Маркированный список"
+          title={translate("Маркированный список")}
+          aria-label={translate("Маркированный список")}
           aria-pressed={state?.bullet}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         >
@@ -117,8 +118,8 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Нумерованный список"
-          aria-label="Нумерованный список"
+          title={translate("Нумерованный список")}
+          aria-label={translate("Нумерованный список")}
           aria-pressed={state?.ordered}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
         >
@@ -127,8 +128,8 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Отменить ввод"
-          aria-label="Отменить ввод"
+          title={translate("Отменить ввод")}
+          aria-label={translate("Отменить ввод")}
           onClick={() => editor.chain().focus().undo().run()}
         >
           <Undo2 size={17} />
@@ -136,14 +137,14 @@ export function MessageEditor({
         <button
           type="button"
           disabled={disabled}
-          title="Повторить ввод"
-          aria-label="Повторить ввод"
+          title={translate("Повторить ввод")}
+          aria-label={translate("Повторить ввод")}
           onClick={() => editor.chain().focus().redo().run()}
         >
           <Redo2 size={17} />
         </button>
         <details className={styles["emoji-picker"]}>
-          <summary aria-label="Выбрать эмодзи">☺</summary>
+          <summary aria-label={translate("Выбрать эмодзи")}>☺</summary>
           <div>
             {[
               "🎉",
@@ -184,7 +185,7 @@ export function MessageEditor({
       {showLink && (
         <div className={styles["message-link"]}>
           <input
-            aria-label="Адрес ссылки"
+            aria-label={translate("Адрес ссылки")}
             disabled={disabled}
             type="url"
             value={link}
@@ -204,9 +205,7 @@ export function MessageEditor({
                 .run();
               setShowLink(false);
             }}
-          >
-            Применить
-          </button>
+          >{translate("Применить")}</button>
           <button
             type="button"
             className={buttonStyles["text-button"]}
@@ -215,16 +214,14 @@ export function MessageEditor({
               editor.chain().focus().unsetLink().run();
               setShowLink(false);
             }}
-          >
-            Убрать ссылку
-          </button>
+          >{translate("Убрать ссылку")}</button>
         </div>
       )}
       <fieldset disabled={disabled} className={styles["message-input"]}>
         <EditorContent editor={editor} />
       </fieldset>
       <div className={styles["message-editor-footer"]}>
-        <span>Можно вставить эмодзи с клавиатуры</span>
+        <span>{translate("Можно вставить эмодзи с клавиатуры")}</span>
         <span className={(state?.length ?? 0) > 4096 ? stateStyles["is-error"] : undefined}>
           {state?.length ?? 0} / 4096
         </span>

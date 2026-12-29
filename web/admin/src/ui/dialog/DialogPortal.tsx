@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import dialogStyles from "./Dialog.module.css";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -33,7 +34,7 @@ export function DialogPortal({ children }: { children: ReactNode }) {
         event.stopImmediatePropagation();
         dialog
           ?.querySelector<HTMLButtonElement>(
-            `button[data-dialog-dismiss], button[aria-label="Закрыть"], .${dialogStyles["dialog-close"]}`,
+            `${translate("button[data-dialog-dismiss], button[aria-label=\"Закрыть\"], .")}${dialogStyles["dialog-close"]}`,
           )
           ?.click();
       }

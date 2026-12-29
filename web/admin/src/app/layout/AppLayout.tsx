@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./AppLayout.module.css";
 import stateStyles from "../../ui/state/State.module.css";
@@ -50,29 +51,29 @@ interface NavigationItem {
 
 const sections: Array<{ title: string; items: NavigationItem[] }> = [
   {
-    title: "Рабочая область",
+    title: translate("Рабочая область"),
     items: [
-      { id: "overview", label: "Обзор", icon: LayoutDashboard, minimumRole: "read_only" },
-      { id: "data", label: "Расписание", icon: Database, minimumRole: "read_only" },
-      { id: "editor", label: "Редактор", icon: CalendarDays, minimumRole: "editor" },
+      { id: "overview", label: translate("Обзор"), icon: LayoutDashboard, minimumRole: "read_only" },
+      { id: "data", label: translate("Расписание"), icon: Database, minimumRole: "read_only" },
+      { id: "editor", label: translate("Редактор"), icon: CalendarDays, minimumRole: "editor" },
     ],
   },
   {
-    title: "Аудитория",
+    title: translate("Аудитория"),
     items: [
-      { id: "users", label: "Пользователи", icon: Users, minimumRole: "owner" },
-      { id: "support", label: "Обращения", icon: MessagesSquare, minimumRole: "support" },
-      { id: "broadcasts", label: "Рассылки", icon: Send, minimumRole: "owner" },
+      { id: "users", label: translate("Пользователи"), icon: Users, minimumRole: "owner" },
+      { id: "support", label: translate("Обращения"), icon: MessagesSquare, minimumRole: "support" },
+      { id: "broadcasts", label: translate("Рассылки"), icon: Send, minimumRole: "owner" },
     ],
   },
   {
-    title: "Система",
+    title: translate("Система"),
     items: [
-      { id: "sources", label: "Источники", icon: RadioTower, minimumRole: "reviewer" },
-      { id: "connectors", label: "Интеграции", icon: PlugZap, minimumRole: "operator" },
-      { id: "logs", label: "Логи", icon: History, minimumRole: "read_only" },
-      { id: "audit", label: "Аудит", icon: ShieldCheck, minimumRole: "operator" },
-      { id: "settings", label: "Настройки", icon: Settings2, minimumRole: "read_only" },
+      { id: "sources", label: translate("Источники"), icon: RadioTower, minimumRole: "reviewer" },
+      { id: "connectors", label: translate("Интеграции"), icon: PlugZap, minimumRole: "operator" },
+      { id: "logs", label: translate("Логи"), icon: History, minimumRole: "read_only" },
+      { id: "audit", label: translate("Аудит"), icon: ShieldCheck, minimumRole: "operator" },
+      { id: "settings", label: translate("Настройки"), icon: Settings2, minimumRole: "read_only" },
     ],
   },
 ];
@@ -80,13 +81,13 @@ const sections: Array<{ title: string; items: NavigationItem[] }> = [
 const navigation = sections.flatMap((section) => section.items);
 
 const roleLabels: Record<AdminRole, string> = {
-  none: "Нет доступа",
-  read_only: "Наблюдатель",
-  support: "Поддержка",
-  editor: "Редактор",
-  reviewer: "Ревьюер",
-  operator: "Оператор",
-  owner: "Владелец",
+  none: translate("Нет доступа"),
+  read_only: translate("Наблюдатель"),
+  support: translate("Поддержка"),
+  editor: translate("Редактор"),
+  reviewer: translate("Ревьюер"),
+  operator: translate("Оператор"),
+  owner: translate("Владелец"),
 };
 
 export function canAccessView(view: ViewName, role: AdminRole): boolean {
@@ -104,29 +105,29 @@ export function canAccessView(view: ViewName, role: AdminRole): boolean {
 }
 
 const pageCopy: Record<ViewName, { title: string; subtitle: string }> = {
-  settings: { title: "Настройки", subtitle: "Мессенджеры, оформление и Scheduler AI" },
+  settings: { title: translate("Настройки"), subtitle: translate("Мессенджеры, оформление и Scheduler AI") },
   broadcasts: {
-    title: "Рассылки",
-    subtitle: "Обновления сервиса и важные объявления",
+    title: translate("Рассылки"),
+    subtitle: translate("Обновления сервиса и важные объявления"),
   },
   overview: {
-    title: "Обзор",
-    subtitle: "Состояние сервиса и последние обновления",
+    title: translate("Обзор"),
+    subtitle: translate("Состояние сервиса и последние обновления"),
   },
   editor: {
-    title: "Редактор расписания",
-    subtitle: "Ручные изменения поверх данных источников",
+    title: translate("Редактор расписания"),
+    subtitle: translate("Ручные изменения поверх данных источников"),
   },
-  sources: { title: "Источники", subtitle: "Парсеры и интервалы обновления" },
+  sources: { title: translate("Источники"), subtitle: translate("Парсеры и интервалы обновления") },
   connectors: {
-    title: "Интеграции",
-    subtitle: "Управляемые парсеры, JSON pull и внешние поставщики",
+    title: translate("Интеграции"),
+    subtitle: translate("Управляемые парсеры, JSON pull и внешние поставщики"),
   },
-  logs: { title: "Логи", subtitle: "Журналы компонентов и запуски парсеров" },
-  data: { title: "Справочники", subtitle: "Группы и занятия в базе" },
-  support: { title: "Обращения", subtitle: "Горячая линия расписаний" },
-  users: { title: "Пользователи", subtitle: "Подписки и права доступа" },
-  audit: { title: "Аудит", subtitle: "Административные действия" },
+  logs: { title: translate("Логи"), subtitle: translate("Журналы компонентов и запуски парсеров") },
+  data: { title: translate("Справочники"), subtitle: translate("Группы и занятия в базе") },
+  support: { title: translate("Обращения"), subtitle: translate("Горячая линия расписаний") },
+  users: { title: translate("Пользователи"), subtitle: translate("Подписки и права доступа") },
+  audit: { title: translate("Аудит"), subtitle: translate("Административные действия") },
 };
 
 export function AppLayout({
@@ -208,7 +209,7 @@ export function AppLayout({
             <button
               type="button"
               onClick={() => setCompact(!compact)}
-              title={compact ? "Развернуть меню" : "Свернуть меню"}
+              title={compact ? translate("Развернуть меню") : translate("Свернуть меню")}
               aria-expanded={!compact}
               aria-controls="admin-navigation"
             >
@@ -219,7 +220,7 @@ export function AppLayout({
             id="admin-navigation"
             ref={navigationRef}
             className={styles["desktop-nav"]}
-            aria-label="Основная навигация"
+            aria-label={translate("Основная навигация")}
           >
             <span className={styles["nav-indicator"]} aria-hidden="true" />
             {groups.map((group) => (
@@ -249,10 +250,10 @@ export function AppLayout({
               <span>
                 {user.auth_method === "telegram"
                   ? roleLabels[user.role]
-                  : `Локальный · ${roleLabels[user.role]}`}
+                  : `${translate("Локальный ·") + " "}${roleLabels[user.role]}`}
               </span>
             </div>
-            <button onClick={onLogout} title="Выйти">
+            <button onClick={onLogout} title={translate("Выйти")}>
               <LogOut size={17} />
             </button>
           </div>
@@ -271,7 +272,7 @@ export function AppLayout({
                 </span>
                 <h1>{current.title}</h1>
                 {import.meta.env.MODE === "demo" && (
-                  <span title="Тестовые данные. Изменения не сохраняются">Демо</span>
+                  <span title={translate("Тестовые данные. Изменения не сохраняются")}>{translate("Демо")}</span>
                 )}
               </div>
               <div className={styles["topbar-actions"]}>
@@ -279,16 +280,16 @@ export function AppLayout({
                 <a
                   className={styles.services}
                   href="/app"
-                  aria-label="К выбору сервиса"
-                  title="К выбору сервиса"
+                  aria-label={translate("К выбору сервиса")}
+                  title={translate("К выбору сервиса")}
                 >
-                  <PanelsTopLeft size={17} /> <span>К выбору сервиса</span>
+                  <PanelsTopLeft size={17} /> <span>{translate("К выбору сервиса")}</span>
                 </a>
                 {themeControl}
               </div>
             </header>
             <div className={styles["mobile-sections"]}>
-              <label htmlFor="mobile-section">Раздел</label>
+              <label htmlFor="mobile-section">{translate("Раздел")}</label>
               <select
                 id="mobile-section"
                 value={view}
@@ -303,9 +304,7 @@ export function AppLayout({
               <button
                 className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                 onClick={onLogout}
-              >
-                Выйти
-              </button>
+              >{translate("Выйти")}</button>
             </div>
           </>
         )}
@@ -316,7 +315,7 @@ export function AppLayout({
         </div>
       </main>
 
-      <nav className={styles["mobile-nav"]} aria-label="Мобильная навигация">
+      <nav className={styles["mobile-nav"]} aria-label={translate("Мобильная навигация")}>
         {canAccessView("overview", user.role) && (
           <button
             className={view === "overview" ? stateStyles["is-active"] : undefined}
@@ -324,7 +323,7 @@ export function AppLayout({
             onClick={() => onNavigate("overview")}
           >
             <LayoutDashboard size={20} />
-            <span>Обзор</span>
+            <span>{translate("Обзор")}</span>
           </button>
         )}
         {allowed("sources") && (
@@ -334,7 +333,7 @@ export function AppLayout({
             onClick={() => onNavigate("sources")}
           >
             <RadioTower size={20} />
-            <span>Источники</span>
+            <span>{translate("Источники")}</span>
           </button>
         )}
         {allowed("editor") && (
@@ -342,10 +341,10 @@ export function AppLayout({
             className={view === "editor" ? stateStyles["is-active"] : undefined}
             aria-current={view === "editor" ? "page" : undefined}
             onClick={() => onNavigate("editor")}
-            aria-label="Редактор"
+            aria-label={translate("Редактор")}
           >
             <CalendarDays size={20} />
-            <span>Редактор</span>
+            <span>{translate("Редактор")}</span>
           </button>
         )}
         {allowed("support") && (
@@ -355,7 +354,7 @@ export function AppLayout({
             onClick={() => onNavigate("support")}
           >
             <MessagesSquare size={20} />
-            <span>Заявки</span>
+            <span>{translate("Заявки")}</span>
           </button>
         )}
         {allowed("users") && (
@@ -365,7 +364,7 @@ export function AppLayout({
             onClick={() => onNavigate("users")}
           >
             <Users size={20} />
-            <span>Люди</span>
+            <span>{translate("Люди")}</span>
           </button>
         )}
       </nav>

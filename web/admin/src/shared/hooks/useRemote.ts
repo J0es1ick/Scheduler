@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useId } from "react";
 
 export function useRemote<T>(
@@ -48,12 +49,12 @@ export function useRemote<T>(
                 error:
                   caught instanceof Error
                     ? caught.message
-                    : "Ошибка обновления",
+                    : translate("Ошибка обновления"),
               },
             }),
           );
         setError(
-          caught instanceof Error ? caught.message : "Неизвестная ошибка",
+          caught instanceof Error ? caught.message : translate("Неизвестная ошибка"),
         );
       }
     } finally {

@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { classNames } from "../../../../../shared/classNames";
 import styles from "./ScheduleWeekBoard.module.css";
 import stateStyles from "../../../ui/state/State.module.css";
@@ -45,7 +46,7 @@ export function ScheduleWeekBoard({
       {title && (
         <header className={styles["schedule-week-heading"]}>
           <div>
-            <span>Учебная неделя</span>
+            <span>{translate("Учебная неделя")}</span>
             <h3>{title}</h3>
           </div>
           <p>{note}</p>
@@ -53,7 +54,7 @@ export function ScheduleWeekBoard({
       )}
       <div
         className={styles["week-board"]}
-        aria-label={title || "Расписание по дням недели"}
+        aria-label={title || translate("Расписание по дням недели")}
       >
         {days.map((dayName, index) => {
           const day = index + 1;
@@ -73,7 +74,7 @@ export function ScheduleWeekBoard({
                 <button
                   className={styles["day-add"]}
                   onClick={() => onAdd(day)}
-                  aria-label={`Добавить занятие в ${daysAfterPreposition[index]}`}
+                  aria-label={`${translate("Добавить занятие в") + " "}${daysAfterPreposition[index]}`}
                 >
                   <Plus size={16} />
                 </button>
@@ -93,7 +94,7 @@ export function ScheduleWeekBoard({
                 ) : (
                   <button className={styles["day-empty"]} onClick={() => onAdd(day)}>
                     <Plus size={15} />
-                    <span>Добавить первое занятие</span>
+                    <span>{translate("Добавить первое занятие")}</span>
                   </button>
                 )}
               </div>
@@ -130,11 +131,11 @@ function LessonCard({
           <button
             onClick={onEdit}
             disabled={disabled}
-            aria-label="Редактировать"
+            aria-label={translate("Редактировать")}
           >
             <Pencil size={14} />
           </button>
-          <button onClick={onDelete} disabled={disabled} aria-label="Удалить">
+          <button onClick={onDelete} disabled={disabled} aria-label={translate("Удалить")}>
             <Trash2 size={14} />
           </button>
         </div>
@@ -145,17 +146,17 @@ function LessonCard({
       <h4>{lesson.subject}</h4>
       <div className={styles["board-details"]}>
         <span>
-          <UserRound size={13} /> {lesson.teacher || "Не указан"}
+          <UserRound size={13} /> {lesson.teacher || translate("Не указан")}
         </span>
         <span>
-          <MapPin size={13} /> {lesson.room || "Не указана"}
+          <MapPin size={13} /> {lesson.room || translate("Не указана")}
         </span>
       </div>
       <div className={styles["board-meta"]}>
         <span>{recurrenceLabel(lesson)}</span>
-        {lesson.subgroup > 0 && <span>{lesson.subgroup} подгр.</span>}
+        {lesson.subgroup > 0 && <span>{lesson.subgroup}{" " + translate("подгр.")}</span>}
         {lesson.origin === "manual" && (
-          <span className={styles["manual-badge"]}>ручная правка</span>
+          <span className={styles["manual-badge"]}>{translate("ручная правка")}</span>
         )}
       </div>
       {lesson.base_lesson_id && (
@@ -164,8 +165,7 @@ function LessonCard({
           onClick={onRestore}
           disabled={disabled}
         >
-          <RotateCcw size={13} /> Вернуть с сайта
-        </button>
+          <RotateCcw size={13} />{" " + translate("Вернуть с сайта")}</button>
       )}
     </article>
   );

@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import dialogStyles from "../../../ui/dialog/Dialog.module.css";
 import styles from "./ExportDialog.module.css";
 import layoutStyles from "../../../ui/layout/Layout.module.css";
@@ -20,19 +21,19 @@ const exportOptions = [
     format: "json" as const,
     icon: FileJson,
     title: "JSON",
-    text: "Полная структура и служебные поля",
+    text: translate("Полная структура и служебные поля"),
   },
   {
     format: "csv" as const,
     icon: FileSpreadsheet,
     title: "CSV",
-    text: "Таблица для Excel и других редакторов",
+    text: translate("Таблица для Excel и других редакторов"),
   },
   {
     format: "ics" as const,
     icon: CalendarRange,
     title: "iCalendar",
-    text: "Разовый импорт на 112 дней; не обновляемая подписка",
+    text: translate("Разовый импорт на 112 дней; не обновляемая подписка"),
   },
 ];
 
@@ -56,13 +57,13 @@ export function ExportDialog({
     try {
       setBusy(true);
       await downloadSchedule(schedule, format, from);
-      notify(`Расписание выгружено в ${format.toUpperCase()}`);
+      notify(`${translate("Расписание выгружено в") + " "}${format.toUpperCase()}`);
       onClose();
     } catch (caught) {
       notify(
         caught instanceof Error
           ? caught.message
-          : "Не удалось выгрузить расписание",
+          : translate("Не удалось выгрузить расписание"),
         "error",
       );
     } finally {
@@ -81,10 +82,9 @@ export function ExportDialog({
         >
           <header>
             <div>
-              <span className={layoutStyles["eyebrow"]}>Экспорт</span>
-              <h2 id="export-title">Выгрузить расписание</h2>
-              <p>
-                Группа {schedule.group.name} · {schedule.lessons.length}{" "}
+              <span className={layoutStyles["eyebrow"]}>{translate("Экспорт")}</span>
+              <h2 id="export-title">{translate("Выгрузить расписание")}</h2>
+              <p>{translate("Группа") + " "}{schedule.group.name} · {schedule.lessons.length}{" "}
                 {pluralLessons(schedule.lessons.length)}
               </p>
             </div>
@@ -92,13 +92,13 @@ export function ExportDialog({
               className={dialogStyles["dialog-close"]}
               data-dialog-dismiss
               onClick={onClose}
-              aria-label="Закрыть"
+              aria-label={translate("Закрыть")}
             >
               <X size={18} />
             </button>
           </header>
           <label className={formStyles["field"]}>
-            <span>ICS: 112 дней с даты</span>
+            <span>{translate("ICS: 112 дней с даты")}</span>
             <input
               type="date"
               value={from}

@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, MessageCircle, Send, Unplug, University } from "lucide-react";
 import { api } from "../../shared/api";
@@ -15,7 +16,7 @@ import styles from "./SettingsPage.module.css";
 
 const names = { telegram: "Telegram", max: "MAX" };
 function message(error: unknown) {
-  return error instanceof Error ? error.message : "Не удалось выполнить запрос";
+  return error instanceof Error ? error.message : translate("Не удалось выполнить запрос");
 }
 export function BotSettings() {
   const [list, setList] = useState<BotList>();
@@ -46,7 +47,7 @@ export function BotSettings() {
   useEffect(() => {
     if (!changed) return;
     function confirmLeave(event: Event) {
-      if (event.type === "beforeunload" || !window.confirm("Выйти без сохранения настроек ботов?"))
+      if (event.type === "beforeunload" || !window.confirm(translate("Выйти без сохранения настроек ботов?")))
         event.preventDefault();
     }
     window.addEventListener("scheduler:before-navigate", confirmLeave);
@@ -68,12 +69,10 @@ export function BotSettings() {
             setError("");
             refetch(retry + 1);
           }}
-        >
-          Повторить
-        </button>
+        >{translate("Повторить")}</button>
       </div>
     ) : (
-      <p role="status">Загружаем настройки…</p>
+      <p role="status">{translate("Загружаем настройки…")}</p>
     );
   const original = list.items[index];
   const max = channel === "max";
@@ -106,7 +105,7 @@ export function BotSettings() {
       original.enabled &&
       !draft.enabled &&
       !demo &&
-      !window.confirm("Остановить ответы и отправку сообщений в " + names[channel] + "?")
+      !window.confirm((translate("Остановить ответы и отправку сообщений в") + " ") + names[channel] + "?")
     )
       return;
     await run(async () => {
@@ -114,15 +113,15 @@ export function BotSettings() {
       edit(result);
       setList({ ...list, items: list.items.map((item) => (item.channel === channel ? result : item)) });
       setNotice(
-        demo ? "Сохранено в демо на этом устройстве" : "Настройки " + names[channel] + " сохранены",
+        demo ? translate("Сохранено в демо на этом устройстве") : (translate("Настройки") + " ") + names[channel] + (" " + translate("сохранены")),
       );
     });
   }
   return (
     <div className={styles.grid}>
       <div className={styles.rail}>
-        <h2>Мессенджеры</h2>
-        <p>У каждого бота свой список вузов.</p>
+        <h2>{translate("Мессенджеры")}</h2>
+        <p>{translate("У каждого бота свой список вузов.")}</p>
         <div className={styles.bots}>
           {list.items.map((item, i) => {
             const Icon = item.channel === "max" ? MessageCircle : Send;
@@ -142,7 +141,7 @@ export function BotSettings() {
                 <span>
                   <strong>{names[item.channel]}</strong>
                   <small data-on={item.enabled}>
-                    {drafts[i] !== item ? "Есть правки" : item.enabled ? "Включён" : "Выключен"}
+                    {drafts[i] !== item ? translate("Есть правки") : item.enabled ? translate("Включён") : translate("Выключен")}
                   </small>
                 </span>
                 <ChevronRight size={17} />
@@ -151,17 +150,17 @@ export function BotSettings() {
           })}
         </div>
         {demo && (
-          <p className={styles.info}>Демо сохраняет выбор в браузере. Рабочие боты не затрагиваются.</p>
+          <p className={styles.info}>{translate("Демо сохраняет выбор в браузере. Рабочие боты не затрагиваются.")}</p>
         )}
       </div>
       <div className={styles.panel} key={channel}>
         <label className={styles.row}>
           <span>
-            <strong className={styles.title}>Бот в {names[channel]}</strong>
+            <strong className={styles.title}>{translate("Бот в") + " "}{names[channel]}</strong>
             <small>
               {max
-                ? "Личные диалоги и расписание на сегодня и завтра"
-                : "Команды, уведомления и рассылки"}
+                ? translate("Личные диалоги и расписание на сегодня и завтра")
+                : translate("Команды, уведомления и рассылки")}
             </small>
           </span>
           <input
@@ -176,13 +175,13 @@ export function BotSettings() {
           <div className={styles.info}>
             <strong>
               {demo
-                ? "Тестовое подключение"
+                ? translate("Тестовое подключение")
                 : ready
-                  ? "Параметры MAX заданы"
-                  : "Требуется настройка сервера"}
+                  ? translate("Параметры MAX заданы")
+                  : translate("Требуется настройка сервера")}
             </strong>
             {demo ? (
-              <p>В этом режиме запросы в MAX не отправляются.</p>
+              <p>{translate("В этом режиме запросы в MAX не отправляются.")}</p>
             ) : ready ? (
               <>
                 <p>{list.webhook_url}</p>
@@ -192,26 +191,21 @@ export function BotSettings() {
                   onClick={() =>
                     void run(async () => {
                       await registerWebhook();
-                      setNotice("MAX подтвердил подключение вебхука");
+                      setNotice(translate("MAX подтвердил подключение вебхука"));
                     })
                   }
                 >
-                  <Unplug size={16} />
-                  Подключить вебхук
-                </button>
+                  <Unplug size={16} />{translate("Подключить вебхук")}</button>
               </>
             ) : (
-              <p>
-                Задайте MAX_BOT_TOKEN, MAX_WEBHOOK_SECRET и публичный HTTPS-адрес ADMIN_PUBLIC_URL на
-                сервере. Перезапустите админку и подключите вебхук.
-              </p>
+              <p>{translate("Задайте MAX_BOT_TOKEN, MAX_WEBHOOK_SECRET и публичный HTTPS-адрес ADMIN_PUBLIC_URL на сервере. Перезапустите админку и подключите вебхук.")}</p>
             )}
           </div>
         )}
         <hr />
         <div className={styles.heading}>
           <University size={19} />
-          <h3>Доступные вузы</h3>
+          <h3>{translate("Доступные вузы")}</h3>
         </div>
         <div className={styles.mode}>
           <button
@@ -220,23 +214,19 @@ export function BotSettings() {
             onClick={() => {
               if (!all) edit({ ...draft, all_universities: true });
             }}
-          >
-            Все вузы
-          </button>
+          >{translate("Все вузы")}</button>
           <button
             disabled={busy}
             aria-pressed={!all}
             onClick={() => {
               if (all) edit({ ...draft, all_universities: false });
             }}
-          >
-            Выбрать вручную
-          </button>
+          >{translate("Выбрать вручную")}</button>
         </div>
         <p>
           {all
-            ? "Бот будет доступен во всех активных вузах, включая новые."
-            : "Бот будет доступен только в отмеченных вузах. Подписки остальных пользователей сохранятся."}
+            ? translate("Бот будет доступен во всех активных вузах, включая новые.")
+            : translate("Бот будет доступен только в отмеченных вузах. Подписки остальных пользователей сохранятся.")}
         </p>
         <div className={styles.options}>
           {universities.map((u) => (
@@ -255,7 +245,7 @@ export function BotSettings() {
               <span>
                 <strong>
                   {u.name}
-                  {u.is_active === false ? " · неактивен" : ""}
+                  {u.is_active === false ? (" " + translate("· неактивен")) : ""}
                 </strong>
                 <small>{u.full_name}</small>
               </span>
@@ -263,9 +253,7 @@ export function BotSettings() {
           ))}
         </div>
         {invalid && ready && (
-          <p role="alert" className={styles.error}>
-            Выберите хотя бы один вуз или выключите бота.
-          </p>
+          <p role="alert" className={styles.error}>{translate("Выберите хотя бы один вуз или выключите бота.")}</p>
         )}
         {error && (
           <p role="alert" className={styles.error}>
@@ -282,17 +270,13 @@ export function BotSettings() {
             className={styles.secondary}
             disabled={busy || draft === original}
             onClick={() => edit(original)}
-          >
-            Отменить
-          </button>
+          >{translate("Отменить")}</button>
           <button
             className={styles.primary}
             disabled={busy || draft === original || invalid}
             onClick={() => void save()}
           >
-            <Check size={18} />
-            Сохранить
-          </button>
+            <Check size={18} />{translate("Сохранить")}</button>
         </div>
       </div>
     </div>

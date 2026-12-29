@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import styles from "./LoginPage.module.css";
 import { ArrowRight, KeyRound, LockKeyhole } from "lucide-react";
 import { FormEvent, useState, type ReactNode } from "react";
@@ -33,14 +34,14 @@ export function LoginPage({
       <section className={styles["login-sheet"]}>
         <header>
           <LogoMark />
-          <span>служебный доступ</span>
+          <span>{translate("служебный доступ")}</span>
         </header>
         <div className={styles["login-sheet-copy"]}>
-          <p>Администрирование расписаний</p>
+          <p>{translate("Администрирование расписаний")}</p>
           <h1>Scheduler</h1>
-          <span>Источники, ручные правки, пользователи и журнал действий.</span>
+          <span>{translate("Источники, ручные правки, пользователи и журнал действий.")}</span>
         </div>
-        <footer>Версия {new Date().getFullYear()}</footer>
+        <footer>{translate("Версия") + " "}{new Date().getFullYear()}</footer>
       </section>
 
       <section className={styles["login-panel-wrap"]}>
@@ -49,15 +50,15 @@ export function LoginPage({
           <span className={styles["login-panel-icon"]}>
             <LockKeyhole size={20} />
           </span>
-          <h2>Вход в админку</h2>
+          <h2>{translate("Вход в админку")}</h2>
           <p>
             {telegramDetected
               ? loading
-                ? "Проверяем вашу учётную запись Telegram…"
-                : "Нажмите «Войти через Telegram», чтобы продолжить."
+                ? translate("Проверяем вашу учётную запись Telegram…")
+                : translate("Нажмите «Войти через Telegram», чтобы продолжить.")
               : accessKeyEnabled
-                ? "Введите аварийный ключ доступа из конфигурации сервиса."
-                : "Откройте админку из меню бота. Доступ проверяется по вашей роли в Telegram."}
+                ? translate("Введите аварийный ключ доступа из конфигурации сервиса.")
+                : translate("Откройте админку из меню бота. Доступ проверяется по вашей роли в Telegram.")}
           </p>
 
           {onTelegramLogin && (
@@ -67,12 +68,12 @@ export function LoginPage({
               disabled={loading}
               onClick={() => void onTelegramLogin()}
             >
-              {loading ? "Проверяем…" : "Войти через Telegram"}
+              {loading ? translate("Проверяем…") : translate("Войти через Telegram")}
             </button>
           )}
           {accessKeyEnabled && (
             <form onSubmit={submit}>
-              <label htmlFor="access-key">Ключ доступа</label>
+              <label htmlFor="access-key">{translate("Ключ доступа")}</label>
               <div className={styles["login-input"]}>
                 <KeyRound size={17} />
                 <input
@@ -81,7 +82,7 @@ export function LoginPage({
                   autoComplete="current-password"
                   value={accessKey}
                   onChange={(event) => setAccessKey(event.target.value)}
-                  placeholder="Введите ключ"
+                  placeholder={translate("Введите ключ")}
                   autoFocus={!telegramDetected}
                 />
               </div>
@@ -89,7 +90,7 @@ export function LoginPage({
                 className={styles["login-submit"]}
                 disabled={loading || !accessKey.trim()}
               >
-                <span>{loading ? "Проверяем…" : "Войти"}</span>
+                <span>{loading ? translate("Проверяем…") : translate("Войти")}</span>
                 <ArrowRight size={18} />
               </button>
             </form>
@@ -101,10 +102,7 @@ export function LoginPage({
             </p>
           )}
 
-          <div className={styles["login-help"]}>
-            В Mini App вход выполняется автоматически для пользователей с ролью
-            администратора.
-          </div>
+          <div className={styles["login-help"]}>{translate("В Mini App вход выполняется автоматически для пользователей с ролью администратора.")}</div>
         </div>
       </section>
     </main>

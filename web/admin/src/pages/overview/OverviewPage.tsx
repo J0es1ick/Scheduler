@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import { formatDateTime, formatDuration, number, relativeTime } from "../../shared/lib/format";
 import { classNames } from "../../../../shared/classNames";
 import layoutStyles from "../../ui/layout/Layout.module.css";
@@ -95,28 +96,28 @@ export function OverviewPage({
     daily?.last_finished_at && !daily.last_error && !daily.last_failures && !dailyStale,
   );
 
-  const universityCount = new Intl.PluralRules("ru-RU").select(data.stats.universities);
+  const universityCount = new Intl.PluralRules(formatLocale).select(data.stats.universities);
   const universityLabel =
     universityCount === "one"
-      ? "университет"
+      ? translate("университет")
       : universityCount === "few"
-        ? "университета"
-        : "университетов";
+        ? translate("университета")
+        : translate("университетов");
   const dailyNotice = (
     <DismissibleNotice
       id="overview-daily"
       operatorId={operatorId}
-      title="Ежедневная отправка расписания"
+      title={translate("Ежедневная отправка расписания")}
       signature={dailySignature}
       tone={dailyHealthy ? "neutral" : "warning"}
       icon={CalendarClock}
     >
       <span>
         {daily?.last_finished_at
-          ? `Последняя проверка: ${new Date(daily.last_finished_at).toLocaleString("ru-RU")}. Обработано: ${daily.last_processed}.`
-          : "Проверка ещё не выполнялась."}
-        {dailyStale && " Проверка давно не выполнялась."}
-        {daily?.last_error && ` Ошибка: ${daily.last_error}`}
+          ? `${translate("Последняя проверка:") + " "}${new Date(daily.last_finished_at).toLocaleString(formatLocale)}${translate(". Обработано:") + " "}${daily.last_processed}.`
+          : translate("Проверка ещё не выполнялась.")}
+        {dailyStale && (" " + translate("Проверка давно не выполнялась."))}
+        {daily?.last_error && `${" " + translate("Ошибка:") + " "}${daily.last_error}`}
       </span>
     </DismissibleNotice>
   );
@@ -125,16 +126,16 @@ export function OverviewPage({
     <div className={classNames(layoutStyles["page-stack"], styles["overview-page"])}>
       <div className={classNames(layoutStyles["page-intro"], styles["overview-intro"])}>
         <div>
-          <h2>Сводка на сегодня</h2>
+          <h2>{translate("Сводка на сегодня")}</h2>
           <p>
             <time>
-              {new Intl.DateTimeFormat("ru-RU", {
+              {new Intl.DateTimeFormat(formatLocale, {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
               }).format(new Date())}
             </time>
-            <span>Автообновление каждые 15 с</span>
+            <span>{translate("Автообновление каждые 15 с")}</span>
           </p>
         </div>
         <div className={layoutStyles["intro-actions"]}>
@@ -144,58 +145,47 @@ export function OverviewPage({
             aria-busy={loading}
             onClick={() => void reload()}
           >
-            <RefreshCw size={16} className={loading ? progressStyles["refresh-spinning"] : undefined} />{" "}
-            Обновить
-          </button>
+            <RefreshCw size={16} className={loading ? progressStyles["refresh-spinning"] : undefined} />{" "}{translate("Обновить")}</button>
           <button
             className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
             disabled={!canEdit}
             onClick={() => onNavigate("editor")}
           >
-            <PencilLine size={16} /> Открыть редактор
-          </button>
+            <PencilLine size={16} />{" " + translate("Открыть редактор")}</button>
         </div>
       </div>
 
       <DismissibleNotice
         id="overview-sources"
         operatorId={operatorId}
-        title="Проблемы источников"
+        title={translate("Проблемы источников")}
         signature={sourceSignature}
         action={
           <button
             className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
             disabled={!canOperate}
             onClick={() => onNavigate("sources")}
-          >
-            Проверить источники
-          </button>
+          >{translate("Проверить источники")}</button>
         }
       >
-        <span>
-          Устарели: {operations.sources_stale}. Ошибки: {operations.sources_error}. На проверке:{" "}
+        <span>{translate("Устарели:") + " "}{operations.sources_stale}{translate(". Ошибки:") + " "}{operations.sources_error}{translate(". На проверке:")}{" "}
           {operations.sources_quarantined}.
         </span>
       </DismissibleNotice>
       <DismissibleNotice
         id="overview-delivery"
         operatorId={operatorId}
-        title="Доставка сообщений"
+        title={translate("Доставка сообщений")}
         signature={deliverySignature}
         action={
           <button
             className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
             onClick={() => onNavigate("logs", "delivery")}
-          >
-            Открыть диагностику
-          </button>
+          >{translate("Открыть диагностику")}</button>
         }
       >
-        <span>
-          Ожидают: {pending}. Ошибки: {failed}. Массовая отправка занимает время.
-          <br />
-          Рассылки: {operations.pending_service_updates ?? 0} ожидают,{" "}
-          {operations.failed_service_updates ?? 0} ошибок. Запросы согласия:{" "}
+        <span>{translate("Ожидают:") + " "}{pending}{translate(". Ошибки:") + " "}{failed}{translate(". Массовая отправка занимает время.")}<br />{translate("Рассылки:") + " "}{operations.pending_service_updates ?? 0}{" " + translate("ожидают,")}{" "}
+          {operations.failed_service_updates ?? 0}{" " + translate("ошибок. Запросы согласия:")}{" "}
           {operations.pending_service_updates_prompts ?? 0}.
         </span>
       </DismissibleNotice>
@@ -206,34 +196,34 @@ export function OverviewPage({
           <Metric
             icon={BookOpenCheck}
             value={number.format(data.stats.lessons)}
-            label="занятий в расписании"
-            note={`Групп · ${number.format(data.stats.groups)}`}
-            destination="Расписание"
+            label={translate("занятий в расписании")}
+            note={`${translate("Групп ·") + " "}${number.format(data.stats.groups)}`}
+            destination={translate("Расписание")}
             onOpen={() => onNavigate("data")}
           />
           <Metric
             icon={UsersRound}
             value={number.format(data.stats.users)}
-            label="пользователей бота"
-            note={`Подписок · ${number.format(data.stats.subscriptions)}`}
-            destination="Пользователи"
+            label={translate("пользователей бота")}
+            note={`${translate("Подписок ·") + " "}${number.format(data.stats.subscriptions)}`}
+            destination={translate("Пользователи")}
             onOpen={canViewUsers ? () => onNavigate("users") : undefined}
           />
           <Metric
             icon={CircleGauge}
             value={`${data.stats.success_rate}%`}
-            label="успешных запусков"
-            note="За 7 дней"
-            destination="Запуски парсеров"
+            label={translate("успешных запусков")}
+            note={translate("За 7 дней")}
+            destination={translate("Запуски парсеров")}
             onOpen={openParserRuns}
           />
           <Metric
             icon={CalendarClock}
             value={String(data.stats.universities)}
-            label="Вузы"
+            label={translate("Вузы")}
             description={universityLabel}
-            note="Источники расписаний"
-            destination="Источники"
+            note={translate("Источники расписаний")}
+            destination={translate("Источники")}
             onOpen={canOperate ? () => onNavigate("sources") : undefined}
           />
         </section>
@@ -254,23 +244,22 @@ export function OverviewPage({
             <button
               type="button"
               className={styles["overview-card-link"]}
-              aria-label="Открыть источники"
+              aria-label={translate("Открыть источники")}
               onClick={() => onNavigate("sources")}
             />
           )}
           <SectionTitle
-            title="Источники"
+            title={translate("Источники")}
             action={
               canOperate && (
-                <span className={styles["overview-card-hint"]} aria-hidden="true">
-                  Настроить <ChevronRight size={15} />
+                <span className={styles["overview-card-hint"]} aria-hidden="true">{translate("Настроить") + " "}<ChevronRight size={15} />
                 </span>
               )
             }
           />
           <div className={styles["source-overview-list"]}>
             {!data.sources.length && (
-              <EmptyBlock title="Источников пока нет" text="Здесь появятся подключённые вузы." />
+              <EmptyBlock title={translate("Источников пока нет")} text={translate("Здесь появятся подключённые вузы.")} />
             )}
             {data.sources.map((source) => (
               <article key={source.id}>
@@ -279,17 +268,16 @@ export function OverviewPage({
                   <strong>{source.university_name}</strong>
                   <span>
                     {source.running
-                      ? "Обновляется сейчас"
-                      : `Последний запуск ${relativeTime(source.last_run_at)}`}
+                      ? translate("Обновляется сейчас")
+                      : `${translate("Последний запуск") + " "}${relativeTime(source.last_run_at)}`}
                   </span>
-                  <span>
-                    Публикация:{" "}
-                    {source.last_published_at ? relativeTime(source.last_published_at) : "ещё не было"}
+                  <span>{translate("Публикация:")}{" "}
+                    {source.last_published_at ? relativeTime(source.last_published_at) : translate("ещё не было")}
                   </span>
                 </div>
                 <div className={styles["source-overview-counts"]}>
                   <strong>{number.format(source.lesson_count)}</strong>
-                  <span>занятий</span>
+                  <span>{translate("занятий")}</span>
                 </div>
                 <StatusPill health={source.health} />
               </article>
@@ -298,7 +286,7 @@ export function OverviewPage({
         </article>
         <section className={classNames(styles["recent-section"], layoutStyles["card-surface"])}>
           <SectionTitle
-            title="Последние запуски"
+            title={translate("Последние запуски")}
             action={
               <div className={styles.historyTools}>
                 <label>
@@ -307,27 +295,26 @@ export function OverviewPage({
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    aria-label="Поиск по последним запускам"
-                    placeholder="Поиск по вузу"
+                    aria-label={translate("Поиск по последним запускам")}
+                    placeholder={translate("Поиск по вузу")}
                   />
                 </label>
-                <button className={buttonStyles["text-button"]} onClick={openParserRuns}>
-                  Вся история <ChevronRight size={15} />
+                <button className={buttonStyles["text-button"]} onClick={openParserRuns}>{translate("Вся история") + " "}<ChevronRight size={15} />
                 </button>
               </div>
             }
           />
           {data.recent_logs.length === 0 ? (
-            <EmptyBlock title="Запусков пока нет" text="История появится после первого обновления." />
+            <EmptyBlock title={translate("Запусков пока нет")} text={translate("История появится после первого обновления.")} />
           ) : (
             <div className={styles.history}>
               <div className={styles.columns} aria-hidden="true">
-                <span>Источник</span>
-                <span>Начало</span>
-                <span>Записей</span>
-                <span>Статус</span>
+                <span>{translate("Источник")}</span>
+                <span>{translate("Начало")}</span>
+                <span>{translate("Записей")}</span>
+                <span>{translate("Статус")}</span>
               </div>
-              {recent.length === 0 && <p>В последних запусках такого вуза нет.</p>}
+              {recent.length === 0 && <p>{translate("В последних запусках такого вуза нет.")}</p>}
               {recent.map((log) => (
                 <details key={log.id}>
                   <summary>
@@ -338,11 +325,9 @@ export function OverviewPage({
                     <ChevronDown size={16} aria-hidden="true" />
                   </summary>
                   <div className={styles.detail}>
-                    <span>
-                      Длительность <strong>{formatDuration(log.duration_ms)}</strong>
+                    <span>{translate("Длительность") + " "}<strong>{formatDuration(log.duration_ms)}</strong>
                     </span>
-                    <span>
-                      Завершение{" "}
+                    <span>{translate("Завершение")}{" "}
                       <strong>{log.finished_at ? formatDateTime(log.finished_at) : "—"}</strong>
                     </span>
                     {log.error_message && <p>{log.error_message}</p>}
@@ -382,13 +367,13 @@ function Metric({
           <button
             type="button"
             className={styles["overview-card-link"]}
-            aria-label={`${value} ${description} — открыть раздел «${destination}»`}
+            aria-label={`${value} ${description}${" " + translate("— открыть раздел «")}${destination}»`}
             onClick={onOpen}
           />
           <ArrowUpRight className={styles["metric-link-arrow"]} size={16} aria-hidden="true" />
         </>
       )}
-      {destination === "Расписание" && (
+      {destination === translate("Расписание") && (
         <svg
           aria-hidden="true"
           className={styles.contour}
