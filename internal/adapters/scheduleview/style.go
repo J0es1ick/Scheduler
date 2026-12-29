@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
@@ -41,10 +42,10 @@ func drawLegend(canvas *image.RGBA, faces *faces, x, y int) {
 	}
 }
 
-func lessonDetailsWithOptions(lesson domain.Lesson, showGroupNames bool) string {
+func lessonDetailsWithOptions(lesson domain.Lesson, showGroupNames bool, languages ...localization.Language) string {
 	parts := make([]string, 0, 4)
 	if showGroupNames && strings.TrimSpace(lesson.GroupName) != "" {
-		parts = append(parts, "группа "+lesson.GroupName)
+		parts = append(parts, localization.First(languages).Text("группа ")+lesson.GroupName)
 	} else if strings.TrimSpace(lesson.Teacher) != "" {
 		parts = append(parts, lesson.Teacher)
 	}
@@ -52,7 +53,7 @@ func lessonDetailsWithOptions(lesson domain.Lesson, showGroupNames bool) string 
 		parts = append(parts, lesson.Room)
 	}
 	if lesson.Subgroup > 0 {
-		parts = append(parts, fmt.Sprintf("подгруппа %d", lesson.Subgroup))
+		parts = append(parts, fmt.Sprintf(localization.First(languages).Text("подгруппа %d"), lesson.Subgroup))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -61,8 +62,8 @@ func visualLessonDetails(lesson domain.Lesson, slot timeSlot) string {
 	return visualLessonDetailsWithOptions(lesson, slot, false)
 }
 
-func visualLessonDetailsWithOptions(lesson domain.Lesson, slot timeSlot, showGroupNames bool) string {
-	details := lessonDetailsWithOptions(lesson, showGroupNames)
+func visualLessonDetailsWithOptions(lesson domain.Lesson, slot timeSlot, showGroupNames bool, languages ...localization.Language) string {
+	details := lessonDetailsWithOptions(lesson, showGroupNames, languages...)
 	if visualTimeSlot(lesson, false) != slot {
 		return strings.TrimSuffix(lesson.TimeStart+"–"+lesson.TimeEnd+" · "+details, " · ")
 	}

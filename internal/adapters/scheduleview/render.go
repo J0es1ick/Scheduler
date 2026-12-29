@@ -15,6 +15,7 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
@@ -24,6 +25,7 @@ type Day struct {
 }
 
 type Request struct {
+	Language                localization.Language
 	TimeSlots               []domain.LessonTimeSlot
 	University              string
 	Group                   string

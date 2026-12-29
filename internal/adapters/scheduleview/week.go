@@ -5,6 +5,7 @@ import (
 	"image/draw"
 	"strings"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
@@ -33,7 +34,7 @@ func renderWeeks(request Request, days []Day, faces *faces) *image.RGBA {
 	for index := 0; index < weekCount; index++ {
 		from := index * 7
 		to := min(from+7, len(days))
-		renderWeek(canvas, image.Pt(30, y), width-60, days[from:to], faces, request.NormalizeResearchBlocks, request.ShowGroupNames, request.TimeSlots)
+		renderWeek(canvas, image.Pt(30, y), width-60, days[from:to], faces, request.NormalizeResearchBlocks, request.ShowGroupNames, request.Language, request.TimeSlots)
 		y += heights[index] + weekGap
 	}
 	return canvas
@@ -51,7 +52,7 @@ func weekHeight(days []Day, normalizeResearch bool, reference ...[]domain.Lesson
 	return height
 }
 
-func renderWeek(canvas *image.RGBA, origin image.Point, width int, days []Day, faces *faces, normalizeResearch bool, showGroupNames bool, reference ...[]domain.LessonTimeSlot) {
+func renderWeek(canvas *image.RGBA, origin image.Point, width int, days []Day, faces *faces, normalizeResearch bool, showGroupNames bool, lang localization.Language, reference ...[]domain.LessonTimeSlot) {
 	const timeWidth = 145
 	height := weekHeight(days, normalizeResearch, reference...)
 	panel := image.Rect(origin.X, origin.Y, origin.X+width, origin.Y+height)
@@ -59,11 +60,11 @@ func renderWeek(canvas *image.RGBA, origin image.Point, width int, days []Day, f
 	strokeRect(canvas, panel, lineColor, 2)
 	columnWidth := (width - timeWidth) / len(days)
 	fillRect(canvas, image.Rect(panel.Min.X, panel.Min.Y, panel.Max.X, panel.Min.Y+72), headerColor)
-	drawText(canvas, faces.header, textColor, panel.Min.X+20, panel.Min.Y+43, "Время")
+	drawText(canvas, faces.header, textColor, panel.Min.X+20, panel.Min.Y+43, lang.Text("Время"))
 	for index, day := range days {
 		x := panel.Min.X + timeWidth + index*columnWidth
 		strokeVertical(canvas, x, panel.Min.Y, panel.Max.Y, lineColor)
-		label := weekdayShort(day.Date) + "  " + day.Date.Format("02.01")
+		label := lang.Text(weekdayShort(day.Date)) + "  " + day.Date.Format("02.01")
 		drawCentered(canvas, faces.header, textColor, x, x+columnWidth, panel.Min.Y+43, label)
 	}
 	slots := weekSlots(days, normalizeResearch, reference...)
@@ -96,7 +97,7 @@ func renderWeek(canvas *image.RGBA, origin image.Point, width int, days []Day, f
 				}
 				clipped := clippedCanvas(canvas, sub.Inset(2))
 				lineY := drawWrapped(clipped, faces.header, textColor, sub.Min.X+9, sub.Min.Y+22, sub.Dx()-18, 18, visualSubject(lesson.Subject), 3)
-				details := visualLessonDetailsWithOptions(lesson, slot, showGroupNames)
+				details := visualLessonDetailsWithOptions(lesson, slot, showGroupNames, lang)
 				if details != "" && lineY < sub.Max.Y-15 {
 					drawWrapped(clipped, faces.small, mutedColor, sub.Min.X+9, lineY+5, sub.Dx()-18, 15, details, 3)
 				}
@@ -110,7 +111,7 @@ func renderWeek(canvas *image.RGBA, origin image.Point, width int, days []Day, f
 			continue
 		}
 		minX := panel.Min.X + timeWidth + dayIndex*columnWidth
-		drawCentered(canvas, faces.small, mutedColor, minX, minX+columnWidth, emptyStateY, "Занятий нет")
+		drawCentered(canvas, faces.small, mutedColor, minX, minX+columnWidth, emptyStateY, lang.Text("Занятий нет"))
 	}
 }
 

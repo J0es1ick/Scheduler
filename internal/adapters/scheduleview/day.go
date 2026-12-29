@@ -25,7 +25,7 @@ func renderDay(request Request, day Day, faces *faces) *image.RGBA {
 	if len(entries) == 0 {
 		metrics := faces.header.Metrics()
 		baseline := panel.Min.Y + (panel.Dy()-(metrics.Ascent+metrics.Descent).Ceil())/2 + metrics.Ascent.Ceil()
-		drawCentered(canvas, faces.header, mutedColor, panel.Min.X, panel.Max.X, baseline, "Занятий нет")
+		drawCentered(canvas, faces.header, mutedColor, panel.Min.X, panel.Max.X, baseline, request.Language.Text("Занятий нет"))
 		return canvas
 	}
 	y := panel.Min.Y + innerPadding
@@ -44,7 +44,7 @@ func renderDay(request Request, day Day, faces *faces) *image.RGBA {
 			} else if label == "" {
 				label = "Занятий нет"
 			}
-			drawCentered(canvas, faces.header, mutedColor, lessonRect.Min.X, lessonRect.Max.X, lessonRect.Min.Y+70, label)
+			drawCentered(canvas, faces.header, mutedColor, lessonRect.Min.X, lessonRect.Max.X, lessonRect.Min.Y+70, request.Language.Text(label))
 			y += lessonHeight
 			continue
 		}
@@ -56,10 +56,10 @@ func renderDay(request Request, day Day, faces *faces) *image.RGBA {
 		drawCentered(canvas, faces.body, mutedColor, timeRect.Min.X, timeRect.Max.X, timeRect.Min.Y+82, slot.end)
 		clipped := clippedCanvas(canvas, lessonRect.Inset(2))
 		drawText(clipped, faces.body, mutedColor, lessonRect.Min.X+18, lessonRect.Min.Y+27,
-			strings.ToUpper(lessonTypeName(lesson.Type)))
+			strings.ToUpper(request.Language.Text(lessonTypeName(lesson.Type))))
 		lineY := drawWrapped(clipped, faces.header, textColor, lessonRect.Min.X+18, lessonRect.Min.Y+57,
 			lessonRect.Dx()-36, 22, visualSubject(lesson.Subject), 2)
-		details := visualLessonDetailsWithOptions(lesson, slot, request.ShowGroupNames)
+		details := visualLessonDetailsWithOptions(lesson, slot, request.ShowGroupNames, request.Language)
 		if details != "" {
 			drawWrapped(clipped, faces.body, mutedColor, lessonRect.Min.X+18, lineY+7, lessonRect.Dx()-36, 20, details, 2)
 		}

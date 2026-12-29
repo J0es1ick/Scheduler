@@ -55,7 +55,7 @@ func RenderCSV(request Request) ([]byte, error) {
 	writer := csv.NewWriter(&output)
 	writer.Comma = ';'
 	if err := writer.Write([]string{
-		"Дата", "День недели", "Начало", "Окончание", "Предмет", "Тип", "Преподаватель", "Аудитория", "Группа", "Подгруппа",
+		request.Language.Text("Дата"), request.Language.Text("День недели"), request.Language.Text("Начало"), request.Language.Text("Окончание"), request.Language.Text("Предмет"), request.Language.Text("Тип"), request.Language.Text("Преподаватель"), request.Language.Text("Аудитория"), request.Language.Text("Группа"), request.Language.Text("Подгруппа"),
 	}); err != nil {
 		return nil, fmt.Errorf("write schedule CSV header: %w", err)
 	}
@@ -113,10 +113,10 @@ func RenderICS(request Request) ([]byte, error) {
 			description += " · " + lesson.Teacher
 		}
 		if lesson.Group != "" {
-			description += " · группа " + lesson.Group
+			description += request.Language.Text(" · группа ") + lesson.Group
 		}
 		if lesson.Subgroup > 0 {
-			description += fmt.Sprintf(" · подгруппа %d", lesson.Subgroup)
+			description += fmt.Sprintf(request.Language.Text(" · подгруппа %d"), lesson.Subgroup)
 		}
 		lines = append(lines,
 			"BEGIN:VEVENT",
@@ -175,11 +175,11 @@ func flattenLessons(request Request) []exportLesson {
 		for _, lesson := range day.Lessons {
 			result = append(result, exportLesson{
 				Date:      day.Date.Format("2006-01-02"),
-				Weekday:   weekdayName(day.Date),
+				Weekday:   request.Language.Text(weekdayName(day.Date)),
 				TimeStart: lesson.TimeStart,
 				TimeEnd:   lesson.TimeEnd,
 				Subject:   lesson.Subject,
-				Type:      lessonTypeExportName(lesson.Type),
+				Type:      request.Language.Text(lessonTypeExportName(lesson.Type)),
 				Teacher:   lesson.Teacher,
 				Room:      lesson.Room,
 				Group:     lesson.GroupName,
