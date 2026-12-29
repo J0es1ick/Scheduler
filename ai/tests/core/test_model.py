@@ -8,7 +8,7 @@ from ai.evaluation.diagnostic import examples
 from ai.model import features, network
 from ai.runtime import Model
 from ai.schema import QUESTIONS, decode, tokenize
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import annotate, dataset
 
 

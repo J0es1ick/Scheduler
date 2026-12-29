@@ -6,11 +6,11 @@ import numpy as np
 
 from ai.dialogue import History, origin, tracking
 from ai.dialogue.origin.resolve import available, resolve
-from ai.evaluation.dialogues import origin_score
+from ai.evaluation.metrics.memory import origin_score
 from ai.model import network
 from ai.model.checkpoint import read_weights
 from ai.schema import tokenize
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import normalized
 from ai.training.dialogue.origin.data import build, held_out, timeline
 from ai.training.dialogue.origin.train import encode, paths

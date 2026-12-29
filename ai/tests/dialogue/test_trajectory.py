@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from ai.dialogue import History, focus, trajectory, vocabulary
-from ai.evaluation.dialogues import historical_losses, streaks
+from ai.evaluation.metrics.quality import historical_losses, streaks
 from ai.model.checkpoint import read_weights
 from ai.schema import WRITE_INTENTS, decode
 from ai.training.corpus import annotate, normalized

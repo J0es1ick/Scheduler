@@ -9,7 +9,7 @@ from ai import dialogue
 from ai.dialogue import LIMIT, History, memory
 from ai.model import features, network
 from ai.runtime import Model
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import lines, normalized
 from ai.training.dialogue.history import sequences
 from ai.training.dialogue.history.data import reserved_texts

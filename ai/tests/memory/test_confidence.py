@@ -9,7 +9,7 @@ import numpy as np
 from ai import dialogue
 from ai.dialogue import History, doubts, memory
 from ai.dialogue.confidence import Judge, initialize, sigmoid
-from ai.evaluation.dialogues import decision_score
+from ai.evaluation.metrics.quality import decision_score
 from ai.model import network
 from ai.runtime import Model
 from ai.schema import tokenize

@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import numpy as np
 
 from ai.dialogue import History, selective, tracking
-from ai.evaluation.dialogues import recovery_steps
+from ai.evaluation.metrics.recovery import recovery_steps
 from ai.model import network
 from ai.model.checkpoint import read_weights
 from ai.schema import tokenize

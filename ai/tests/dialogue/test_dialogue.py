@@ -10,7 +10,7 @@ from ai.dialogue import MODES, Dialogue, History
 from ai.model import features, network
 from ai.runtime import Model
 from ai.schema import INTENTS, QUESTIONS
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import annotate, lines, normalized
 from ai.training.dialogue.history.data import build, make_turn, reserved_texts
 from ai.training.dialogue.history.train import fit

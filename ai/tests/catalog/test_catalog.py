@@ -7,7 +7,7 @@ import numpy as np
 from ai.model import features, network
 from ai.model.catalog import SHAPES, WIDTH, Ranker
 from ai.runtime import Model
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.catalog.data import cases
 from ai.training.catalog.train import train
 from ai.training.corpus import annotate

@@ -8,7 +8,7 @@ import numpy as np
 
 from ai import dialogue
 from ai.dialogue import History, memory
-from ai.evaluation.dialogues import after_mistakes, compare_recovery
+from ai.evaluation.metrics.recovery import after_mistakes, compare_recovery
 from ai.model import network
 from ai.runtime import Model
 from ai.training.corpus import lines, normalized

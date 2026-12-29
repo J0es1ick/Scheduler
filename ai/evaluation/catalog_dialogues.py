@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 from ai.runtime import Model
-from ai.server import parse_request
+from ai.inference import parse_request
 
 SUBJECTS = (
     ("История", "истории"),

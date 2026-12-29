@@ -7,7 +7,7 @@ import numpy as np
 from ai.dialogue import History, audit, tracking
 from ai.dialogue.audit.resolve import resolve, trace
 from ai.dialogue.origin import timeline_params
-from ai.evaluation.dialogues import audit_score
+from ai.evaluation.metrics.memory import audit_score
 from ai.model import network
 from ai.model.checkpoint import read_weights
 from ai.schema import tokenize

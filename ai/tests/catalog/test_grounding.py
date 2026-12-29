@@ -9,7 +9,7 @@ from ai.dialogue.planning import Planner
 from ai.model import features, network
 from ai.model.catalog import SHAPES, WIDTH, Ranker
 from ai.runtime import Model
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import annotate, normalized
 from ai.training.dialogue.grounding.data import dataset
 from ai.training.dialogue.planning.train import fit

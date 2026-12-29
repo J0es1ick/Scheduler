@@ -10,7 +10,7 @@ from ai.dialogue.tracking import terms
 from ai.model import network
 from ai.model.checkpoint import read_weights
 from ai.schema import tokenize
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import normalized
 from ai.training.dialogue.history.rollout import held_out
 from ai.training.dialogue.ranking.data import Frame, build, context, contrast

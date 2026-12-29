@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ai.model.catalog import WIDTH
 from ai.runtime import Model
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import normalized
 
 DEVELOPMENT = {

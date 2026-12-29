@@ -7,11 +7,11 @@ import numpy as np
 
 from ai import dialogue
 from ai.dialogue import History, doubts, memory
-from ai.evaluation.dialogues import clarification_score
+from ai.evaluation.metrics.quality import clarification_score
 from ai.model import network
 from ai.runtime import Model
 from ai.schema import tokenize
-from ai.server import parse_request
+from ai.inference import parse_request
 from ai.training.corpus import lines, normalized
 from ai.training.dialogue.doubts.train import build, train
 from ai.training.dialogue.history.rollout import held_out
