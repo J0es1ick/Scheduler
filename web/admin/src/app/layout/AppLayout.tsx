@@ -339,15 +339,13 @@ export function AppLayout({
         )}
         {allowed("editor") && (
           <button
-            className={classNames(
-              styles["mobile-primary"],
-              view === "editor" ? stateStyles["is-active"] : undefined,
-            )}
+            className={view === "editor" ? stateStyles["is-active"] : undefined}
             aria-current={view === "editor" ? "page" : undefined}
             onClick={() => onNavigate("editor")}
             aria-label="Редактор"
           >
-            <CalendarDays size={24} />
+            <CalendarDays size={20} />
+            <span>Редактор</span>
           </button>
         )}
         {allowed("support") && (

@@ -310,6 +310,12 @@
   .app-shell {
     display: block;
     --gutter: clamp(12px, 4vw, 24px);
+    --bottom-inset: max(5px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px));
+    padding-bottom: calc(60px + var(--bottom-inset));
+    padding-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+  }
+  .main-area :is(button, input, select, textarea, a, summary) {
+    scroll-margin-bottom: calc(72px + var(--bottom-inset));
   }
   .sidebar {
     display: none;
@@ -366,7 +372,7 @@
     left: 0;
     right: 0;
     z-index: 20;
-    padding: 5px 2px max(5px, env(safe-area-inset-bottom, 0px));
+    padding: 5px 4px var(--bottom-inset);
     background: color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter: blur(16px);
     border-top: 1px solid var(--line);
@@ -386,20 +392,16 @@
     font-weight: 510;
   }
   .mobile-nav [aria-current] {
-    color: var(--olive);
+    color: var(--olive-dark);
+    background: var(--olive-soft);
+    border-radius: 16px;
+    font-weight: 600;
   }
   .mobile-nav [aria-current] svg {
     animation: enter 0.38s var(--ease-out);
   }
-  .mobile-nav .mobile-primary svg {
-    box-sizing: content-box;
-    padding: 10px;
-    border-radius: 14px;
-    background: var(--olive);
-    color: var(--on-accent);
-  }
   .content-area {
-    padding-block: 20px calc(26px + env(safe-area-inset-bottom, 0px));
+    padding-block: 20px 26px;
   }
 }
 
