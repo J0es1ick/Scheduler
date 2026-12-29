@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { MessagesSquare, RotateCcw, ArrowUp, X } from "lucide-react";
 import { request, login, PersonalError, type Profile } from "../personal-shared/api";
 import styles from "./Chat.module.css";
@@ -55,7 +55,26 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
       choices: ["Сколько пар завтра?", "Когда следующая пара?", "Конфиденциальность"],
     },
   ]);
-  const end = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element || !open) return;
+    const mobile = window.matchMedia("(max-width: 930px)");
+    function show() {
+      if (!element) return;
+      if (element.open) element.close();
+      if (mobile.matches) element.showModal();
+      else element.show();
+      element.focus({ preventScroll: true });
+    }
+    show();
+    mobile.addEventListener("change", show);
+    return () => {
+      mobile.removeEventListener("change", show);
+      element.close();
+    };
+  }, [open]);
   useEffect(() => {
     function choose(e: Event) {
       select((e as CustomEvent<Selection>).detail);
@@ -81,8 +100,8 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
     };
   }, [open]);
   useEffect(() => {
-    if (open) end.current?.scrollIntoView({ block: "nearest" });
-  }, [messages, open, pending]);
+    if (open && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [messages, open, pending, retry]);
   async function send(text: string, ticket?: string, replay?: Input) {
     if (pending || disconnected || !text.trim()) return;
     const packet = replay ?? {
@@ -106,7 +125,9 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
         if (fresh.id !== profile.id) {
           disconnect(true);
           select(undefined);
-          setMessages([{text:"Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен."}]);
+          setMessages([
+            { text: "Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен." },
+          ]);
           return;
         }
         update(fresh);
@@ -130,72 +151,94 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
       setPending(false);
     }
   }
-  return open ? (
-    <aside className={styles.chat} data-ai-open role="dialog" aria-label="Scheduler AI">
-      <header>
-        <MessagesSquare size={20} />
-        <strong>Scheduler AI</strong>
-        <button title="Начать заново" disabled={pending} onClick={() => void send("Начать заново")}>
-          <RotateCcw size={17} />
-        </button>
-        <button aria-label="Свернуть чат" onClick={() => setOpen(false)}>
-          <X size={20} />
-        </button>
-      </header>
-      <div role="log" className={styles.thread}>
-        {messages.map((m, i) => (
-          <div key={i} className={m.mine ? styles.mine : styles.answer}>
-            {m.text}
-            {m.files?.map((file) => (
-              <button key={file.Name} onClick={() => download(file)}>
-                {file.Name}
-              </button>
-            ))}
-            {i === messages.length - 1 &&
-              m.choices?.map((choice) => (
-                <button key={choice} disabled={pending} onClick={() => void send(choice, m.ticket)}>
-                  {choice}
-                </button>
-              ))}
-          </div>
-        ))}
-        {pending && <small>Проверяю…</small>}
-        {retry && (
-          <button onClick={() => void send(retry.text, retry.ticket, retry)}>
-            Нет ответа. Проверить ещё раз
-          </button>
-        )}
-        <div ref={end} />
-      </div>
-      {selection && (
-        <button className={styles.context} onClick={() => select(undefined)}>
-          {selection.label}
-          <X size={16} />
-        </button>
-      )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(draft);
-        }}
+  return (
+    <>
+      <button
+        className={styles.launch}
+        onClick={() => setOpen(true)}
+        aria-label="Scheduler AI"
+        aria-haspopup="dialog"
+        aria-expanded={open}
       >
-        <input
-          value={draft}
-          maxLength={1024}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Спросите о расписании"
-          aria-label="Сообщение"
-          disabled={pending || disconnected}
-        />
-        <button aria-label="Отправить" disabled={!draft.trim() || pending || disconnected}>
-          <ArrowUp size={21} />
-        </button>
-      </form>
-    </aside>
-  ) : (
-    <button className={styles.launch} onClick={() => setOpen(true)}>
-      <MessagesSquare size={18} />
-      Scheduler AI
-    </button>
+        <MessagesSquare size={18} />
+        <span>Scheduler</span> AI
+      </button>
+      {open && (
+        <dialog
+          ref={dialog}
+          className={styles.chat}
+          data-ai-open
+          aria-label="Scheduler AI"
+          onCancel={() => setOpen(false)}
+        >
+          <header>
+            <MessagesSquare size={20} />
+            <strong>Scheduler AI</strong>
+            <button
+              title="Начать заново"
+              disabled={pending}
+              onClick={() => void send("Начать заново")}
+            >
+              <RotateCcw size={17} />
+            </button>
+            <button aria-label="Свернуть чат" onClick={() => setOpen(false)}>
+              <X size={20} />
+            </button>
+          </header>
+          <div ref={thread} role="log" className={styles.thread}>
+            {messages.map((m, i) => (
+              <div key={i} className={m.mine ? styles.mine : styles.answer}>
+                {m.text}
+                {m.files?.map((file) => (
+                  <button key={file.Name} onClick={() => download(file)}>
+                    {file.Name}
+                  </button>
+                ))}
+                {i === messages.length - 1 &&
+                  m.choices?.map((choice) => (
+                    <button
+                      key={choice}
+                      disabled={pending}
+                      onClick={() => void send(choice, m.ticket)}
+                    >
+                      {choice}
+                    </button>
+                  ))}
+              </div>
+            ))}
+            {pending && <small>Проверяю…</small>}
+            {retry && (
+              <button onClick={() => void send(retry.text, retry.ticket, retry)}>
+                Нет ответа. Проверить ещё раз
+              </button>
+            )}
+          </div>
+          {selection && (
+            <button className={styles.context} onClick={() => select(undefined)}>
+              <span>{selection.label}</span>
+              <X size={16} />
+            </button>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send(draft);
+            }}
+          >
+            <input
+              value={draft}
+              maxLength={1024}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Спросите о расписании"
+              aria-label="Сообщение"
+              disabled={pending || disconnected}
+            />
+            <button aria-label="Отправить" disabled={!draft.trim() || pending || disconnected}>
+              <ArrowUp size={21} />
+            </button>
+          </form>
+        </dialog>
+      )}
+    </>
   );
 }

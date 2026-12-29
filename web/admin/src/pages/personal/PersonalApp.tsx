@@ -130,22 +130,21 @@ export default function PersonalApp() {
             <strong>Scheduler</strong>
           )}
         </div>
-        {inWorkspace && (
-          <nav
-            className={styles["personal-tabs"]}
-            aria-label="Личное расписание"
-            data-section={active.id}
-          >
-            {sections.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                aria-current={active.id === id ? "page" : undefined}
-                onClick={() => navigate(id)}
-              >
-                <Icon size={18} />
-                <span>{label}</span>
-              </button>
-            ))}
+        {profile && inWorkspace && (
+          <nav className={styles.navigation} aria-label="Личное расписание">
+            <div className={styles["personal-tabs"]} data-section={active.id}>
+              {sections.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  aria-current={active.id === id ? "page" : undefined}
+                  onClick={() => navigate(id)}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+            {profile.ai_enabled !== false && <Chat profile={profile} update={setProfile} />}
           </nav>
         )}
         <ThemeSwitch {...theme} />
@@ -177,7 +176,6 @@ export default function PersonalApp() {
           )}
         </div>
       )}
-      {profile && inWorkspace && profile.ai_enabled !== false && <Chat profile={profile} update={setProfile} />}
     </main>
   );
 }
