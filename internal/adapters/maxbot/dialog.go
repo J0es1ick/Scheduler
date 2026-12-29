@@ -8,11 +8,11 @@ import (
 	"time"
 
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/application/scheduling"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 type option struct{ ID, Name string }
@@ -51,9 +51,7 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 	if input == "/reset" {
 		return "Управление аккаунтом — /account", nil
 	}
-	db := b.db
-	universities := catalog.NewUniversityService(postgres.NewUniversityRepository(db))
-	universities.Scope = b.scope
+	universities := b.services.Universities
 	list, err := universities.GetAll(ctx)
 	if err != nil {
 		return "", err
@@ -92,8 +90,8 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 		}
 		return "Введите название группы.", nil
 	}
-	groups := postgres.NewGroupRepository(db)
-	schedule := postgres.NewScheduleService(db, b.scope)
+	groups := b.services.Groups
+	schedule := b.services.Schedule
 	if p.Stage == "choice" && selection.ID != "" {
 		input = "/today"
 		p.Stage = "ready"
@@ -180,7 +178,7 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 	return dayText(u.Name, &view, date, days[academicdate.NormalizeDate(date)]), nil
 }
 
-func dayLessons(ctx context.Context, schedule *scheduling.ScheduleService, groups *postgres.GroupRepository, view profile, from, to time.Time) (map[time.Time][]domain.Lesson, error) {
+func dayLessons(ctx context.Context, schedule *scheduling.ScheduleService, groups conversation.Groups, view profile, from, to time.Time) (map[time.Time][]domain.Lesson, error) {
 	if view.Role == "teacher" {
 		return schedule.GetScheduleForTeacherRange(ctx, view.University, view.Target.Name, from, to)
 	}

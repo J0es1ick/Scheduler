@@ -54,8 +54,7 @@ func (b *Bot) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	id, user, input := u.event()
 	if id != "" {
-		_, err = b.db.ExecContext(r.Context(), `INSERT INTO max_inbox(id,user_id,payload)
- SELECT $1,$2,$3 FROM messenger_settings WHERE channel='max' AND enabled ON CONFLICT DO NOTHING`, id, user, input)
+		err = b.store.Enqueue(r.Context(), id, user, input)
 		if err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return

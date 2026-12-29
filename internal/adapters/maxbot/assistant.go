@@ -10,15 +10,12 @@ import (
 	"time"
 
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
-	"github.com/SchedulerTeam/Scheduler/internal/domain"
-	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
+	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 )
 
 func (b *Bot) engine() *assistant.Engine {
 	u, _ := url.Parse(b.webhook)
-	return &assistant.Engine{Store: aistore.New(b.db), Parser: b.Assistant, PublicURL: u.Scheme + "://" + u.Host}
+	return &assistant.Engine{Store: b.ai, Parser: b.Assistant, PublicURL: u.Scheme + "://" + u.Host}
 }
 
 func (b *Bot) interact(ctx context.Context, id string, user int64, state *profile, input string) (string, error) {
@@ -39,22 +36,14 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 		*state = profile{}
 		input = "/start"
 	}
-	u, err := accounts.NewUserRepository(b.db).GetUserByID(ctx, owner)
+	u, err := b.store.Profile(ctx, owner)
 	if err != nil {
 		return "", err
 	}
-	if u == nil || u.BotBlocked {
+	if u.Blocked {
 		return "Доступ ограничен.", nil
 	}
-	ready := false
-	var university string
-	err = b.db.GetContext(ctx, &university, `SELECT COALESCE(CASE WHEN u.role='teacher' THEN t.university_id ELSE g.university_id END,'') FROM users u LEFT JOIN groups g ON g.id=u.default_group_id LEFT JOIN teachers t ON t.id=u.teacher_id WHERE u.id=$1`, owner)
-	if err != nil {
-		return "", err
-	}
-	if university != "" {
-		ready = true
-	}
+	ready := u.HasSchedule
 	if state.Stage == "ready" && !ready {
 		if err = b.bind(ctx, owner, *state); err != nil {
 			return "", err
@@ -63,8 +52,8 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 	}
 	selecting := state.Stage != "" && state.Stage != "ready"
 	if selecting && (input == "да" || input == "Подтвердить" || input == "нет" || input == "Отмена") {
-		var pending bool
-		if err = b.db.GetContext(ctx, &pending, "SELECT EXISTS(SELECT 1 FROM ai_pending p JOIN scheduler_accounts a ON p.account_id=a.id WHERE a.max_id=$1 AND p.surface='max' AND p.expires_at>now())", user); err != nil {
+		pending, err := b.store.HasPending(ctx, user)
+		if err != nil {
 			return "", err
 		}
 		if pending {
@@ -130,41 +119,7 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 }
 
 func (b *Bot) bind(ctx context.Context, owner string, p profile) error {
-	tx, err := b.db.BeginTxx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var ok bool
-	if err = tx.GetContext(ctx, &ok, `SELECT EXISTS(SELECT 1 FROM messenger_catalog WHERE channel='max' AND university_id=$1)`, p.University); err != nil {
-		return err
-	}
-	if !ok {
-		return domain.ErrPersonalConflict
-	}
-	if p.Role == string(domain.RoleStudent) {
-		if err = tx.GetContext(ctx, &ok, `SELECT is_active AND university_id=$2 FROM groups WHERE id=$1`, p.Target.ID, p.University); err != nil || !ok {
-			return domain.ErrPersonalConflict
-		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO subscriptions(id,user_id,object_type,object_id) VALUES(gen_random_uuid()::text,$1,'group',$2) ON CONFLICT DO NOTHING`, owner, p.Target.ID); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE users SET role='student',default_group_id=$2,updated_at=now() WHERE id=$1`, owner, p.Target.ID)
-	} else {
-		var teacher string
-		if err = tx.GetContext(ctx, &teacher, `INSERT INTO teachers(id,university_id,name,name_key) VALUES(gen_random_uuid()::text,$1,$2,$3) ON CONFLICT(university_id,name_key) DO UPDATE SET name=EXCLUDED.name RETURNING id`, p.University, p.Target.Name, searchtext.TokenKey(p.Target.Name)); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `UPDATE users SET role='teacher',teacher_id=$2,updated_at=now() WHERE id=$1`, owner, teacher)
-	}
-	if err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM ai_dialogs WHERE account_id=(SELECT id FROM scheduler_accounts WHERE owner_id=$1)", owner); err != nil {
-		return err
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM ai_pending WHERE account_id=(SELECT id FROM scheduler_accounts WHERE owner_id=$1)", owner); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return b.store.Bind(ctx, owner, maxchannel.Binding{
+		Role: p.Role, University: p.University, TargetID: p.Target.ID, TargetName: p.Target.Name,
+	})
 }

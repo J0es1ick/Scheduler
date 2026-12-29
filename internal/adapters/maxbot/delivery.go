@@ -7,16 +7,9 @@ import (
 	"time"
 
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
+	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
-
-type recipient struct {
-	MaxID                                      int64 `db:"max_id"`
-	Owner, Target, University, Timezone, Daily string
-	Minutes                                    int
-	Since                                      time.Time
-}
 
 func (b *Bot) deliver(ctx context.Context) {
 	ticker := time.NewTicker(time.Minute)
@@ -31,21 +24,12 @@ func (b *Bot) deliver(ctx context.Context) {
 	}
 }
 
-const recipients = `SELECT a.max_id,a.owner_id AS owner,CASE WHEN u.role='teacher' THEN u.teacher_id ELSE u.default_group_id END AS target,
- un.id AS university,un.timezone,coalesce(to_char(s.daily_time,'HH24:MI'),'') AS daily,coalesce(s.reminder_minutes,0) AS minutes,greatest(s.since_at,m.updated_at) AS since
- FROM max_delivery_settings s JOIN scheduler_accounts a ON a.max_id=s.max_id JOIN users u ON u.id=a.owner_id
- LEFT JOIN groups g ON g.id=u.default_group_id AND g.is_active LEFT JOIN teachers t ON t.id=u.teacher_id
- JOIN universities un ON un.id=CASE WHEN u.role='teacher' THEN t.university_id ELSE g.university_id END
- JOIN messenger_catalog c ON c.channel='max' AND c.university_id=un.id JOIN messenger_settings m ON m.channel=c.channel
- WHERE m.enabled AND un.is_active AND NOT u.bot_blocked AND (s.daily_time IS NOT NULL OR s.reminder_minutes IS NOT NULL)`
-
 func (b *Bot) tick(ctx context.Context, now time.Time) error {
-	var rows []recipient
-	if err := b.db.SelectContext(ctx, &rows, recipients); err != nil {
+	rows, err := b.store.Recipients(ctx)
+	if err != nil {
 		return err
 	}
-	db := b.db
-	s := postgres.NewScheduleService(db, b.scope)
+	s := b.services.Schedule
 	for _, r := range rows {
 		loc, err := time.LoadLocation(r.Timezone)
 		if err != nil {
@@ -105,36 +89,25 @@ func (b *Bot) tick(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-func (b *Bot) dispatch(ctx context.Context, r recipient, now, expires time.Time, job, text string) error {
-	db := b.db
-	var progress int
-	rows, err := db.QueryxContext(ctx, `INSERT INTO max_deliveries(max_id,job,attempts,next_at,expires_at) VALUES($1,$2,1,$3::timestamptz+interval '90 seconds',$4) ON CONFLICT(max_id,job) DO UPDATE SET attempts=max_deliveries.attempts+1,next_at=EXCLUDED.next_at WHERE max_deliveries.next_at<=$3 AND max_deliveries.attempts<6 AND max_deliveries.expires_at>$3 RETURNING progress`, r.MaxID, job, now, expires)
-	if err != nil {
-		return err
-	}
-	if !rows.Next() {
-		rows.Close()
-		return rows.Err()
-	}
-	err = rows.Scan(&progress)
-	rows.Close()
-	if err != nil {
+func (b *Bot) dispatch(ctx context.Context, r maxchannel.Recipient, now, expires time.Time, job, text string) error {
+	d, err := b.store.ClaimDelivery(ctx, r.MaxID, job, now, expires)
+	if err != nil || d == nil {
 		return err
 	}
 	parts := dialogue.Parts(text)
-	for i := progress; i < len(parts); i++ {
-		var check recipient
-		if err = db.GetContext(ctx, &check, recipients+" AND a.max_id=$1", r.MaxID); err != nil || check != r {
-			return nil
-		}
-		status, sendErr := b.post(ctx, fmt.Sprintf("/messages?user_id=%d", r.MaxID), map[string]string{"text": parts[i]})
-		if sendErr != nil {
-			if status >= 400 && status < 500 && status != 429 {
-				_, err = db.ExecContext(ctx, "UPDATE max_deliveries SET next_at=NULL WHERE max_id=$1 AND job=$2", r.MaxID, job)
-			}
+	for ; d.Progress < len(parts); d.Progress++ {
+		valid, err := b.store.CanDeliver(ctx, r, *d)
+		if err != nil || !valid {
 			return err
 		}
-		if _, err = db.ExecContext(ctx, "UPDATE max_deliveries SET progress=$3,next_at=CASE WHEN $4 THEN NULL ELSE next_at END WHERE max_id=$1 AND job=$2", r.MaxID, job, i+1, i == len(parts)-1); err != nil {
+		status, sendErr := b.post(ctx, fmt.Sprintf("/messages?user_id=%d", r.MaxID), map[string]string{"text": parts[d.Progress]})
+		if sendErr != nil {
+			if status >= 400 && status < 500 && status != 429 {
+				return b.store.StopDelivery(ctx, *d)
+			}
+			return nil
+		}
+		if err = b.store.AdvanceDelivery(ctx, *d, d.Progress == len(parts)-1); err != nil {
 			return err
 		}
 	}

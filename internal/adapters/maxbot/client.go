@@ -15,33 +15,41 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jmoiron/sqlx"
-
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
+	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/channels"
 )
 
 const WebhookPath = "/api/max/webhook"
 
 type Bot struct {
-	db                               *sqlx.DB
+	store                            maxchannel.Store
+	ai                               conversation.Store
+	services                         conversation.Services
 	Assistant                        dialogue.Parser
-	scope                            messenger.Scope
 	client                           *http.Client
 	endpoint, token, secret, webhook string
 }
 
-func New(db *sqlx.DB, token, secret, publicURL string) *Bot {
+func New(store maxchannel.Store, ai conversation.Store, token, secret, publicURL string) *Bot {
 	u, err := url.Parse(strings.TrimSpace(publicURL))
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Port() != "" || u.RawQuery != "" || u.Fragment != "" || strings.TrimSpace(token) == "" || !regexp.MustCompile("^[a-zA-Z0-9_-]{5,256}$").MatchString(secret) {
 		return nil
 	}
+	var services conversation.Services
+	if ai != nil {
+		services = ai.Services(messenger.Max)
+	}
 	return &Bot{
-		db:       db,
-		scope:    channels.NewScope(db, messenger.Max),
+		store:    store,
+		ai:       ai,
+		services: services,
 		client:   &http.Client{Timeout: 7 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		endpoint: "https://platform-api2.max.ru", token: strings.TrimSpace(token), secret: secret, webhook: u.JoinPath(WebhookPath).String(),
+		endpoint: "https://platform-api2.max.ru",
+		token:    strings.TrimSpace(token),
+		secret:   secret,
+		webhook:  u.JoinPath(WebhookPath).String(),
 	}
 }
 

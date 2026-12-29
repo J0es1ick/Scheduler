@@ -17,21 +17,24 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 
+	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/channels"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/maxstore"
 )
 
 func TestMaxAPI(t *testing.T) {
 	for _, base := range []string{"http://bot.test", "https://u@bot.test", "https://bot.test:9443", "https://bot.test?token=x"} {
-		if New(nil, "example", "secret", base) != nil {
+		if New(nil, nil, "example", "secret", base) != nil {
 			t.Fatal(base)
 		}
 	}
-	b := New(nil, "example", "secret", "https://bot.test/")
+	b := New(nil, nil, "example", "secret", "https://bot.test/")
 	if b.URL() != "https://bot.test/api/max/webhook" {
 		t.Fatal(b.URL())
 	}
@@ -78,36 +81,9 @@ func TestMaxAPI(t *testing.T) {
 }
 
 func TestMaxDialogAndChannelIsolation(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("requires TEST_DATABASE_URL")
-	}
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	root, err := sqlx.ConnectContext(ctx, "pgx", dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer root.Close()
-	schema := "max_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	root.MustExec("CREATE SCHEMA " + schema)
-	defer root.MustExec("DROP SCHEMA " + schema + " CASCADE")
-	u, err := url.Parse(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	query := u.Query()
-	query.Set("search_path", schema)
-	u.RawQuery = query.Encode()
-	db, err := sqlx.ConnectContext(ctx, "pgx", u.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	db.SetMaxOpenConns(1)
-	if err := database.ApplyMigrations(ctx, db); err != nil {
-		t.Fatal(err)
-	}
+	db := maxDB(t)
 	for _, id := range []string{"alpha", "beta"} {
 		if _, err := postgres.NewUniversityRepository(db).CreateUniversity(ctx, id, id, id, "", true); err != nil {
 			t.Fatal(err)
@@ -116,7 +92,7 @@ func TestMaxDialogAndChannelIsolation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	b := New(db, "testvalue", "secret", "https://bot.test")
+	b := New(maxstore.New(db), aistore.New(db), "testvalue", "secret", "https://bot.test")
 	tg := channels.NewScope(db, messenger.Telegram)
 	item, err := tg.Read(ctx)
 	if err != nil || !item.Includes("alpha") {
@@ -130,7 +106,7 @@ func TestMaxDialogAndChannelIsolation(t *testing.T) {
 	if _, err = channels.Save(ctx, db, item); err != messenger.ErrConflict {
 		t.Fatal(err)
 	}
-	item, err = b.scope.Read(ctx)
+	item, err = b.services.Scope.Read(ctx)
 	if err != nil || item.Enabled {
 		t.Fatal(item, err)
 	}
@@ -262,5 +238,140 @@ func TestMaxDialogAndChannelIsolation(t *testing.T) {
 	b.ServeHTTP(rec, req)
 	if err = db.Get(&count, "SELECT COUNT(*) FROM max_inbox WHERE finished_at IS NULL"); err != nil || count != 0 {
 		t.Fatal(count, err)
+	}
+}
+
+func maxDB(t *testing.T) *sqlx.DB {
+	t.Helper()
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires TEST_DATABASE_URL")
+	}
+	ctx := t.Context()
+	root, err := sqlx.ConnectContext(ctx, "pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { root.Close() })
+	schema := "max_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	root.MustExec("CREATE SCHEMA " + schema)
+	t.Cleanup(func() { root.MustExec("DROP SCHEMA " + schema + " CASCADE") })
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := u.Query()
+	query.Set("search_path", schema)
+	u.RawQuery = query.Encode()
+	db, err := sqlx.ConnectContext(ctx, "pgx", u.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	db.SetMaxOpenConns(1)
+	if err := database.ApplyMigrations(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestMaxInboxRejectsStaleAttempts(t *testing.T) {
+	ctx := t.Context()
+	db := maxDB(t)
+	db.MustExec("UPDATE messenger_settings SET enabled=true WHERE channel='max'")
+	store := maxstore.New(db)
+	if err := store.Enqueue(ctx, "message", 42, "hello"); err != nil {
+		t.Fatal(err)
+	}
+	first, err := store.Claim(ctx)
+	if err != nil || first == nil {
+		t.Fatal(first, err)
+	}
+	first.Response = "first"
+	if err := store.SaveReply(ctx, *first, []byte("invalid")); err == nil {
+		t.Fatal("invalid dialog state persisted")
+	}
+	db.MustExec("UPDATE max_inbox SET next_at=now() WHERE id='message'")
+	current, err := store.Claim(ctx)
+	if err != nil || current == nil || current.Attempts != first.Attempts+1 || current.Response != "" || current.Input != "hello" {
+		t.Fatal(current, err)
+	}
+	if err := store.SaveReply(ctx, *first, []byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Retry(ctx, *first, 0); err != nil {
+		t.Fatal(err)
+	}
+	if next, err := store.Claim(ctx); err != nil || next != nil {
+		t.Fatal("stale worker rescheduled the job", next, err)
+	}
+	if err := store.Finish(ctx, *first); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.CanSend(ctx, *current); err != nil || !ok {
+		t.Fatal("stale worker finished the job", err)
+	}
+	if state, err := store.LoadDialog(ctx, current.User); err != nil || len(state) > 0 {
+		t.Fatal("stale worker wrote dialog state", err)
+	}
+	current.Response = "second"
+	if err := store.SaveReply(ctx, *current, []byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Retry(ctx, *current, 0); err != nil {
+		t.Fatal(err)
+	}
+	retry, err := store.Claim(ctx)
+	if err != nil || retry == nil || retry.Response != "second" || retry.Input != "" {
+		t.Fatal(retry, err)
+	}
+}
+
+func TestMaxDeliveryResumesFromCurrentAttempt(t *testing.T) {
+	ctx := t.Context()
+	db := maxDB(t)
+	if _, err := aistore.New(db).EnsureMax(ctx, 43); err != nil {
+		t.Fatal(err)
+	}
+	store := maxstore.New(db)
+	now := time.Now()
+	claim := func(minutes int) *maxchannel.Delivery {
+		t.Helper()
+		d, err := store.ClaimDelivery(ctx, 43, "daily", now.Add(time.Duration(minutes)*time.Minute), now.Add(time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	first := claim(0)
+	if first == nil || claim(1) != nil {
+		t.Fatal("expected a single active delivery")
+	}
+	if err := store.AdvanceDelivery(ctx, *first, false); err != nil {
+		t.Fatal(err)
+	}
+	second := claim(2)
+	if second == nil || second.Progress != 1 {
+		t.Fatal(second)
+	}
+	third := claim(4)
+	if third == nil || third.Progress != 1 {
+		t.Fatal(third)
+	}
+	if err := store.StopDelivery(ctx, *second); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AdvanceDelivery(ctx, *second, true); err != nil {
+		t.Fatal(err)
+	}
+	last := claim(6)
+	if last == nil || last.Progress != 1 {
+		t.Fatal("stale worker changed delivery", last)
+	}
+	if err := store.AdvanceDelivery(ctx, *last, true); err != nil {
+		t.Fatal(err)
+	}
+	if done := claim(8); done != nil {
+		t.Fatalf("completed job was reclaimed: %v", done)
 	}
 }

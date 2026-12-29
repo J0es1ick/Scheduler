@@ -25,7 +25,9 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/logging"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/connectors"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/maxstore"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/servicelogs"
 	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
@@ -95,7 +97,7 @@ func main() {
 	auth.UseSessionStore(store)
 	workerMonitor := worker.NewMonitor()
 	workerMonitor.Register(worker.ConnectorWorkerName, 35*time.Minute)
-	maxBot := maxbot.New(db.DB, cfg.MaxBotToken, cfg.MaxWebhookSecret, cfg.Admin.PublicURL)
+	maxBot := maxbot.New(maxstore.New(db.DB), aistore.New(db.DB), cfg.MaxBotToken, cfg.MaxWebhookSecret, cfg.Admin.PublicURL)
 	model := assistant.Connect(cfg.AssistantPort, cfg.AssistantSocket)
 	if maxBot != nil {
 		maxBot.Assistant = model
