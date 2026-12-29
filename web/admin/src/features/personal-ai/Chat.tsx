@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { announceChanges, type Selection } from "../personal-shared/events";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { MessagesSquare, RotateCcw, ArrowUp, X } from "lucide-react";
@@ -40,7 +41,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
   const [retry, setRetry] = useState<Input>();
   const [messages, setMessages] = useState<Reply[]>([
     {
-      text: "Привет! Помогу разобраться с расписанием и внести личные правки.",
+      text: translate("Привет! Помогу разобраться с расписанием и внести личные правки."),
       choices: ["Сколько пар завтра?", "Когда следующая пара?", "Конфиденциальность"],
     },
   ]);
@@ -91,7 +92,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
   useEffect(() => {
     if (open && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [messages, open, pending, retry]);
-  async function send(text: string, ticket?: string, replay?: Input) {
+  async function send(text: string, ticket?: string, replay?: Input, label?: string) {
     if (pending || disconnected || !text.trim()) return;
     const packet = replay ?? {
       id: crypto.randomUUID(),
@@ -103,7 +104,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
     };
     setPending(true);
     setRetry(undefined);
-    if (!replay) setMessages((list) => [...list.slice(-49), { text: packet.text, mine: true }]);
+    if (!replay) setMessages((list) => [...list.slice(-49), { text: label ?? packet.text, mine: true }]);
     try {
       let reply: Reply;
       try {
@@ -115,7 +116,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
           disconnect(true);
           select(undefined);
           setMessages([
-            { text: "Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен." },
+            { text: translate("Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен.") },
           ]);
           return;
         }
@@ -164,13 +165,13 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
             <MessagesSquare size={20} />
             <strong>Scheduler AI</strong>
             <button
-              title="Начать заново"
+              title={translate("Начать заново")}
               disabled={pending}
               onClick={() => void send("Начать заново")}
             >
               <RotateCcw size={17} />
             </button>
-            <button aria-label="Свернуть чат" onClick={() => setOpen(false)}>
+            <button aria-label={translate("Свернуть чат")} onClick={() => setOpen(false)}>
               <X size={20} />
             </button>
           </header>
@@ -186,20 +187,18 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
                 {i === messages.length - 1 &&
                   m.choices?.map((choice) => (
                     <button
-                      key={choice}
+                      key={translate(choice)}
                       disabled={pending}
-                      onClick={() => void send(choice, m.ticket)}
+                      onClick={() => void send(choice, m.ticket, undefined, translate(choice))}
                     >
-                      {choice}
+                      {translate(choice)}
                     </button>
                   ))}
               </div>
             ))}
-            {pending && <small>Проверяю…</small>}
+            {pending && <small>{translate("Проверяю…")}</small>}
             {retry && (
-              <button onClick={() => void send(retry.text, retry.ticket, retry)}>
-                Нет ответа. Проверить ещё раз
-              </button>
+              <button onClick={() => void send(retry.text, retry.ticket, retry)}>{translate("Нет ответа. Проверить ещё раз")}</button>
             )}
           </div>
           {selection && (
@@ -218,11 +217,11 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
               value={draft}
               maxLength={1024}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Спросите о расписании"
-              aria-label="Сообщение"
+              placeholder={translate("Спросите о расписании")}
+              aria-label={translate("Сообщение")}
               disabled={pending || disconnected}
             />
-            <button aria-label="Отправить" disabled={!draft.trim() || pending || disconnected}>
+            <button aria-label={translate("Отправить")} disabled={!draft.trim() || pending || disconnected}>
               <ArrowUp size={21} />
             </button>
           </form>

@@ -44,3 +44,9 @@
 .page button[data-danger="true"] {
   color: var(--red);
 }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

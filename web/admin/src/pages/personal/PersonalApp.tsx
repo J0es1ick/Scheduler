@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { Chat } from "../../features/personal-ai/Chat";
 import { SchedulerMark } from "../../../../shared/brand/SchedulerMark";
 import { classNames } from "../../../../shared/classNames";
@@ -18,9 +19,9 @@ import { ServicePicker } from "./service-picker/ServicePicker";
 import { Notes } from "../../features/personal-notes/Notes";
 
 const sections = [
-  { id: "schedule", label: "Расписание", title: "Ваш день", Icon: CalendarDays },
-  { id: "notes", label: "Заметки", title: "Ваши заметки", Icon: NotebookPen },
-  { id: "notifications", label: "Уведомления", title: "Уведомления", Icon: Bell },
+  { id: "schedule", label: translate("Расписание"), title: translate("Ваш день"), Icon: CalendarDays },
+  { id: "notes", label: translate("Заметки"), title: translate("Ваши заметки"), Icon: NotebookPen },
+  { id: "notifications", label: translate("Уведомления"), title: translate("Уведомления"), Icon: Bell },
 ] as const;
 
 type Section = (typeof sections)[number]["id"];
@@ -92,7 +93,7 @@ export default function PersonalApp() {
         }
       })
       .catch((caught) => {
-        if (active) setError(caught instanceof Error ? caught.message : "Не удалось войти");
+        if (active) setError(caught instanceof Error ? caught.message : translate("Не удалось войти"));
       });
     return () => {
       active = false;
@@ -108,8 +109,8 @@ export default function PersonalApp() {
             <>
               <button
                 type="button"
-                aria-label="← К выбору сервиса"
-                title="К выбору сервиса"
+                aria-label={translate("← К выбору сервиса")}
+                title={translate("К выбору сервиса")}
                 onClick={() => navigate()}
               >
                 <ArrowLeft size={20} />
@@ -131,7 +132,7 @@ export default function PersonalApp() {
           )}
         </div>
         {profile && inWorkspace && (
-          <nav className={styles.navigation} aria-label="Личное расписание">
+          <nav className={styles.navigation} aria-label={translate("Личное расписание")}>
             <div className={styles["personal-tabs"]} data-section={active.id}>
               {sections.map(({ id, label, Icon }) => (
                 <button
@@ -151,16 +152,14 @@ export default function PersonalApp() {
       </header>
       {!profile ? (
         <section className={styles["personal-welcome"]}>
-          <h1>Расписание под ваш день</h1>
-          <p>{error || "Открываем ваш профиль…"}</p>
+          <h1>{translate("Расписание под ваш день")}</h1>
+          <p>{error || translate("Открываем ваш профиль…")}</p>
           {!error && <LoadingBlock rows={2} />}
           {error && (
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
               onClick={() => setAttempt((value) => value + 1)}
-            >
-              Повторить вход
-            </button>
+            >{translate("Повторить вход")}</button>
           )}
         </section>
       ) : choosing ? (

@@ -1,3 +1,5 @@
+import { forLanguage, language } from "../../i18n";
+import { LanguageSwitch } from "../../../../shared/i18n/LanguageSwitch";
 import { useEffect, useState } from "react";
 import styles from "./Account.module.css";
 
@@ -27,6 +29,21 @@ const names: Record<string, string> = {
   group: "Основная группа",
   teacher: "Преподаватель",
 };
+function accountMessage(message: string, translate: (key: string) => string) {
+  return message.split("\n").map((line) => {
+    const prefix = ["Ваш профиль — ", "Второй профиль — "].find((item) => line.startsWith(item)) ?? "";
+    const text = line.slice(prefix.length);
+    const fields = text.split(" · ");
+    if (fields.length < 4) return translate(line);
+    const role = fields.findIndex((field) => field === "Преподаватель" || field === "Студент");
+    if (role >= 0) fields[role] = translate(fields[role]);
+    for (let i = fields.length - 3; i < fields.length; i++) {
+      fields[i] = fields[i].replace(/^(\d+) (подписок|правок|заметок)$/, (_, count, label) => count + " " + translate(label));
+    }
+    return translate(prefix) + fields.join(" · ");
+  }).join("\n");
+}
+
 async function submit(
   token: string,
   action: string,
@@ -53,6 +70,8 @@ async function submit(
   return (await response.json()) as ResponseData;
 }
 export default function Account({ token }: { token: string }) {
+  const [current, setLanguage] = useState(language);
+  const translate = forLanguage(current);
   const [result, setResult] = useState<ResponseData>();
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState("");
@@ -62,7 +81,7 @@ export default function Account({ token }: { token: string }) {
   useEffect(() => {
     void submit(token, "status")
       .then(setResult)
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [token]);
   async function act(action: string) {
     if (["join", "recover", "backup"].includes(action) && !form) {
@@ -81,27 +100,30 @@ export default function Account({ token }: { token: string }) {
         choose({});
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Не удалось выполнить действие");
+      setError(e instanceof Error ? e.message : translate("Не удалось выполнить действие"));
     } finally {
       setBusy(false);
     }
   }
   return (
     <main className={styles.page}>
-      <span>Scheduler</span>
-      <h1>Ваш аккаунт</h1>
-      <p>{result?.message}</p>
+      <header className={styles.header}>
+        <span>Scheduler</span>
+        <LanguageSwitch current={current} onChange={setLanguage} />
+      </header>
+      <h1>{translate("Ваш аккаунт")}</h1>
+      <p>{result && accountMessage(result.message, translate)}</p>
       {result?.code && <code>{result.code}</code>}
       {Object.entries(result?.options ?? {}).map(([key, values]) => (
         <label key={key}>
-          {names[key] || "Личная правка"}
+          {translate(names[key] || "Личная правка")}
           <select
             value={choices[key] ? "1" : "0"}
             onChange={(e) => choose({ ...choices, [key]: e.target.value === "1" })}
           >
             {values.map((v, i) => (
               <option key={i} value={i}>
-                {v}
+                {key === "role" ? translate(v === "teacher" ? "Преподаватель" : "Студент") : key === "group" || key === "teacher" ? accountMessage(v, translate) : v}
               </option>
             ))}
           </select>
@@ -115,10 +137,10 @@ export default function Account({ token }: { token: string }) {
           }}
         >
           {form === "backup" ? (
-            <p>Прежний код перестанет действовать. Новый код будет показан один раз.</p>
+            <p>{translate("Прежний код перестанет действовать. Новый код будет показан один раз.")}</p>
           ) : (
             <label>
-              {form === "join" ? "Код связывания" : "Резервный код"}
+              {form === "join" ? translate("Код связывания") : translate("Резервный код")}
               <input
                 required
                 type="password"
@@ -129,10 +151,8 @@ export default function Account({ token }: { token: string }) {
               />
             </label>
           )}
-          <button disabled={busy}>Продолжить</button>
-          <button type="button" onClick={() => setForm("")}>
-            Назад
-          </button>
+          <button disabled={busy}>{translate("Продолжить")}</button>
+          <button type="button" onClick={() => setForm("")}>{translate("Назад")}</button>
         </form>
       ) : (
         result?.actions?.map((action) => (
@@ -142,11 +162,11 @@ export default function Account({ token }: { token: string }) {
             disabled={busy}
             onClick={() => void act(action)}
           >
-            {labels[action] ?? `Скачать ${action.split(":")[2]}`}
+            {labels[action] ? translate(labels[action]) : `${translate("Скачать") + " "}${action.split(":")[2]}`}
           </button>
         ))
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{translate(error)}</p>}
     </main>
   );
 }

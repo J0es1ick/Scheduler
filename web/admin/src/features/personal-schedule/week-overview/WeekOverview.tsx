@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../../i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChartColumn, X } from "lucide-react";
 import { dateLabel, type Schedule } from "../../personal-shared/api";
@@ -11,8 +12,7 @@ export function WeekOverview({ days, onPick }: Props) {
   return (
     <>
       <button className={styles.trigger} onClick={() => setOpen(true)}>
-        <ChartColumn size={17} /> Обзор недели
-      </button>
+        <ChartColumn size={17} />{" " + translate("Обзор недели")}</button>
       {open && <WeekDialog days={days} onClose={() => setOpen(false)} onPick={onPick} />}
     </>
   );
@@ -43,8 +43,8 @@ function WeekDialog({ days, onPick, onClose }: Props & { onClose: () => void }) 
     >
       <div className={styles.content}>
         <div className={styles.heading}>
-          <h2 id="week-title">Обзор недели</h2>
-          <button onClick={onClose} aria-label="Закрыть">
+          <h2 id="week-title">{translate("Обзор недели")}</h2>
+          <button onClick={onClose} aria-label={translate("Закрыть")}>
             <X size={20} />
           </button>
         </div>
@@ -53,17 +53,15 @@ function WeekDialog({ days, onPick, onClose }: Props & { onClose: () => void }) 
         </p>
         <div className={styles.summary}>
           <div>
-            <strong>{counts.reduce((sum, n) => sum + n, 0)}</strong> Всего занятий
-          </div>
+            <strong>{counts.reduce((sum, n) => sum + n, 0)}</strong>{" " + translate("Всего занятий")}</div>
           <div>
-            <strong>{counts.filter((count) => count === 0).length}</strong> Без занятий
-          </div>
+            <strong>{counts.filter((count) => count === 0).length}</strong>{" " + translate("Без занятий")}</div>
         </div>
         <div className={styles.chart}>
           {days.map(({ date }, i) => (
             <button
               key={date}
-              aria-label={dateLabel(date) + ", занятий: " + counts[i]}
+              aria-label={dateLabel(date) + (translate(", занятий:") + " ") + counts[i]}
               onClick={() => {
                 dialog.current?.close();
                 onClose();
@@ -74,11 +72,11 @@ function WeekDialog({ days, onPick, onClose }: Props & { onClose: () => void }) 
               <span>
                 <i style={{ height: (counts[i] / max) * 100 + "%", animationDelay: i * 45 + "ms" }} />
               </span>
-              {new Date(date + "T12:00:00").toLocaleDateString("ru-RU", { weekday: "short" })}
+              {new Date(date + "T12:00:00").toLocaleDateString(formatLocale, { weekday: "short" })}
             </button>
           ))}
         </div>
-        <p>Выберите день, чтобы перейти к занятиям.</p>
+        <p>{translate("Выберите день, чтобы перейти к занятиям.")}</p>
       </div>
     </dialog>
   );

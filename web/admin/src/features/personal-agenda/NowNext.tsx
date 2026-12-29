@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { ScheduleContours } from "../personal-shared/ScheduleContours";
 import { dayOverview, type Agenda } from "./model";
 import styles from "./NowNext.module.css";
@@ -34,7 +35,7 @@ export function NowNext({ target, revision }: { target: Target; revision: number
         }
       })
       .catch(() => {
-        if (active) setError("Не удалось обновить сводку.");
+        if (active) setError(translate("Не удалось обновить сводку."));
       });
     return () => {
       active = false;
@@ -42,12 +43,10 @@ export function NowNext({ target, revision }: { target: Target; revision: number
   }, [target.id, revision, refresh, localDay]);
   if (!agenda)
     return (
-      <section className={styles["personal-now"]} aria-label="Сейчас и дальше">
-        <p>{error || "Собираем ваш день…"}</p>
+      <section className={styles["personal-now"]} aria-label={translate("Сейчас и дальше")}>
+        <p>{error || translate("Собираем ваш день…")}</p>
         {error && (
-          <button className={buttonStyles["text-button"]} onClick={() => setRefresh((n) => n + 1)}>
-            Повторить
-          </button>
+          <button className={buttonStyles["text-button"]} onClick={() => setRefresh((n) => n + 1)}>{translate("Повторить")}</button>
         )}
       </section>
     );
@@ -55,18 +54,17 @@ export function NowNext({ target, revision }: { target: Target; revision: number
   const published = !!agenda.freshness?.LastSuccess;
   const unavailable = !published && !agenda.days.some((day) => day.lessons.length);
   return (
-    <section className={styles["personal-now"]} aria-label="Сейчас и дальше">
+    <section className={styles["personal-now"]} aria-label={translate("Сейчас и дальше")}>
       <ScheduleContours />
       <div className={styles["personal-now-heading"]}>
         <span>
-          <Clock3 size={16} /> Сейчас и дальше
-        </span>
+          <Clock3 size={16} />{" " + translate("Сейчас и дальше")}</span>
         <small>{target.timezone}</small>
       </div>
       {unavailable ? (
         <>
-          <h2>Расписание ещё не опубликовано</h2>
-          <p>Проверим занятия после обновления источника.</p>
+          <h2>{translate("Расписание ещё не опубликовано")}</h2>
+          <p>{translate("Проверим занятия после обновления источника.")}</p>
         </>
       ) : (
         <>
@@ -74,9 +72,8 @@ export function NowNext({ target, revision }: { target: Target; revision: number
             {info.current.length ? (
               info.current.map((item) => (
                 <div key={item.original.ID}>
-                  <h2>Сейчас: {item.lesson.Subject}</h2>
-                  <p>
-                    Сейчас · до {item.lesson.TimeEnd}
+                  <h2>{translate("Сейчас:") + " "}{item.lesson.Subject}</h2>
+                  <p>{translate("Сейчас · до") + " "}{item.lesson.TimeEnd}
                     {target.role === "teacher" && item.group_name ? ` · ${item.group_name}` : ""}
                     {item.lesson.Room ? ` · ${item.lesson.Room}` : ""}
                   </p>
@@ -84,8 +81,8 @@ export function NowNext({ target, revision }: { target: Target; revision: number
               ))
             ) : (
               <>
-                <h2>{info.remaining.length ? "До следующей пары" : "Сегодня занятий больше нет"}</h2>
-                {info.wait !== null && <p>{info.wait} мин.</p>}
+                <h2>{info.remaining.length ? translate("До следующей пары") : translate("Сегодня занятий больше нет")}</h2>
+                {info.wait !== null && <p>{info.wait}{" " + translate("мин.")}</p>}
               </>
             )}
           </div>
@@ -95,9 +92,9 @@ export function NowNext({ target, revision }: { target: Target; revision: number
               <div>
                 <small>
                   {info.next.date === info.date
-                    ? "Следующая"
+                    ? translate("Следующая")
                     : info.next.date === shiftDate(info.date, 1)
-                      ? "Завтра"
+                      ? translate("Завтра")
                       : dateLabel(info.next.date)}
                 </small>
                 <strong>
@@ -105,44 +102,40 @@ export function NowNext({ target, revision }: { target: Target; revision: number
                 </strong>
                 <span>
                   <MapPin size={14} />
-                  {info.next.lesson.Room || "Аудитория не указана"}
+                  {info.next.lesson.Room || translate("Аудитория не указана")}
                 </span>
                 {target.role === "teacher" && info.next.group_name && (
-                  <span>Группа {info.next.group_name}</span>
+                  <span>{translate("Группа") + " "}{info.next.group_name}</span>
                 )}
               </div>
             </div>
           ) : (
-            <p>В ближайшие семь дней занятий не найдено.</p>
+            <p>{translate("В ближайшие семь дней занятий не найдено.")}</p>
           )}
           {info.gap !== null && (
             <p>
               {info.gap >= 0
-                ? `Между занятиями ${info.gap} мин.`
-                : `Занятия пересекаются на ${-info.gap} мин.`}
+                ? `${translate("Между занятиями") + " "}${info.gap}${" " + translate("мин.")}`
+                : `${translate("Занятия пересекаются на") + " "}${-info.gap}${" " + translate("мин.")}`}
             </p>
           )}
           {info.relocation && (
-            <p className={styles["personal-transfer"]}>
-              Смена корпуса: {info.currentRoom} → {info.nextRoom}
+            <p className={styles["personal-transfer"]}>{translate("Смена корпуса:") + " "}{info.currentRoom} → {info.nextRoom}
             </p>
           )}
           {!!info.remaining.length && (
-            <p className={styles["personal-now-footer"]}>
-              Осталось занятий: {info.remaining.length} · до {info.lastEnd}
+            <p className={styles["personal-now-footer"]}>{translate("Осталось занятий:") + " "}{info.remaining.length}{" " + translate("· до") + " "}{info.lastEnd}
             </p>
           )}
         </>
       )}
       {published && agenda.freshness?.State !== "current" && (
-        <p>Показана последняя доступная версия. Источник сейчас не подтверждает актуальность.</p>
+        <p>{translate("Показана последняя доступная версия. Источник сейчас не подтверждает актуальность.")}</p>
       )}
       {error && (
         <p role="status">
-          {error} Показаны ранее загруженные данные.{" "}
-          <button className={buttonStyles["text-button"]} onClick={() => setRefresh((n) => n + 1)}>
-            Повторить
-          </button>
+          {error}{" " + translate("Показаны ранее загруженные данные.")}{" "}
+          <button className={buttonStyles["text-button"]} onClick={() => setRefresh((n) => n + 1)}>{translate("Повторить")}</button>
         </p>
       )}
     </section>

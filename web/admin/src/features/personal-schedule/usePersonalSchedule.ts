@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { useRefresh } from "../personal-shared/events";
 import { useEffect, useState } from "react";
 import { request, shiftDate, type Schedule, type Target } from "../personal-shared/api";
@@ -51,7 +52,7 @@ export function usePersonalSchedule(target: Target, date: string) {
             key,
             date,
             data: previous?.date === date ? previous.data : undefined,
-            error: error instanceof Error ? error.message : "Расписание недоступно",
+            error: error instanceof Error ? error.message : translate("Расписание недоступно"),
           }));
       });
     return () => {

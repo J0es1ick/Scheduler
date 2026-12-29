@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./PersonalCalendar.module.css";
 import buttonStyles from "../../ui/button/Button.module.css";
@@ -50,27 +51,25 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
   }
   return !target ? (
     <section className={styles["personal-empty"]}>
-      <h2>Сначала выберите расписание</h2>
-      <p>Откройте бота и завершите настройку через /start. Затем вернитесь в приложение.</p>
+      <h2>{translate("Сначала выберите расписание")}</h2>
+      <p>{translate("Откройте бота и завершите настройку через /start. Затем вернитесь в приложение.")}</p>
     </section>
   ) : (
     <Calendar key={target.id} target={target} aiEnabled={profile.ai_enabled !== false}>
       <div className={styles["personal-context"]}>
-        <label className={styles["personal-target"]}>
-          Расписание
-          <select value={target.id} onChange={(e) => selectTarget(e.target.value)}>
+        <label className={styles["personal-target"]}>{translate("Расписание")}<select value={target.id} onChange={(e) => selectTarget(e.target.value)}>
             {profile.targets.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
-                {t.primary ? " · основное" : ""}
+                {t.primary ? (" " + translate("· основное")) : ""}
               </option>
             ))}
           </select>
         </label>
         <div className={styles["personal-context-meta"]}>
-          <span>{target.role === "teacher" ? "Преподаватель" : "Студент"}</span>
+          <span>{target.role === "teacher" ? translate("Преподаватель") : translate("Студент")}</span>
           <strong>{target.university_name}</strong>
-          <small>Время вуза · {target.timezone}</small>
+          <small>{translate("Время вуза ·") + " "}{target.timezone}</small>
         </div>
         {target.share_url && (
           <a
@@ -83,9 +82,7 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
             target="_blank"
             rel="noreferrer"
           >
-            <Share2 size={17} />
-            Поделиться группой
-          </a>
+            <Share2 size={17} />{translate("Поделиться группой")}</a>
         )}
       </div>
     </Calendar>
@@ -154,7 +151,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
   async function remove(change: Change) {
     if (
       !window.confirm(
-        `Удалить личную правку ${change.scope === "day" ? "на " + dateLabel(change.valid_from) : "с " + dateLabel(change.valid_from) + " до " + dateLabel(change.valid_to)}? Остальные правки сохранятся.`,
+        `${translate("Удалить личную правку") + " "}${change.scope === "day" ? (translate("на") + " ") + dateLabel(change.valid_from) : (translate("с") + " ") + dateLabel(change.valid_from) + (" " + translate("до") + " ") + dateLabel(change.valid_to)}${translate("? Остальные правки сохранятся.")}`,
       )
     )
       return;
@@ -163,9 +160,9 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
     try {
       await request(`changes/${encodeURIComponent(change.id)}?version=${change.version}`, "DELETE");
       refresh();
-      setNotice("Правка удалена");
+      setNotice(translate("Правка удалена"));
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Не удалось удалить");
+      setActionError(error instanceof Error ? error.message : translate("Не удалось удалить"));
     } finally {
       setRemoving("");
     }
@@ -176,7 +173,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
     if (
       action === "discard" &&
       !window.confirm(
-        "Сбросить правки, затронутые обновлением? После этого вы сможете настроить занятия заново.",
+        translate("Сбросить правки, затронутые обновлением? После этого вы сможете настроить занятия заново."),
       )
     )
       return;
@@ -192,11 +189,11 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
       refresh();
       setNotice(
         action === "keep"
-          ? "Правки перенесены на совпавшие слоты. Несовпавшие правки сброшены."
-          : "Правки сброшены. Можно настроить занятия заново.",
+          ? translate("Правки перенесены на совпавшие слоты. Несовпавшие правки сброшены.")
+          : translate("Правки сброшены. Можно настроить занятия заново."),
       );
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Не удалось согласовать правки");
+      setActionError(error instanceof Error ? error.message : translate("Не удалось согласовать правки"));
     } finally {
       setReviewing(false);
     }
@@ -208,30 +205,25 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
         <NowNext target={target} revision={revision} />
       </div>
       {notesError && (
-        <p role="status" className={personalUIStyles["personal-note"]}>
-          Не удалось загрузить заметки к занятиям.{" "}
+        <p role="status" className={personalUIStyles["personal-note"]}>{translate("Не удалось загрузить заметки к занятиям.")}{" "}
           <button
             className={buttonStyles["text-button"]}
             onClick={refresh}
-          >
-            Повторить
-          </button>
+          >{translate("Повторить")}</button>
         </p>
       )}
       <div className={styles["personal-calendar-controls"]}>
-        <nav className={styles["personal-date-nav"]} aria-label="Период расписания">
+        <nav className={styles["personal-date-nav"]} aria-label={translate("Период расписания")}>
           <div className={styles["personal-period-picker"]}>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
-              aria-label="Предыдущие 7 дней"
+              aria-label={translate("Предыдущие 7 дней")}
               onClick={() => setDate(shiftDate(date, -7))}
             >
               <ChevronLeft size={18} />
             </button>
-            <label>
-              Начиная с
-              <input
-                aria-label="Начиная с"
+            <label>{translate("Начиная с")}<input
+                aria-label={translate("Начиная с")}
                 type="date"
                 value={date}
                 onChange={(e) => {
@@ -241,7 +233,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
             </label>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
-              aria-label="Следующие 7 дней"
+              aria-label={translate("Следующие 7 дней")}
               onClick={() => setDate(shiftDate(date, 7))}
             >
               <ChevronRight size={18} />
@@ -257,12 +249,10 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                   setDate(localToday);
                 }
               }}
-            >
-              Сегодня
-            </button>
+            >{translate("Сегодня")}</button>
             <button
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
-              aria-label="Обновить расписание"
+              aria-label={translate("Обновить расписание")}
               disabled={loading}
               onClick={refresh}
             >
@@ -271,16 +261,16 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                 className={loading ? stateStyles["is-loading"] : undefined}
                 aria-hidden="true"
               />
-              <span>Обновить</span>
+              <span>{translate("Обновить")}</span>
             </button>
           </div>
         </nav>
         {current?.data && current.data.days.length > 1 && (
-          <nav className={styles["personal-week-strip"]} aria-label="Дни недели">
+          <nav className={styles["personal-week-strip"]} aria-label={translate("Дни недели")}>
             {current.data.days.map((day) => (
               <button
                 key={day.date}
-                aria-label={`Перейти к ${dateLabel(day.date)}`}
+                aria-label={`${translate("Перейти к") + " "}${dateLabel(day.date)}`}
                 aria-current={day.date === localToday ? "date" : undefined}
                 data-selected={
                   day.date === (current.data?.days.some((d) => d.date === picked) ? picked : date)
@@ -288,7 +278,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                 onClick={(event) => jumpTo(day.date, event.detail === 0)}
               >
                 <span>
-                  {new Date(`${day.date}T12:00:00`).toLocaleDateString("ru-RU", {
+                  {new Date(`${day.date}T12:00:00`).toLocaleDateString(formatLocale, {
                     weekday: "short",
                   })}
                 </span>
@@ -327,9 +317,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
       {current?.error && (
         <p role="alert" className={personalUIStyles["personal-error"]}>
           {current.error}{" "}
-          <button className={buttonStyles["text-button"]} onClick={refresh}>
-            Повторить загрузку
-          </button>
+          <button className={buttonStyles["text-button"]} onClick={refresh}>{translate("Повторить загрузку")}</button>
         </p>
       )}
       {!current?.data && loading && (
@@ -351,19 +339,17 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                     <strong>
                       {target.role === "teacher" ? `${pattern.group_name} · ` : ""}
                       {{
-                        weekly: "Недельное",
-                        biweekly: "Двухнедельное",
-                        individual: "Индивидуальное",
-                      }[pattern.kind] || "Индивидуальное"}{" "}
-                      расписание
-                    </strong>
+                        weekly: translate("Недельное"),
+                        biweekly: translate("Двухнедельное"),
+                        individual: translate("Индивидуальное"),
+                      }[pattern.kind] || translate("Индивидуальное")}{" "}{translate("расписание")}</strong>
                     <ChevronRight size={16} aria-hidden="true" />
                   </summary>
                   <p>
                     {pattern.from && pattern.to
-                      ? `Повторы подтверждены с ${dateLabel(pattern.from)} по ${dateLabel(pattern.to)}`
-                      : "Длительный повтор недель не подтверждён"}
-                    {pattern.exceptions ? ` · недель с отличиями: ${pattern.exceptions}` : ""}
+                      ? `${translate("Повторы подтверждены с") + " "}${dateLabel(pattern.from)}${" " + translate("по") + " "}${dateLabel(pattern.to)}`
+                      : translate("Длительный повтор недель не подтверждён")}
+                    {pattern.exceptions ? `${" " + translate("· недель с отличиями:") + " "}${pattern.exceptions}` : ""}
                   </p>
                 </details>
               ))}
@@ -373,21 +359,16 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
             )}
           </div>
           {current.data?.review && (
-            <section className={styles["personal-review"]} aria-label="Согласование правок">
-              <h2>Вуз обновил расписание</h2>
-              <p>
-                Ваши правки приостановлены. Можно перенести их на занятия в тех же слотах: группа,
-                день, время и подгруппа должны совпасть. Предмет и преподаватель в новом расписании
-                могут отличаться.
-              </p>
-              <p>
-                Совпало занятий: {current.data.review.kept}. Нет однозначного совпадения:{" "}
+            <section className={styles["personal-review"]} aria-label={translate("Согласование правок")}>
+              <h2>{translate("Вуз обновил расписание")}</h2>
+              <p>{translate("Ваши правки приостановлены. Можно перенести их на занятия в тех же слотах: группа, день, время и подгруппа должны совпасть. Предмет и преподаватель в новом расписании могут отличаться.")}</p>
+              <p>{translate("Совпало занятий:") + " "}{current.data.review.kept}{translate(". Нет однозначного совпадения:")}{" "}
                 {current.data.review.dropped}.
               </p>
               <ul>
                 {current.data.review.items.map((item) => (
                   <li key={item.id}>
-                    {item.subject || "Занятие"} · перенести: {item.kept}, сбросить: {item.dropped}
+                    {item.subject || translate("Занятие")}{" " + translate("· перенести:") + " "}{item.kept}{translate(", сбросить:") + " "}{item.dropped}
                   </li>
                 ))}
               </ul>
@@ -396,16 +377,12 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                   className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
                   disabled={reviewing || !!removing}
                   onClick={() => void resolveReview("keep")}
-                >
-                  Сохранить в совпавших слотах
-                </button>
+                >{translate("Сохранить в совпавших слотах")}</button>
                 <button
                   className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                   disabled={reviewing || !!removing}
                   onClick={() => void resolveReview("discard")}
-                >
-                  Сбросить затронутые правки
-                </button>
+                >{translate("Сбросить затронутые правки")}</button>
               </div>
             </section>
           )}
@@ -414,21 +391,21 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
               <section key={day.date} className={styles["personal-day"]}>
                 <h2 id={`personal-day-${day.date}`} tabIndex={-1}>
                   <span>
-                    {new Date(day.date + "T12:00:00").toLocaleDateString("ru-RU", {
+                    {new Date(day.date + "T12:00:00").toLocaleDateString(formatLocale, {
                       weekday: "long",
                     })}
                   </span>
                   {dateLabel(day.date)}
                   {day.date === localToday && (
-                    <small className={styles["personal-today"]}>Сегодня</small>
+                    <small className={styles["personal-today"]}>{translate("Сегодня")}</small>
                   )}
                 </h2>
                 <div className={styles["personal-day-lessons"]}>
                   {!day.lessons.length ? (
                     <p className={personalUIStyles["personal-empty-day"]}>
                       {current.data?.freshness && !current.data.freshness.LastSuccess
-                        ? "Расписание ещё не опубликовано"
-                        : "Занятий нет"}
+                        ? translate("Расписание ещё не опубликовано")
+                        : translate("Занятий нет")}
                     </p>
                   ) : (
                     [...day.lessons]
@@ -448,26 +425,26 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                           </div>
                           <div className={styles["personal-lesson-copy"]}>
                             <small>
-                              {lessonTypes[item.lesson.Type] || "Занятие"}
+                              {lessonTypes[item.lesson.Type] || translate("Занятие")}
                               {item.group_name && target.role === "teacher"
                                 ? ` · ${item.group_name}`
                                 : ""}
-                              {item.lesson.Subgroup ? ` · подгруппа ${item.lesson.Subgroup}` : ""}
+                              {item.lesson.Subgroup ? `${" " + translate("· подгруппа") + " "}${item.lesson.Subgroup}` : ""}
                             </small>
                             <h3>{item.lesson.Subject}</h3>
                             <p>
                               <UserRound size={14} aria-hidden="true" />
-                              {item.lesson.Teacher || "Преподаватель не указан"}
+                              {item.lesson.Teacher || translate("Преподаватель не указан")}
                             </p>
                             <p>
                               <MapPin size={14} aria-hidden="true" />
                               {item.lesson.Room
-                                ? `Аудитория ${item.lesson.Room}`
-                                : "Аудитория не указана"}
+                                ? `${translate("Аудитория") + " "}${item.lesson.Room}`
+                                : translate("Аудитория не указана")}
                             </p>
                             {item.changes.length > 0 && (
                               <span className={personalUIStyles["personal-tag"]}>
-                                {item.cancelled ? "Отменено для вас" : "Личная правка"}
+                                {item.cancelled ? translate("Отменено для вас") : translate("Личная правка")}
                               </span>
                             )}
                           </div>
@@ -491,9 +468,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                                       item.lesson.TimeStart,
                                   })
                                 }
-                              >
-                                Обсудить с AI
-                              </button>
+                              >{translate("Обсудить с AI")}</button>
                             )}
                             <button
                               className={classNames(
@@ -503,16 +478,14 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                               disabled={loading}
                               onClick={() => setNoteEditing({ date: day.date, item })}
                             >
-                              <NotebookPen size={16} />
-                              Заметка
-                            </button>
+                              <NotebookPen size={16} />{translate("Заметка")}</button>
                             <button
                               className={classNames(
                                 buttonStyles["button"],
                                 buttonStyles["button-ghost"],
                                 styles["personal-edit"],
                               )}
-                              aria-label={`Изменить ${item.lesson.Subject}, ${dateLabel(day.date)}`}
+                              aria-label={`${translate("Изменить") + " "}${item.lesson.Subject}, ${dateLabel(day.date)}`}
                               disabled={loading || !!current.data?.review || reviewing}
                               onClick={() =>
                                 setEditing({
@@ -523,7 +496,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                               }
                             >
                               <Pencil size={16} aria-hidden="true" />
-                              <span>Изменить</span>
+                              <span>{translate("Изменить")}</span>
                             </button>
                           </div>
                           {notes
@@ -544,7 +517,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                               >
                                 <NotebookPen size={14} />
                                 <span>{note.body}</span>
-                                {note.due_date && <small>до {dateLabel(note.due_date)}</small>}
+                                {note.due_date && <small>{translate("до") + " "}{dateLabel(note.due_date)}</small>}
                               </button>
                             ))}
                         </article>
@@ -557,13 +530,10 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           <details className={styles["personal-changes"]}>
             <summary>
               <Undo2 size={18} aria-hidden="true" />
-              <span>Мои правки · {current.data?.changes.length || 0}</span>
+              <span>{translate("Мои правки ·") + " "}{current.data?.changes.length || 0}</span>
               <ChevronRight size={18} aria-hidden="true" />
             </summary>
-            <p className={personalUIStyles["personal-note"]}>
-              Правка даты важнее правки семестра. Удалите правку, чтобы вернуть данные вуза или
-              предыдущее правило. Правки снятых с публикации занятий хранятся здесь.
-            </p>
+            <p className={personalUIStyles["personal-note"]}>{translate("Правка даты важнее правки семестра. Удалите правку, чтобы вернуть данные вуза или предыдущее правило. Правки снятых с публикации занятий хранятся здесь.")}</p>
             {current.data?.changes.map((change) => {
               const lesson = current.data?.days
                 .flatMap((d) => d.lessons)
@@ -574,41 +544,41 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
                     <strong>
                       {lesson?.original.Subject ||
                         change.patch.subject ||
-                        "Занятие вне выбранного периода"}
+                        translate("Занятие вне выбранного периода")}
                     </strong>
                     <p>
                       {dateLabel(change.valid_from)}
                       {change.scope !== "day" ? ` — ${dateLabel(change.valid_to)}` : ""}{" "}
-                      {change.needs_review ? " · ожидает согласования" : ""}
+                      {change.needs_review ? (" " + translate("· ожидает согласования")) : ""}
                       {change.scope === "selected"
-                        ? ` · выбранных дат: ${change.occurrences?.length || 0}`
+                        ? `${" " + translate("· выбранных дат:") + " "}${change.occurrences?.length || 0}`
                         : ""}
                       ·{" "}
                       {change.cancelled
-                        ? "Отмена"
+                        ? translate("Отмена")
                         : Object.keys(change.patch)
                             .map(
                               (field) =>
                                 ({
-                                  subject: "предмет",
-                                  teacher: "преподаватель",
-                                  room: "аудитория",
-                                  type: "тип",
-                                  time_start: "начало",
-                                  time_end: "окончание",
+                                  subject: translate("предмет"),
+                                  teacher: translate("преподаватель"),
+                                  room: translate("аудитория"),
+                                  type: translate("тип"),
+                                  time_start: translate("начало"),
+                                  time_end: translate("окончание"),
                                 })[field] || field,
                             )
-                            .join(", ") || "Без отмены"}
+                            .join(", ") || translate("Без отмены")}
                     </p>
                   </div>
                   <button
                     className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
                     disabled={!!removing || reviewing}
-                    aria-label={`Удалить правку ${dateLabel(change.valid_from)}`}
+                    aria-label={`${translate("Удалить правку") + " "}${dateLabel(change.valid_from)}`}
                     onClick={() => void remove(change)}
                   >
                     <Undo2 size={16} />
-                    {removing === change.id ? "Удаление…" : "Удалить"}
+                    {removing === change.id ? translate("Удаление…") : translate("Удалить")}
                   </button>
                 </article>
               );
@@ -624,7 +594,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           onSaved={() => {
             setNoteEditing(undefined);
             refresh();
-            setNotice("Заметка сохранена");
+            setNotice(translate("Заметка сохранена"));
           }}
         />
       )}
@@ -643,7 +613,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           onSaved={() => {
             setEditing(undefined);
             refresh();
-            setNotice("Правка сохранена. Расписание в боте тоже обновлено.");
+            setNotice(translate("Правка сохранена. Расписание в боте тоже обновлено."));
           }}
         />
       )}

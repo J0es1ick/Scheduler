@@ -1,3 +1,4 @@
+import { translate, formatLocale, language } from "../../i18n";
 export interface Target {
   share_url?: string;
   id: string;
@@ -107,6 +108,7 @@ export async function request<T>(
     signal: AbortSignal.timeout(25000),
     headers: {
       "Content-Type": "application/json",
+      "Accept-Language": language,
       ...(method === "GET" ? {} : { "X-CSRF-Token": csrf }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -114,7 +116,7 @@ export async function request<T>(
   const result = await response.json();
   if (!response.ok)
     throw new PersonalError(
-      result.error || "Не удалось выполнить запрос",
+      translate(result.error || "Не удалось выполнить запрос"),
       response.status,
     );
   return result as T;
@@ -128,7 +130,7 @@ export async function login(): Promise<Profile> {
     const initData = window.Telegram?.WebApp?.initData;
     if (!initData)
       throw new Error(
-        "Откройте приложение кнопкой «Расписание» в Telegram-боте.",
+        translate("Откройте приложение кнопкой «Расписание» в Telegram-боте."),
         { cause: error },
       );
     profile = await request<Profile>("auth/telegram", "POST", {
@@ -139,7 +141,7 @@ export async function login(): Promise<Profile> {
   return profile;
 }
 export function dateLabel(date: string): string {
-  return new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString("ru-RU", {
+  return new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(formatLocale, {
     day: "numeric",
     month: "long",
   });
@@ -155,12 +157,12 @@ export function today(timezone: string): string {
   );
 }
 export const lessonTypes: Record<string, string> = {
-  lecture: "Лекция",
-  practice: "Практика",
-  lab: "Лабораторная",
-  seminar: "Семинар",
-  exam: "Экзамен",
-  credit: "Зачёт",
-  consultation: "Консультация",
-  other: "Занятие",
+  lecture: translate("Лекция"),
+  practice: translate("Практика"),
+  lab: translate("Лабораторная"),
+  seminar: translate("Семинар"),
+  exam: translate("Экзамен"),
+  credit: translate("Зачёт"),
+  consultation: translate("Консультация"),
+  other: translate("Занятие"),
 };

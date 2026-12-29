@@ -1,3 +1,4 @@
+import { translate } from "../../../i18n";
 import { classNames } from "../../../../../shared/classNames";
 import personalUIStyles from "../../personal-shared/PersonalUI.module.css";
 import buttonStyles from "../../../ui/button/Button.module.css";
@@ -48,7 +49,7 @@ export function LessonEditor({
   const close = () => {
     if (
       !busy &&
-      (!dirty || window.confirm("Закрыть без сохранения изменений?"))
+      (!dirty || window.confirm(translate("Закрыть без сохранения изменений?")))
     )
       onClose();
   };
@@ -117,7 +118,7 @@ export function LessonEditor({
       onSaved();
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "Не удалось сохранить",
+        caught instanceof Error ? caught.message : translate("Не удалось сохранить"),
       );
     } finally {
       setBusy(false);
@@ -136,15 +137,15 @@ export function LessonEditor({
       <form onSubmit={(event) => void save(event)}>
         <header tabIndex={-1}>
           <div>
-            <small>{dateLabel(date)} · только для вас</small>
-            <h2 id="personal-edit-title">Изменить занятие</h2>
+            <small>{dateLabel(date)}{" " + translate("· только для вас")}</small>
+            <h2 id="personal-edit-title">{translate("Изменить занятие")}</h2>
           </div>
           <button
             className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
             type="button"
             onClick={close}
             disabled={busy}
-            aria-label="Закрыть"
+            aria-label={translate("Закрыть")}
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -152,55 +153,47 @@ export function LessonEditor({
         <div className={styles["personal-dialog-body"]}>
           {conflict && (
             <section className={styles.conflict} role="alert">
-              <strong>Расписание изменилось, пока вы редактировали занятие</strong>
+              <strong>{translate("Расписание изменилось, пока вы редактировали занятие")}</strong>
               {latest ? (
                 <>
-                  <p>Сохранено — {latest.lesson.Subject} · {latest.lesson.Teacher} · {latest.lesson.Room} · {latest.lesson.TimeStart}–{latest.lesson.TimeEnd}{latest.cancelled && " · отменено"}</p>
-                  <p>Ваш черновик — {form.Subject} · {form.Teacher} · {form.Room} · {form.TimeStart}–{form.TimeEnd}{cancelled && " · отменено"}</p>
+                  <p>{translate("Сохранено —") + " "}{latest.lesson.Subject} · {latest.lesson.Teacher} · {latest.lesson.Room} · {latest.lesson.TimeStart}–{latest.lesson.TimeEnd}{latest.cancelled && (" " + translate("· отменено"))}</p>
+                  <p>{translate("Ваш черновик —") + " "}{form.Subject} · {form.Teacher} · {form.Room} · {form.TimeStart}–{form.TimeEnd}{cancelled && (" " + translate("· отменено"))}</p>
                   <button type="button" className={buttonStyles.button} onClick={() => {
                     setForm(latest.lesson);
                     setCancelled(latest.cancelled);
                     setError("");
                     onRebase?.();
-                  }}>Загрузить сохранённое</button>
+                  }}>{translate("Загрузить сохранённое")}</button>
                   <button type="button" className={buttonStyles.button} onClick={() => {
                     setError("");
                     onRebase?.();
-                  }}>Продолжить с черновиком</button>
+                  }}>{translate("Продолжить с черновиком")}</button>
                 </>
-              ) : <p>Этого занятия больше нет в расписании. Скопируйте нужные данные и выберите другую пару.</p>}
+              ) : <p>{translate("Этого занятия больше нет в расписании. Скопируйте нужные данные и выберите другую пару.")}</p>}
             </section>
           )}
           <fieldset disabled={busy}>
-            <label>
-              Предмет
-              <input
+            <label>{translate("Предмет")}<input
                 required
                 maxLength={300}
                 value={form.Subject}
                 onChange={(e) => setForm({ ...form, Subject: e.target.value })}
               />
             </label>
-            <label>
-              Преподаватель
-              <input
+            <label>{translate("Преподаватель")}<input
                 maxLength={300}
                 value={form.Teacher}
                 onChange={(e) => setForm({ ...form, Teacher: e.target.value })}
               />
             </label>
             <div className={styles["personal-form-row"]}>
-              <label>
-                Аудитория
-                <input
+              <label>{translate("Аудитория")}<input
                   maxLength={300}
                   value={form.Room}
                   onChange={(e) => setForm({ ...form, Room: e.target.value })}
                 />
               </label>
-              <label>
-                Тип
-                <select
+              <label>{translate("Тип")}<select
                   value={form.Type}
                   onChange={(e) => setForm({ ...form, Type: e.target.value })}
                 >
@@ -213,9 +206,7 @@ export function LessonEditor({
               </label>
             </div>
             <div className={styles["personal-form-row"]}>
-              <label>
-                Начало
-                <input
+              <label>{translate("Начало")}<input
                   type="time"
                   required
                   value={form.TimeStart}
@@ -224,9 +215,7 @@ export function LessonEditor({
                   }
                 />
               </label>
-              <label>
-                Окончание
-                <input
+              <label>{translate("Окончание")}<input
                   type="time"
                   required
                   value={form.TimeEnd}
@@ -239,32 +228,26 @@ export function LessonEditor({
                 type="checkbox"
                 checked={cancelled}
                 onChange={(e) => setCancelled(e.target.checked)}
-              />
-              Отменить занятие для меня
-            </label>
-            <label>
-              Применить
-              <select
-                aria-label="Применить"
+              />{translate("Отменить занятие для меня")}</label>
+            <label>{translate("Применить")}<select
+                aria-label={translate("Применить")}
                 value={scope}
                 onChange={(e) =>
                   setScope(e.target.value as "day" | "semester" | "selected")
                 }
               >
-                <option value="day">Только {dateLabel(date)}</option>
+                <option value="day">{translate("Только") + " "}{dateLabel(date)}</option>
                 {item.can_repeat && (
                   <>
-                    <option value="semester">
-                      Все подтверждённые повторы с этой даты
-                    </option>
-                    <option value="selected">Выбрать даты повторов</option>
+                    <option value="semester">{translate("Все подтверждённые повторы с этой даты")}</option>
+                    <option value="selected">{translate("Выбрать даты повторов")}</option>
                   </>
                 )}
               </select>
             </label>
             {scope === "selected" && (
               <fieldset className={styles["personal-repeat-dates"]}>
-                <legend>Даты повторов</legend>
+                <legend>{translate("Даты повторов")}</legend>
                 {(item.repeats || []).map((repeat) => (
                   <label className={personalUIStyles["personal-check"]} key={repeat.date}>
                     <input
@@ -285,21 +268,18 @@ export function LessonEditor({
             )}
             <p className={personalUIStyles["personal-note"]}>
               {scope === "selected"
-                ? `Выбрано дат: ${dates.length}.`
+                ? `${translate("Выбрано дат:") + " "}${dates.length}.`
                 : scope === "semester"
-                  ? `Подтверждено повторов: ${item.repeats?.length || 0}. До ${dateLabel(item.repeats?.at(-1)?.date || item.semester_end)}. Правки отдельных дат имеют приоритет.`
-                  : "Другие даты останутся без изменений."}{" "}
-              Правки учитываются в боте, экспорте, ежедневной отправке и
-              напоминаниях.
-            </p>
+                  ? `${translate("Подтверждено повторов:") + " "}${item.repeats?.length || 0}${translate(". До") + " "}${dateLabel(item.repeats?.at(-1)?.date || item.semester_end)}${translate(". Правки отдельных дат имеют приоритет.")}`
+                  : translate("Другие даты останутся без изменений.")}{" "}{translate("Правки учитываются в боте, экспорте, ежедневной отправке и напоминаниях.")}</p>
             <details>
-              <summary>По данным вуза</summary>
+              <summary>{translate("По данным вуза")}</summary>
               <p>
                 {item.original.Subject} · {item.original.TimeStart}–
                 {item.original.TimeEnd}
                 <br />
-                {item.original.Teacher || "Преподаватель не указан"} ·{" "}
-                {item.original.Room || "Аудитория не указана"}
+                {item.original.Teacher || translate("Преподаватель не указан")} ·{" "}
+                {item.original.Room || translate("Аудитория не указана")}
               </p>
             </details>
           </fieldset>
@@ -315,16 +295,14 @@ export function LessonEditor({
             type="button"
             onClick={close}
             disabled={busy}
-          >
-            Отмена
-          </button>
+          >{translate("Отмена")}</button>
           <button
             className={classNames(buttonStyles["button"], buttonStyles["button-primary"])}
             type="submit"
             disabled={busy || conflict || (scope === "selected" && !dates.length)}
           >
             {!busy && <Check size={18} aria-hidden="true" />}
-            {busy ? "Сохранение…" : "Сохранить"}
+            {busy ? translate("Сохранение…") : translate("Сохранить")}
           </button>
         </footer>
       </form>
