@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
@@ -59,6 +60,7 @@ type contextState struct {
 }
 
 type turn struct {
+	language localization.Language
 	*Engine
 	Input
 	acct           conversation.Account
@@ -85,12 +87,12 @@ func (e *Engine) clock() time.Time {
 }
 
 func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
-	in.Text = strings.TrimSpace(in.Text)
+	in.Text = localization.From(ctx).AssistantInput(strings.TrimSpace(in.Text))
 	uid, err := strconv.ParseInt(in.User, 10, 64)
 	if err != nil || uid <= 0 || len(in.ID) > 128 || in.ID == "" || in.Text == "" || !utf8.ValidString(in.Text) || utf8.RuneCountInString(in.Text) > 1024 || strings.ContainsRune(in.Text, 0) {
 		return Result{}, dialogue.ErrInvalid
 	}
-	t := &turn{Engine: e, Input: in, now: e.clock(), channel: messenger.Telegram}
+	t := &turn{language: localization.From(ctx), Engine: e, Input: in, now: e.clock(), channel: messenger.Telegram}
 	switch in.Surface {
 	case "telegram", "mini":
 	case "max":
@@ -109,13 +111,13 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 		t.Engine = &local
 		switch strings.ToLower(strings.Trim(in.Text, "!?. ")) {
 		case "/ai":
-			return say(DisabledMessage), nil
+			return say(t.language.Text(DisabledMessage)), nil
 		case "/today", "/tomorrow", "/week", "/new", "/cancel", "начать заново", "сбросить контекст",
 			"конфиденциальность", "/privacy", "отключить обучение", "помогать улучшать scheduler ai",
 			"да", "подтверждаю", "подтвердить", "нет", "отмена", "отменить":
 		default:
 			if in.Surface == "mini" {
-				return say(DisabledMessage), nil
+				return say(t.language.Text(DisabledMessage)), nil
 			}
 			return Result{}, nil
 		}
@@ -145,7 +147,7 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 		return result, err
 	}
 	if in.Ticket != "" && (t.pending == nil || in.Ticket != t.ticket) {
-		return say("Нет действующего подтверждения в этом чате."), nil
+		return say(t.language.Text("Нет действующего подтверждения в этом чате.")), nil
 	}
 	out, err := t.respond(ctx)
 	if err != nil || out.Text == "" {
@@ -158,12 +160,12 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 	}
 	if t.execute {
 		if err = t.prepare(ctx); err != nil {
-			return say("Не удалось проверить занятие или заметку. Обновите расписание и повторите запрос."), nil
+			return say(t.language.Text("Не удалось проверить занятие или заметку. Обновите расписание и повторите запрос.")), nil
 		}
 	}
 	result, err := t.commit(ctx, out)
 	if errors.Is(err, domain.ErrPersonalConflict) || errors.Is(err, domain.ErrNotFound) {
-		return say("Данные изменились. Проверьте расписание и повторите запрос."), nil
+		return say(t.language.Text("Данные изменились. Проверьте расписание и повторите запрос.")), nil
 	}
 	if err != nil {
 		return t.resolveError(err)

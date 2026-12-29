@@ -2,6 +2,7 @@ package admin
 
 import (
 	"errors"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"net/http"
 
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
@@ -24,7 +25,8 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	}
 	in.User = identityFromContext(r.Context()).ID
 	in.Surface = "mini"
-	out, err := s.ai.Talk(r.Context(), in)
+	ctx := localization.WithLanguage(r.Context(), r.Header.Get("Accept-Language"))
+	out, err := s.ai.Talk(ctx, in)
 	if errors.Is(err, dialogue.ErrInvalid) {
 		writeAPIError(w, 400, "Проверьте текст сообщения")
 		return
@@ -34,7 +36,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if out.Text == "" {
-		out.Text = assistant.DisabledMessage
+		out.Text = localization.From(ctx).Text(assistant.DisabledMessage)
 	}
 	writeJSON(w, 200, out)
 }

@@ -16,11 +16,11 @@ type proposal = conversation.Proposal
 func (t *turn) propose(p *proposal, confirm bool) Result {
 	t.next = p
 	if confirm {
-		return say(p.Summary + "\n\nПодтвердить изменения? Ответьте «Подтвердить» или «Отмена».")
+		return say(p.Summary + t.language.Text("\n\nПодтвердить изменения? Ответьте «Подтвердить» или «Отмена»."))
 	}
 	t.execute = true
 	t.reset = p.Primary || p.Teacher != ""
-	return Result{Text: "Готово. " + p.Summary, Changed: p.Sections()}
+	return Result{Text: t.language.Text("Готово. ") + p.Summary, Changed: p.Sections()}
 }
 
 func (t *turn) prepare(ctx context.Context) error {
@@ -45,10 +45,10 @@ func (t *turn) prepare(ctx context.Context) error {
 func (t *turn) confirm(ctx context.Context) (Result, error) {
 	p := t.pending
 	if p == nil || t.Ticket != "" && t.ticket != t.Ticket || t.Surface == "mini" && t.Ticket == "" {
-		return say("Нет действующего подтверждения в этом чате."), nil
+		return say(t.language.Text("Нет действующего подтверждения в этом чате.")), nil
 	}
 	if p.Stamp != t.acct.Stamp {
-		return say("Настройки изменились. Повторите запрос, чтобы проверить новые значения."), nil
+		return say(t.language.Text("Настройки изменились. Повторите запрос, чтобы проверить новые значения.")), nil
 	}
 	if p.Teacher != "" {
 		names, err := t.services.Schedule.FindTeachers(ctx, p.University, p.Teacher)
@@ -62,7 +62,7 @@ func (t *turn) confirm(ctx context.Context) (Result, error) {
 			}
 		}
 		if !found {
-			return say("Преподаватель больше не найден. Повторите поиск."), nil
+			return say(t.language.Text("Преподаватель больше не найден. Повторите поиск.")), nil
 		}
 	}
 	if p.University != "" {
@@ -76,14 +76,14 @@ func (t *turn) confirm(ctx context.Context) (Result, error) {
 	}
 	result := t.propose(p, false)
 	if p.Support != "" {
-		result.Text = "Обращение отправлено в поддержку."
+		result.Text = t.language.Text("Обращение отправлено в поддержку.")
 	}
 	return result, nil
 }
 
 func (t *turn) resolveError(err error) (Result, error) {
 	if errors.Is(err, domain.ErrSupportRequestBlocked) || errors.Is(err, domain.ErrSupportRequestLimit) {
-		return say("Обращение не отправлено. Проверьте доступ к поддержке и число открытых обращений."), nil
+		return say(t.language.Text("Обращение не отправлено. Проверьте доступ к поддержке и число открытых обращений.")), nil
 	}
 	return Result{}, err
 }

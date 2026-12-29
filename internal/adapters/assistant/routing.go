@@ -38,21 +38,21 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 	switch command {
 	case "начать заново", "сбросить контекст", "/new":
 		t.reset = true
-		return say("Контекст сброшен. Личные данные не изменились."), nil
+		return say(t.language.Text("Контекст сброшен. Личные данные не изменились.")), nil
 	case "отмена", "отменить", "нет", "/cancel":
 		t.memory.Day.AwaitSubject = false
-		return say("Отменено. Ничего не изменилось."), nil
+		return say(t.language.Text("Отменено. Ничего не изменилось.")), nil
 	case "да", "подтверждаю", "подтвердить":
 		return t.confirm(ctx)
 	case "привет", "приветик", "здравствуй", "здравствуйте", "хай", "ку", "здарова", "добрый день", "что ты умеешь", "помощь", "/ai":
-		return say(intro), nil
+		return say(t.language.Text(intro)), nil
 	case "спасибо", "спс", "благодарю":
-		return say("Пожалуйста!"), nil
+		return say(t.language.Text("Пожалуйста!")), nil
 	case "отключить обучение", "помогать улучшать scheduler ai":
 		on := command != "отключить обучение"
-		summary := "Участие отключено. Примеры удалены из следующих обучений. Веса действующей модели сохраняются."
+		summary := t.language.Text("Участие отключено. Примеры удалены из следующих обучений. Веса действующей модели сохраняются.")
 		if on {
-			summary = "Проверяющие увидят очищенные запросы вроде «сколько пар завтра». Мы отбираем проблемные запросы и до 1% успешных. Для отзыва напишите «Отключить обучение». Удалим примеры из будущих обучений. Обученные веса сохранятся."
+			summary = t.language.Text("Проверяющие увидят очищенные запросы вроде «сколько пар завтра». Мы отбираем проблемные запросы и до 1% успешных. Для отзыва напишите «Отключить обучение». Удалим примеры из будущих обучений. Обученные веса сохранятся.")
 		}
 		return t.propose(&proposal{Consent: &on, Summary: summary}, on), nil
 	case "конфиденциальность", "/privacy":
@@ -60,7 +60,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		if t.acct.Consent {
 			status = "включено"
 		}
-		return Result{Text: "Участие в обучении Scheduler AI " + status + ".", Choices: []string{"Помогать улучшать Scheduler AI", "Отключить обучение"}}, nil
+		return Result{Text: t.language.Text("Участие в обучении Scheduler AI ") + t.language.Text(status) + ".", Choices: []string{t.language.Text("Помогать улучшать Scheduler AI"), t.language.Text("Отключить обучение")}}, nil
 	}
 	if !t.acct.Enabled && !strings.HasPrefix(lower, "/") && !(len(strings.Fields(lower)) == 1 && searchtext.LooksLikeGroup(t.Text)) {
 		return Result{}, nil
@@ -69,10 +69,10 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		return Result{}, nil
 	}
 	if looksSensitive(lower) {
-		return say("Не отправляйте коды и контактные данные в чат. Для управления доступом откройте настройки аккаунта."), nil
+		return say(t.language.Text("Не отправляйте коды и контактные данные в чат. Для управления доступом откройте настройки аккаунта.")), nil
 	}
 	if dialogue.OutsideTimetable(t.Text) {
-		return say("Могу проверить расписание, найти перерыв или подсказать, когда закончатся занятия."), nil
+		return say(t.language.Text("Могу проверить расписание, найти перерыв или подсказать, когда закончатся занятия.")), nil
 	}
 	if t.acct.Enabled && choice != nil && choice.Surface == t.Surface && t.Lesson == "" && (t.Target == "" || choice.Subject != nil && choice.Subject.Target == t.Target) {
 		n, err := strconv.Atoi(lower)
@@ -97,10 +97,10 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		heading, _, _ := strings.Cut(t.pending.Support, "\n")
 		text := strings.TrimSpace(string([]rune(t.Text)[len([]rune("исправь описание ")):]))
 		if text == "" || t.pending.Stamp != t.acct.Stamp {
-			return say("Составьте обращение заново."), nil
+			return say(t.language.Text("Составьте обращение заново.")), nil
 		}
 		t.pending.Support = heading + "\n" + text
-		t.pending.Summary = "Отправить в поддержку?\n" + t.pending.Support
+		t.pending.Summary = t.language.Text("Отправить в поддержку?\n") + t.pending.Support
 		return t.propose(t.pending, true), nil
 	}
 	list, err := t.services.Universities.GetAll(ctx)
@@ -152,7 +152,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 				return Result{}, err
 			}
 			if available {
-				message = "Расписание вашего вуза временно недоступно в MAX. Вы можете продолжить в Telegram."
+				message = t.language.Text("Расписание вашего вуза временно недоступно в MAX. Вы можете продолжить в Telegram.")
 			}
 		}
 		return say(message), nil
@@ -189,7 +189,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		}
 		a, err := t.Parser.Parse(ctx, dialogue.Request{Text: t.Text, Context: modelContext, History: h})
 		if err != nil || !a.Valid([]rune(t.Text)) {
-			return say("Распознавание временно недоступно. Ничего не сохранено. Используйте меню или /today."), nil
+			return say(t.language.Text("Распознавание временно недоступно. Ничего не сохранено. Используйте меню или /today.")), nil
 		}
 		t.analysis = a
 		if a.Review == "clarify" {
@@ -209,7 +209,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 								continue
 							}
 						}
-						return say("Уточните один вариант для каждого параметра."), nil
+						return say(t.language.Text("Уточните один вариант для каждого параметра.")), nil
 					}
 					fields[slot.Name] = string([]rune(t.Text)[slot.Start:slot.End])
 				}
@@ -230,14 +230,14 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		for _, item := range list {
 			if resolveUniversity("", explicitUniversity, []University{{ID: item.ID, Aliases: []string{item.Name, item.FullName}}}) != "" {
 				if u.ID != "" {
-					return say("Уточните название вуза."), nil
+					return say(t.language.Text("Уточните название вуза.")), nil
 				}
 				u = item
 			}
 		}
 	}
 	if u.ID == "" {
-		return say("Уточните вуз, роль и группу или ФИО. Доступные вузы можно выбрать через /start."), nil
+		return say(t.language.Text("Уточните вуз, роль и группу или ФИО. Доступные вузы можно выбрать через /start.")), nil
 	}
 	loc, err := time.LoadLocation(u.Timezone)
 	if err != nil {
@@ -266,7 +266,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 	binding := dialogue.ContainsAny(lower, "смени групп", "сменить групп", "переведи меня", "поменяй групп", "сделай основн", "сделать основн", "привяж", "я студент", "я преподавател", "я препод", "зарегистрир", "моя группа", "я из групп", "смени роль", "сменить роль", "я учусь")
 	subscribe := strings.HasPrefix(lower, "подписаться") || strings.HasPrefix(lower, "подпиши меня")
 	if !t.acct.Enabled && (binding || subscribe || setup) {
-		return say("Scheduler AI выключен. Для изменения профиля используйте /start."), nil
+		return say(t.language.Text("Scheduler AI выключен. Для изменения профиля используйте /start.")), nil
 	}
 	if setup && fields["group"] != "" && !dialogue.ContainsAny(lower, "покажи", "расписание", "сколько") {
 		binding = true
@@ -287,43 +287,43 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		personal = false
 	}
 	if daily && remind && dialogue.ContainsAny(lower, "выключ", "отключ") {
-		return say("Уточните отдельно настройки ежедневной отправки и напоминаний. Ничего не изменил."), nil
+		return say(t.language.Text("Уточните отдельно настройки ежедневной отправки и напоминаний. Ничего не изменил.")), nil
 	}
 	support := dialogue.ContainsAny(lower, "сообщи об ошибке", "напиши в поддержку", "сообщить об ошибке", "отправь в поддержку", "создай обращение")
 	if dialogue.ContainsAny(lower, "только у меня", "только для меня") {
 		support = false
 	}
 	if refusal.MatchString(lower) && (dialogue.ContainsAny(lower, "меняй", "менять", "сменить", "перевод", "подписывай", "отправляй") || binding || subscribe || daily || remind || personal || support || intents["change_group"] || intents["register"]) {
-		return say("Ничего не изменил."), nil
+		return say(t.language.Text("Ничего не изменил.")), nil
 	}
 	if (support || personal) && (binding || remind || daily || subscribe) || support && personal {
-		return say("Уточните действие отдельно. Пока ничего не изменил."), nil
+		return say(t.language.Text("Уточните действие отдельно. Пока ничего не изменил.")), nil
 	}
 	if len(t.analysis.Actions) > 0 && t.analysis.Confidence < dialogue.MinConfidence && (binding || daily || remind || personal || support) {
-		return say("Уточните, что изменить. Пока ничего не сохранено."), nil
+		return say(t.language.Text("Уточните, что изменить. Пока ничего не сохранено.")), nil
 	}
 	if (binding || subscribe || daily || remind || support || personal) && strings.Contains(lower, "?") {
-		return say("Вы хотите внести изменение? Напишите просьбу утвердительно."), nil
+		return say(t.language.Text("Вы хотите внести изменение? Напишите просьбу утвердительно.")), nil
 	}
 	if (daily || remind) && len(t.analysis.Actions) > 0 && (daily && !intents["daily_on"] && !intents["daily_off"] || remind && !intents["reminder"] || intents["unknown"]) {
-		return say("Уточните действие и время уведомления. Настройки не изменены."), nil
+		return say(t.language.Text("Уточните действие и время уведомления. Настройки не изменены.")), nil
 	}
 	if binding || subscribe || daily || remind || subgroupPattern.MatchString(lower) && dialogue.ContainsAny(lower, "постав", "выбери", "смени") {
 		if setup && !binding {
-			return say("Сначала выберите своё расписание через /start."), nil
+			return say(t.language.Text("Сначала выберите своё расписание через /start.")), nil
 		}
 		if binding && !intents["register"] && !intents["change_group"] && len(t.analysis.Actions) > 0 && !strings.HasPrefix(lower, "сделать основной") {
-			return say("Уточните новую привязку. Например, «Я студент ИГХТУ, группа 4/147»."), nil
+			return say(t.language.Text("Уточните новую привязку. Например, «Я студент ИГХТУ, группа 4/147».")), nil
 		}
 		if u.ID != t.acct.University && !binding && !subscribe {
-			return say("Выберите вуз основной привязки."), nil
+			return say(t.language.Text("Выберите вуз основной привязки.")), nil
 		}
 		p := &proposal{University: u.ID}
 		var lines []string
 		if binding || subscribe {
 			if t.acct.Role == "teacher" && !dialogue.ContainsAny(lower, "студент") {
 				if subscribe || fields["group"] != "" {
-					return say("В роли преподавателя группы доступны только для просмотра."), nil
+					return say(t.language.Text("В роли преподавателя группы доступны только для просмотра.")), nil
 				}
 			}
 			if query := fields["group"]; query != "" {
@@ -336,9 +336,9 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 				}
 				p.Group = group.ID
 				p.Primary = binding
-				action := "Подписка на группу "
+				action := t.language.Text("Подписка на группу ")
 				if binding {
-					action = "Основная группа студента "
+					action = t.language.Text("Основная группа студента ")
 				}
 				lines = append(lines, action+group.Name+" · "+u.Name)
 			} else if teacher := fields["teacher"]; teacher != "" && binding {
@@ -354,16 +354,16 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 				if err != nil {
 					return Result{}, err
 				}
-				lines = append(lines, "Преподаватель · "+name+" · "+u.Name)
+				lines = append(lines, t.language.Text("Преподаватель · ")+name+" · "+u.Name)
 			} else {
-				return say("Укажите группу студента или ФИО преподавателя и вуз."), nil
+				return say(t.language.Text("Укажите группу студента или ФИО преподавателя и вуз.")), nil
 			}
 		}
 		if daily {
 			v := ""
 			if !dialogue.ContainsAny(lower, "отключ", "выключ") {
 				if len(timePattern.FindAllStringSubmatch(lower, -1)) > 1 {
-					return say("Укажите одно время отправки."), nil
+					return say(t.language.Text("Укажите одно время отправки.")), nil
 				}
 				if m := timePattern.FindStringSubmatch(lower); m != nil {
 					v = clockText(m[1])
@@ -378,11 +378,11 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 					}
 				}
 				if v == "" {
-					return say("Укажите время ЧЧ:ММ, например 07:00. " + u.Timezone), nil
+					return say(t.language.Text("Укажите время ЧЧ:ММ, например 07:00. ") + u.Timezone), nil
 				}
-				lines = append(lines, "Ежедневно в "+v+" · "+u.Timezone)
+				lines = append(lines, t.language.Text("Ежедневно в ")+v+" · "+u.Timezone)
 			} else {
-				lines = append(lines, "Ежедневная отправка выключена")
+				lines = append(lines, t.language.Text("Ежедневная отправка выключена"))
 			}
 			p.Daily = &v
 		}
@@ -394,27 +394,27 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 					n, _ = strconv.Atoi(m[1])
 				}
 				if n < 5 || n > 180 {
-					return say("Укажите от 5 до 180 минут до занятия."), nil
+					return say(t.language.Text("Укажите от 5 до 180 минут до занятия.")), nil
 				}
-				lines = append(lines, fmt.Sprintf("Напоминать за %d мин до занятия", n))
+				lines = append(lines, fmt.Sprintf(t.language.Text("Напоминать за %d мин до занятия"), n))
 			} else {
-				lines = append(lines, "Напоминания выключены")
+				lines = append(lines, t.language.Text("Напоминания выключены"))
 			}
 			p.Reminder = &n
 		}
 		if m := subgroupPattern.FindStringSubmatch(lower); m != nil {
 			n, _ := strconv.Atoi(m[1])
 			if n > 10 || binding || t.acct.Role != "student" {
-				return say("Выберите подгруппу основной группы отдельно."), nil
+				return say(t.language.Text("Выберите подгруппу основной группы отдельно.")), nil
 			}
 			p.Subgroup = &n
-			lines = append(lines, "Подгруппа "+m[1])
+			lines = append(lines, t.language.Text("Подгруппа ")+m[1])
 		}
 		p.Summary = strings.Join(lines, "\n")
 		return t.propose(p, binding || subscribe || p.Subgroup != nil), nil
 	}
 	if setup && fields["group"] == "" && fields["teacher"] == "" {
-		return say("Напишите роль, вуз и группу или ФИО. Либо откройте /start."), nil
+		return say(t.language.Text("Напишите роль, вуз и группу или ФИО. Либо откройте /start.")), nil
 	}
 	if t.selected == nil {
 		if title := dictionaryMatch(aliases, t.Text, "subject", u.ID); title != "" {
@@ -430,12 +430,12 @@ func (t *turn) group(ctx context.Context, university, query string) (*domain.Gro
 	if err != nil || group != nil {
 		return group, Result{}, err
 	}
-	result := say("Группа не найдена. Проверьте название.")
+	result := say(t.language.Text("Группа не найдена. Проверьте название."))
 	for _, g := range rows[:min(5, len(rows))] {
 		result.Choices = append(result.Choices, g.Name)
 	}
 	if len(rows) > 0 {
-		result = numbered("Уточните группу. Похожие варианты", result.Choices)
+		result = numbered(t.language.Text("Уточните группу. Похожие варианты"), result.Choices)
 	}
 	return nil, result, nil
 }
@@ -454,9 +454,9 @@ func (t *turn) teacher(ctx context.Context, u, query string) (string, Result, er
 		return names[0], Result{}, nil
 	}
 	if len(names) == 0 {
-		return "", say("Преподаватель не найден. Уточните фамилию или вуз."), nil
+		return "", say(t.language.Text("Преподаватель не найден. Уточните фамилию или вуз.")), nil
 	}
-	return "", numbered("Уточните ФИО", names[:min(len(names), 5)]), nil
+	return "", numbered(t.language.Text("Уточните ФИО"), names[:min(len(names), 5)]), nil
 }
 
 func requestDate(text string, now time.Time) (time.Time, bool) {

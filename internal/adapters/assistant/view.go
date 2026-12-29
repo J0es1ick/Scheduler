@@ -59,7 +59,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		f["group"] = lower
 	} else if v, err := strconv.Atoi(lower); err == nil && !continuation {
 		if v < -7 || v > 7 {
-			return say("Это номер группы или аудитории? Уточните запрос."), nil
+			return say(t.language.Text("Это номер группы или аудитории? Уточните запрос.")), nil
 		}
 		date = academicdate.NormalizeDate(t.now.AddDate(0, 0, v))
 		explicit = true
@@ -126,12 +126,12 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		recognized = true
 	}
 	if t.analysis.Conflict != "" && !recognized {
-		return say("Вижу разные варианты. Уточните группу и дату."), nil
+		return say(t.language.Text("Вижу разные варианты. Уточните группу и дату.")), nil
 	}
 	group := f["group"]
 	if t.Lesson != "" && (personal || support) {
 		if dialogue.GroupMatch(t.Text) != nil {
-			return say("Снимите выбор занятия перед сменой группы."), nil
+			return say(t.language.Text("Снимите выбор занятия перед сменой группы.")), nil
 		}
 		group = ""
 	}
@@ -156,7 +156,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		g, choices, err := t.group(ctx, u.ID, group)
 		if err != nil || g == nil {
 			if err == nil && group == lower && searchtext.IsGroupNumber(lower) && len(choices.Choices) == 0 {
-				return say("Это номер группы или аудитории? Уточните запрос."), nil
+				return say(t.language.Text("Это номер группы или аудитории? Уточните запрос.")), nil
 			}
 			if !personal && !support {
 				t.offer(u.ID, choices, false, false, false)
@@ -193,18 +193,18 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	if t.selected != nil && t.selected.Room != "" {
 		room = t.selected.Room
 		own = false
-		target = domain.PersonalTarget{Name: "Аудитория " + room}
+		target = domain.PersonalTarget{Name: t.language.Text("Аудитория ") + room}
 	}
 	if match := roomQuery.FindStringSubmatch(lower); match != nil && !personal && !support {
 		if dialogue.ContainsAny(lower, "друг", "перенесли", "вместо", "теперь") {
-			return say("Изменить аудиторию только у вас или сообщить в поддержку?"), nil
+			return say(t.language.Text("Изменить аудиторию только у вас или сообщить в поддержку?")), nil
 		}
 		room = match[1]
 		own = false
-		target = domain.PersonalTarget{Name: "Аудитория " + room}
+		target = domain.PersonalTarget{Name: t.language.Text("Аудитория ") + room}
 	}
 	if target.Name == "" {
-		return say("Расписание недоступно. Проверьте привязку через /start."), nil
+		return say(t.language.Text("Расписание недоступно. Проверьте привязку через /start.")), nil
 	}
 	info := dialogue.ContainsAny(lower, "источник", "обновлял", "актуаль", "подробнее")
 	if info {
@@ -214,16 +214,16 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		}
 		text := u.Name + " · " + target.Name + "\n" + u.ScheduleURL
 		if fresh != nil && fresh.LastSuccess != nil {
-			text += "\nОпубликовано " + fresh.LastSuccess.In(t.now.Location()).Format("02.01.2006 15:04")
+			text += t.language.Text("\nОпубликовано ") + fresh.LastSuccess.In(t.now.Location()).Format("02.01.2006 15:04")
 		} else {
-			text += "\nДата публикации неизвестна"
+			text += t.language.Text("\nДата публикации неизвестна")
 		}
 		attempt, err := t.Store.LastAttempt(ctx, u.ID)
 		if err != nil {
 			return Result{}, err
 		}
 		if attempt != nil {
-			text += "\nПоследняя попытка " + attempt.In(t.now.Location()).Format("02.01.2006 15:04")
+			text += t.language.Text("\nПоследняя попытка ") + attempt.In(t.now.Location()).Format("02.01.2006 15:04")
 		}
 		return say(text), nil
 	}
@@ -237,7 +237,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		format = "ics"
 	}
 	if format == "" && dialogue.ContainsAny(lower, "экспорт", "файлом", "скачат") {
-		return say("Выберите формат файла — PNG, ICS, CSV или JSON."), nil
+		return say(t.language.Text("Выберите формат файла — PNG, ICS, CSV или JSON.")), nil
 	}
 	days := 1
 	if dialogue.ContainsAny(lower, "недел", "/week") {
@@ -272,14 +272,14 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		lesson = ""
 	}
 	if dialogue.ContainsAny(lower, "другой аудитории", "другой аудит.", "перенесли") && !personal && !support {
-		return say("Исправить только у вас или сообщить об ошибке в поддержку?"), nil
+		return say(t.language.Text("Исправить только у вас или сообщить об ошибке в поддержку?")), nil
 	}
 	if query.Question.LessonAt == "" && lesson == "" && index == 0 && dialogue.ContainsAny(lower, "здесь", "к ней", "к нему", "её ведёт", "ее ведет") && !explicit && f["subject"] == "" {
-		return say("Уточните занятие и дату."), nil
+		return say(t.language.Text("Уточните занятие и дату.")), nil
 	}
 	if personal || support || index > 0 || lesson != "" || t.Lesson != "" {
 		if !own {
-			return say("Выберите занятие из своего расписания."), nil
+			return say(t.language.Text("Выберите занятие из своего расписания.")), nil
 		}
 		return t.lessonReply(ctx, target, date, lesson, index, f, personal, support)
 	}
@@ -287,7 +287,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		if t.Surface == "telegram" {
 			return Result{}, nil
 		}
-		return say("Уточните запрос. Например, «Сколько пар завтра?»"), nil
+		return say(t.language.Text("Уточните запрос. Например, «Сколько пар завтра?»")), nil
 	}
 	q := query.Question
 	if t.selected != nil {
@@ -376,7 +376,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		return say(heading + " · " + answer.Date.Format("02.01.2006") + "\n" + answer.Text), nil
 	}
 	t.memory.Day = m.Continue(dialogue.Answer{Date: date}, group, dialogue.Question{Subject: q.Subject, Catalog: q.Catalog}, t.now).Observe(t.Text, t.now)
-	request := scheduleview.Request{University: u.Name, Group: target.Name, From: date, Days: days, ShowGroupNames: target.Role == domain.RoleTeacher || room != ""}
+	request := scheduleview.Request{Language: t.language, University: u.Name, Group: target.Name, From: date, Days: days, ShowGroupNames: target.Role == domain.RoleTeacher || room != ""}
 	for i := 0; i < days; i++ {
 		d := date.AddDate(0, 0, i)
 		lessons := data[d]
@@ -408,11 +408,11 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	if group != "" || target.Primary && f["group"] != "" {
 		if t.acct.Role == "student" && !target.Primary {
 			if !own {
-				out.Choices = append(out.Choices, "Подписаться "+target.Name)
+				out.Choices = append(out.Choices, t.language.Text("Подписаться ")+target.Name)
 			}
-			out.Choices = append(out.Choices, "Сделать основной "+target.Name)
+			out.Choices = append(out.Choices, t.language.Text("Сделать основной ")+target.Name)
 		}
-		out.Choices = append(out.Choices, "Подробнее "+target.Name)
+		out.Choices = append(out.Choices, t.language.Text("Подробнее ")+target.Name)
 	}
 	return out, nil
 }
@@ -423,7 +423,7 @@ func render(req scheduleview.Request) string {
 	for _, day := range req.Schedule {
 		fmt.Fprintf(&b, "\n\n%s", day.Date.Format("02.01.2006"))
 		if len(day.Lessons) == 0 {
-			b.WriteString("\nЗанятий нет.")
+			b.WriteString(req.Language.Text("\nЗанятий нет."))
 		}
 		for _, l := range day.Lessons {
 			who := l.Teacher

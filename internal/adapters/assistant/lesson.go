@@ -27,11 +27,11 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 		return Result{}, err
 	}
 	if t.memory.Lesson != "" && lesson == t.memory.Lesson && t.memory.Publication != schedule.Publication {
-		return say("Публикация обновилась. Выберите занятие заново."), nil
+		return say(t.language.Text("Публикация обновилась. Выберите занятие заново.")), nil
 	}
 	items := schedule.Days[0].Lessons
 	if len(items) == 0 {
-		return say("В этот день занятий нет. Выберите другую дату."), nil
+		return say(t.language.Text("В этот день занятий нет. Выберите другую дату.")), nil
 	}
 	var selected []scheduling.PersonalLesson
 	for i, l := range items {
@@ -56,7 +56,7 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 		}
 	}
 	if len(selected) != 1 {
-		text := "Уточните занятие и повторите просьбу с его номером."
+		text := t.language.Text("Уточните занятие и повторите просьбу с его номером.")
 		for i, l := range items {
 			text += fmt.Sprintf("\n%d. %.5s · %s", i+1, l.Lesson.TimeStart, l.Lesson.Subject)
 		}
@@ -74,20 +74,20 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 	p := &proposal{University: target.UniversityID, Publication: schedule.Publication, Summary: title}
 	if support {
 		p.Support = title + "\n" + t.Text
-		p.Summary = "Отправить в поддержку?\n" + p.Support + "\n\nЧтобы заменить описание, напишите «Исправь описание …»."
+		p.Summary = t.language.Text("Отправить в поддержку?\n") + p.Support + t.language.Text("\n\nЧтобы заменить описание, напишите «Исправь описание …».")
 		return t.propose(p, true), nil
 	}
 	if !personal {
 		text := title + "\n" + l.Room + " · " + l.Teacher
 		if item.Cancelled {
-			text += "\nОтменено в личном расписании"
+			text += t.language.Text("\nОтменено в личном расписании")
 		}
 		return say(text), nil
 	}
 	c := scheduling.PersonalChangeInput{TargetID: target.ID, LessonID: key, Date: day, Scope: "day", Publication: &schedule.Publication}
 	if dialogue.ContainsAny(lower, "до конца семестра", "все повторы", "всех повторах", "каждую неделю", "на повторы") {
 		if !item.CanRepeat {
-			return say("Повторы не подтверждены. Можно изменить одну дату."), nil
+			return say(t.language.Text("Повторы не подтверждены. Можно изменить одну дату.")), nil
 		}
 		c.Scope = "semester"
 		var dates []string
@@ -101,7 +101,7 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 				c.Dates = dates
 			}
 		}
-		p.Summary += "\nДаты — " + strings.Join(dates, ", ")
+		p.Summary += t.language.Text("\nДаты — ") + strings.Join(dates, ", ")
 	}
 	for _, change := range item.Changes {
 		if change.Scope == c.Scope && change.ValidFrom.Format(time.DateOnly) == day {
@@ -120,46 +120,46 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 	}
 	if dialogue.ContainsAny(part, "сними правку", "верни исходн", "верни пару") {
 		if len(item.Changes) != 1 {
-			return say("Выберите конкретную правку в личном расписании."), nil
+			return say(t.language.Text("Выберите конкретную правку в личном расписании.")), nil
 		}
 		old := item.Changes[0]
 		c.ID = old.ID
 		c.Version = old.Version
 		p.RemoveChange = true
 		edit = true
-		p.Summary += "\nСнять правку за период " + old.ValidFrom.Format(time.DateOnly) + " — " + old.ValidTo.Format(time.DateOnly)
+		p.Summary += t.language.Text("\nСнять правку за период ") + old.ValidFrom.Format(time.DateOnly) + " — " + old.ValidTo.Format(time.DateOnly)
 	} else if dialogue.ContainsAny(part, "отмени ") {
 		c.Cancelled = true
 		edit = true
-		p.Summary += "\nОтменить только у вас"
+		p.Summary += t.language.Text("\nОтменить только у вас")
 	} else {
 		room := f["room"]
 		if match := editRoom.FindStringSubmatch(part); match != nil {
 			room = strings.ToUpper(match[1])
 		}
 		if room != "" {
-			p.Summary += "\nАудитория " + l.Room + " → " + room
+			p.Summary += t.language.Text("\nАудитория ") + l.Room + " → " + room
 			c.Patch.Room = &room
 			edit = true
 		}
 		if match := editTimes.FindStringSubmatch(part); match != nil {
 			start, end := clockText(match[1]), clockText(match[2])
 			if start == "" || end <= start {
-				return say("Проверьте время начала и окончания."), nil
+				return say(t.language.Text("Проверьте время начала и окончания.")), nil
 			}
 			c.Patch.TimeStart = &start
 			c.Patch.TimeEnd = &end
-			p.Summary += "\nВремя → " + start + "–" + end
+			p.Summary += t.language.Text("\nВремя → ") + start + "–" + end
 			edit = true
 		}
-		for _, kind := range []string{"преподавателя", "дисциплину", "название", "тип"} {
+		for _, kind := range []string{t.language.Text("преподавателя"), "дисциплину", "название", "тип"} {
 			_, value, ok := strings.Cut(part, kind+" на ")
 			if !ok {
 				continue
 			}
 			value = strings.TrimSpace(value)
 			if value == "" {
-				return say("Уточните новое значение."), nil
+				return say(t.language.Text("Уточните новое значение.")), nil
 			}
 			switch kind {
 			case "преподавателя":
@@ -175,9 +175,9 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 				value = string(v[i : i+len([]rune(value))])
 				c.Patch.Subject = &value
 			case "тип":
-				v := map[string]domain.LessonType{"лекцию": domain.LessonTypeLecture, "практику": domain.LessonTypePractice, "лабораторную": domain.LessonTypeLab, "семинар": domain.LessonTypeSeminar, "экзамен": domain.LessonTypeExam, "зачёт": domain.LessonTypeCredit, "консультацию": domain.LessonTypeConsultation}[value]
+				v := map[string]domain.LessonType{"лекцию": domain.LessonTypeLecture, "практику": domain.LessonTypePractice, t.language.Text("лабораторную"): domain.LessonTypeLab, "семинар": domain.LessonTypeSeminar, "экзамен": domain.LessonTypeExam, "зачёт": domain.LessonTypeCredit, t.language.Text("консультацию"): domain.LessonTypeConsultation}[value]
 				if v == "" {
-					return say("Уточните тип занятия."), nil
+					return say(t.language.Text("Уточните тип занятия.")), nil
 				}
 				c.Patch.Type = &v
 			}
@@ -203,7 +203,7 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 				}
 			}
 			if len(candidates) == 0 {
-				return say("Не нашёл задания к этой паре. Проверьте привязку заметки."), nil
+				return say(t.language.Text("Не нашёл задания к этой паре. Проверьте привязку заметки.")), nil
 			}
 			if match == nil && !dialogue.ContainsAny(lower, "удали", "выполнил", "отметь", "срок") {
 				text := title
@@ -220,7 +220,7 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 					}
 				}
 				if len(named) != 1 {
-					return say("У этой пары несколько заданий. Укажите текст нужного задания."), nil
+					return say(t.language.Text("У этой пары несколько заданий. Укажите текст нужного задания.")), nil
 				}
 				candidates = named
 			}
@@ -234,10 +234,10 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 			}
 			if dialogue.ContainsAny(lower, "удали") {
 				p.RemoveNote = true
-				p.Summary += "\nУдалить задание"
+				p.Summary += t.language.Text("\nУдалить задание")
 			} else if dialogue.ContainsAny(lower, "отметь", "выполнил") {
 				n.Completed = true
-				p.Summary += "\nОтметить выполненным"
+				p.Summary += t.language.Text("\nОтметить выполненным")
 			}
 		}
 		if match != nil {
@@ -249,23 +249,23 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 				var ok bool
 				d, ok = requestDate(end[1], t.now)
 				if !ok {
-					return say("Уточните срок задания."), nil
+					return say(t.language.Text("Уточните срок задания.")), nil
 				}
 			}
 			n.DueDate = d.Format(time.DateOnly)
 			n.Body = strings.TrimSpace(due.ReplaceAllString(n.Body, ""))
 		}
 		if n.Body == "" {
-			return say("Напишите текст задания."), nil
+			return say(t.language.Text("Напишите текст задания.")), nil
 		}
 		p.Note = &n
-		p.Summary += "\nЗадание — " + n.Body
+		p.Summary += t.language.Text("\nЗадание — ") + n.Body
 		if n.DueDate != "" {
-			p.Summary += "\nСрок — " + n.DueDate
+			p.Summary += t.language.Text("\nСрок — ") + n.DueDate
 		}
 	}
 	if p.Note == nil && p.Change == nil {
-		return say("Уточните изменение. Например, «Поставь здесь 305-ю» или «Запиши задание: задачи 5 и 6»."), nil
+		return say(t.language.Text("Уточните изменение. Например, «Поставь здесь 305-ю» или «Запиши задание: задачи 5 и 6».")), nil
 	}
 	return t.propose(p, true), nil
 }
