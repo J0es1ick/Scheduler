@@ -27,6 +27,7 @@ COPY ai/requirements.txt ai/requirements-worker.txt ./ai/
 RUN pip install --no-cache-dir -r ai/requirements-worker.txt && mkdir -p /run/scheduler-ai && chown 65532:65532 /run/scheduler-ai
 COPY --from=tools /out/ ./
 COPY ai/*.py ./ai/
+COPY ai/automation ./ai/automation
 COPY ai/model ./ai/model
 COPY ai/dialogue ./ai/dialogue
 COPY ai/training ./ai/training

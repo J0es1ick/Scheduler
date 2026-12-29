@@ -3,14 +3,33 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import numpy as np
 
+from ai import worker
+from ai.automation.registry import register_initial_model
 from ai.model import features, network
 from ai.runtime import Model
 from ai.training.corpus import annotate
-from ai.worker import register_initial_model
+
+
+class WorkerLockTest(unittest.TestCase):
+    def test_busy_worker_exits_before_registration_or_training(self):
+        with tempfile.TemporaryDirectory() as registry:
+            with (
+                patch("sys.argv", ["worker", "--registry", registry, "--once"]),
+                patch.dict("os.environ", {"SCHEDULER_AI_TRAIN_DATABASE_URL": "train", "TEST_DATABASE_URL": "test"}),
+                patch.object(worker.psycopg, "connect") as connect,
+                patch.object(worker, "register_initial_model") as register,
+                patch.object(worker, "tick") as tick,
+            ):
+                conn = connect.return_value.__enter__.return_value
+                conn.execute.return_value.fetchone.return_value = (False,)
+                worker.main()
+                conn.execute.assert_called_once()
+                register.assert_not_called()
+                tick.assert_not_called()
 
 
 class InitialModelTest(unittest.TestCase):
