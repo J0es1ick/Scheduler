@@ -13,16 +13,17 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 )
 
 func (b *Bot) engine() *assistant.Engine {
 	u, _ := url.Parse(b.webhook)
-	return &assistant.Engine{DB: b.db, Parser: b.Assistant, PublicURL: u.Scheme + "://" + u.Host}
+	return &assistant.Engine{Store: aistore.New(b.db), Parser: b.Assistant, PublicURL: u.Scheme + "://" + u.Host}
 }
 
 func (b *Bot) interact(ctx context.Context, id string, user int64, state *profile, input string) (string, error) {
 	engine := b.engine()
-	owner, err := engine.EnsureMax(ctx, user)
+	owner, err := engine.Store.EnsureMax(ctx, user)
 	if err != nil {
 		return "", err
 	}

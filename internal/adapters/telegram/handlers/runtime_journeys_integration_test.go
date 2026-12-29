@@ -16,6 +16,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/scheduleid"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/delivery"
 )
 
@@ -34,7 +35,7 @@ func TestGroupNumberUsesConfiguredScheduleView(t *testing.T) {
 	j.callback(t, j.h.HandleSetSubscriptionSubgroup, "journey-a|1|0")
 	for _, withAI := range []bool{false, true} {
 		if withAI {
-			j.h.AI = &assistant.Engine{DB: j.botDB, Parser: &scheduleParser{}}
+			j.h.AI = &assistant.Engine{Store: aistore.New(j.botDB), Parser: &scheduleParser{}}
 		}
 		for _, visual := range []bool{false, true} {
 			t.Run(fmt.Sprintf("ai=%t/visual=%t", withAI, visual), func(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
+	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 const restricted = "Расписание вашего вуза временно недоступно в этом мессенджере. Сохранённые данные останутся в профиле."
@@ -89,7 +89,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		}
 	}
 	if t.pending != nil && t.pending.Support != "" && strings.HasPrefix(lower, "исправь описание ") {
-		if ok, err := t.scope.Allows(ctx, t.pending.University); err != nil {
+		if ok, err := t.services.Scope.Allows(ctx, t.pending.University); err != nil {
 			return Result{}, err
 		} else if !ok {
 			return say(restricted), nil
@@ -103,15 +103,12 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		t.pending.Summary = "Отправить в поддержку?\n" + t.pending.Support
 		return t.propose(t.pending, true), nil
 	}
-	universities := catalog.NewUniversityService(postgres.NewUniversityRepository(t.DB))
-	universities.Scope = t.scope
-	list, err := universities.GetAll(ctx)
+	list, err := t.services.Universities.GetAll(ctx)
 	if err != nil {
 		return Result{}, err
 	}
-	var aliases []dictionaryEntry
-	if err = t.DB.SelectContext(ctx, &aliases, `SELECT alias,value,kind,'' AS university FROM ai_dictionary
-		UNION ALL SELECT alias,value,'subject',university_id FROM ai_subject_aliases ORDER BY alias,university`); err != nil {
+	aliases, err := t.Store.Dictionary(ctx)
+	if err != nil {
 		return Result{}, err
 	}
 	var u domain.University
@@ -120,7 +117,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		uid = list[0].ID
 	}
 	if t.memory.University != "" && t.memory.University != uid {
-		if ok, err := t.scope.Allows(ctx, t.memory.University); err != nil {
+		if ok, err := t.services.Scope.Allows(ctx, t.memory.University); err != nil {
 			return Result{}, err
 		} else if !ok {
 			t.memory = contextState{}
@@ -128,7 +125,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		}
 	}
 	if t.Target != "" {
-		targets, err := t.schedule.PersonalTargets(ctx, t.acct.Owner)
+		targets, err := t.services.Schedule.PersonalTargets(ctx, t.acct.Owner)
 		if err != nil {
 			return Result{}, err
 		}
@@ -151,7 +148,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		message := restricted
 		if t.channel == "max" && !strings.HasPrefix(t.acct.Owner, "max:") {
 			var available bool
-			if err = t.DB.GetContext(ctx, &available, "SELECT EXISTS(SELECT 1 FROM messenger_catalog WHERE university_id=$1 AND channel='telegram')", uid); err != nil {
+			if available, err = t.Store.CatalogContains(ctx, messenger.Telegram, uid); err != nil {
 				return Result{}, err
 			}
 			if available {
@@ -353,7 +350,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 					return choices, err
 				}
 				p.Teacher = name
-				p.Publication, err = postgres.NewPersonalScheduleRepository(t.DB).PublicationRevision(ctx, u.ID)
+				p.Publication, err = t.Store.PublicationRevision(ctx, u.ID)
 				if err != nil {
 					return Result{}, err
 				}
@@ -429,7 +426,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 }
 
 func (t *turn) group(ctx context.Context, university, query string) (*domain.Group, Result, error) {
-	group, rows, err := catalog.LookupGroup(ctx, postgres.NewGroupRepository(t.DB), university, query)
+	group, rows, err := catalog.LookupGroup(ctx, t.services.Groups, university, query)
 	if err != nil || group != nil {
 		return group, Result{}, err
 	}
@@ -444,7 +441,7 @@ func (t *turn) group(ctx context.Context, university, query string) (*domain.Gro
 }
 
 func (t *turn) teacher(ctx context.Context, u, query string) (string, Result, error) {
-	names, err := t.schedule.FindTeachers(ctx, u, query)
+	names, err := t.services.Schedule.FindTeachers(ctx, u, query)
 	if err != nil {
 		return "", Result{}, err
 	}

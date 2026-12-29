@@ -3,14 +3,11 @@ package assistant
 import (
 	"strings"
 
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 )
 
-type dictionaryEntry struct {
-	Alias, Value, Kind, University string
-}
-
-func dictionaryMatch(entries []dictionaryEntry, text, kind, university string) string {
+func dictionaryMatch(entries []conversation.Alias, text, kind, university string) string {
 	key := " " + searchtext.TokenKey(text) + " "
 	var value string
 	longest, local := 0, false

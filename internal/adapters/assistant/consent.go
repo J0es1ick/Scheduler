@@ -3,15 +3,11 @@ package assistant
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
-	"fmt"
 	"math/big"
 	"regexp"
 	"strings"
 
-	"github.com/google/uuid"
-	"github.com/jmoiron/sqlx"
-
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 )
@@ -44,7 +40,7 @@ func cleanExample(text string) string {
 	return strings.Join(words, " ")
 }
 
-func (t *turn) sample(ctx context.Context, tx *sqlx.Tx) error {
+func (t *turn) sample(ctx context.Context, tx conversation.Transaction) error {
 	if !t.acct.Consent || t.execute || t.next != nil || len(t.analysis.Actions) != 1 || t.Lesson != "" {
 		return nil
 	}
@@ -68,15 +64,5 @@ func (t *turn) sample(ctx context.Context, tx *sqlx.Tx) error {
 		}
 		reason = "sample"
 	}
-	id := uuid.NewString()
-	result, err := tx.ExecContext(ctx, `INSERT INTO ai_examples(id,phrase,reason) SELECT $1,$2,$3 WHERE NOT EXISTS(SELECT 1 FROM ai_contributions WHERE account_id=$4 AND fingerprint=$5) AND (SELECT count(*) FROM ai_examples WHERE phrase=$2)<3`, id, text, reason, t.acct.ID, fmt.Sprintf("%x", sha256.Sum256([]byte(text))))
-	if err != nil {
-		return err
-	}
-	n, err := result.RowsAffected()
-	if err != nil || n == 0 {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO ai_contributions VALUES($1,$2,$3)", id, t.acct.ID, fmt.Sprintf("%x", sha256.Sum256([]byte(text))))
-	return err
+	return tx.AddExample(ctx, text, reason)
 }

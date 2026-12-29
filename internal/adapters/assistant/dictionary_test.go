@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 )
 
@@ -31,12 +32,12 @@ func TestExplicitSubjectReference(t *testing.T) {
 }
 
 func TestScopedAliases(t *testing.T) {
-	entries := []dictionaryEntry{
-		{"граф", "Графика", "subject", ""},
-		{"граф", "Инженерная графика", "subject", "ivgpu"},
-		{"граф", "Компьютерная графика", "subject", "ispu"},
-		{"граф сетей", "Теория графов", "subject", ""},
-		{"политех", "ivgpu", "university", ""},
+	entries := []conversation.Alias{
+		{Alias: "граф", Value: "Графика", Kind: "subject", University: ""},
+		{Alias: "граф", Value: "Инженерная графика", Kind: "subject", University: "ivgpu"},
+		{Alias: "граф", Value: "Компьютерная графика", Kind: "subject", University: "ispu"},
+		{Alias: "граф сетей", Value: "Теория графов", Kind: "subject", University: ""},
+		{Alias: "политех", Value: "ivgpu", Kind: "university", University: ""},
 	}
 	for _, tc := range []struct{ school, text, want string }{
 		{"ivgpu", "Пары по ГРАФ?", "Инженерная графика"},

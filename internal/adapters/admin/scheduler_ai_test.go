@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -21,12 +22,14 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
 	"github.com/SchedulerTeam/Scheduler/internal/application/backoffice"
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
+	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/accesstoken"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 )
 
 func schedulerDB(t *testing.T) *sqlx.DB {
@@ -64,7 +67,7 @@ func TestSchedulerAIJourney(t *testing.T) {
 	db := schedulerDB(t)
 	ctx := t.Context()
 	now := time.Date(2026, 12, 21, 10, 5, 0, 0, time.FixedZone("MSK", 10800))
-	engine := &assistant.Engine{DB: db, Now: func() time.Time { return now }, PublicURL: "https://test.invalid"}
+	engine := &assistant.Engine{Store: aistore.New(db), Now: func() time.Time { return now }, PublicURL: "https://test.invalid"}
 	if _, err := postgres.NewUniversityRepository(db).CreateUniversity(ctx, "chem", "ИГХТУ", "Хим", "", true); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +86,7 @@ func TestSchedulerAIJourney(t *testing.T) {
 		}
 	}
 	db.MustExec("INSERT INTO users(id) VALUES ('42'),('43');UPDATE messenger_settings SET enabled=true WHERE channel='max'")
-	if _, err := engine.EnsureMax(ctx, 42); err != nil {
+	if _, err := engine.Store.EnsureMax(ctx, 42); err != nil {
 		t.Fatal(err)
 	}
 	if output := os.Getenv("SCHEDULER_AI_VERIFY"); output != "" {
@@ -341,7 +344,7 @@ func (uncertainParser) Parse(_ context.Context, r dialogue.Request) (dialogue.An
 func TestSchedulerAIConsentAndRelease(t *testing.T) {
 	db := schedulerDB(t)
 	db.MustExec("INSERT INTO users(id) VALUES ('123')")
-	engine := &assistant.Engine{DB: db, Parser: uncertainParser{}}
+	engine := &assistant.Engine{Store: aistore.New(db), Parser: uncertainParser{}}
 	send := func(text, ticket string) assistant.Result {
 		t.Helper()
 		result, err := engine.Talk(t.Context(), assistant.Input{ID: uuid.NewString(), User: "123", Surface: "telegram", Text: text, Ticket: ticket})
@@ -402,4 +405,56 @@ func TestSchedulerAIConsentAndRelease(t *testing.T) {
 	publish("owner", 409)
 	send("когда пары завтра", "")
 	check(count, 0)
+}
+
+func TestSchedulerAIAccountRollback(t *testing.T) {
+	ctx := t.Context()
+	db := schedulerDB(t)
+	db.MustExec("INSERT INTO users(id) VALUES('701')")
+	store := aistore.New(db)
+	identity := conversation.Identity{Channel: "telegram", User: "701", Surface: "telegram"}
+	before, err := store.Account(ctx, identity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	abort := errors.New("abort after saving receipt")
+	err = store.WithLockedAccount(ctx, identity, func(tx conversation.Transaction, current conversation.Account) error {
+		if current != before {
+			return errors.New("account changed before update")
+		}
+		if err := tx.Advance(ctx); err != nil {
+			return err
+		}
+		consent := !current.Consent
+		if err := tx.Apply(ctx, conversation.Proposal{Consent: &consent}, nil, nil); err != nil {
+			return err
+		}
+		expires := now.Add(time.Hour)
+		if err := tx.ReplacePending(ctx, false, uuid.NewString(), []byte("{}"), expires); err != nil {
+			return err
+		}
+		if err := tx.SaveMemory(ctx, []byte("{}"), expires); err != nil {
+			return err
+		}
+		if err := tx.SaveReceipt(ctx, "abort", []byte("{}"), expires); err != nil {
+			return err
+		}
+		return abort
+	})
+	if !errors.Is(err, abort) {
+		t.Fatal(err)
+	}
+	after, err := store.Account(ctx, identity)
+	if err != nil || after != before {
+		t.Fatalf("profile changed on rollback: %v, %v", after, err)
+	}
+	state, err := store.LoadState(ctx, before.ID, identity.Surface, now)
+	if err != nil || state.Ticket != "" || state.Proposal != nil || state.Memory != nil {
+		t.Fatalf("dialog persisted on rollback: %v, %v", state, err)
+	}
+	result, err := store.Receipt(ctx, before.ID, identity.Surface, "abort", now)
+	if err != nil || result != nil {
+		t.Fatalf("receipt persisted on rollback: %s, %v", result, err)
+	}
 }

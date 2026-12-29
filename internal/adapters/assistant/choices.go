@@ -5,8 +5,6 @@ import (
 	"time"
 
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
-	"github.com/SchedulerTeam/Scheduler/internal/domain"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 type subjectChoice struct {
@@ -42,15 +40,15 @@ func (t *turn) choose(ctx context.Context, c choiceList, index int) (Result, err
 	if c.Stamp != t.acct.Stamp {
 		return say("Профиль изменился. Повторите поиск."), nil
 	}
-	ok, err := t.scope.Allows(ctx, c.University)
+	ok, err := t.services.Scope.Allows(ctx, c.University)
 	if err != nil {
 		return Result{}, err
 	}
 	if !ok {
 		return say(restricted), nil
 	}
-	var u domain.University
-	if err = t.DB.QueryRowContext(ctx, "SELECT id,name,timezone FROM universities WHERE id=$1 AND is_active", c.University).Scan(&u.ID, &u.Name, &u.Timezone); err != nil {
+	u, err := t.Store.ActiveUniversity(ctx, c.University)
+	if err != nil {
 		return Result{}, err
 	}
 	loc, err := time.LoadLocation(u.Timezone)
@@ -78,7 +76,7 @@ func (t *turn) choose(ctx context.Context, c choiceList, index int) (Result, err
 		}
 		p.Teacher = name
 		p.Summary = "Преподаватель · " + name + " · " + u.Name
-		p.Publication, err = postgres.NewPersonalScheduleRepository(t.DB).PublicationRevision(ctx, u.ID)
+		p.Publication, err = t.Store.PublicationRevision(ctx, u.ID)
 		if err != nil {
 			return Result{}, err
 		}

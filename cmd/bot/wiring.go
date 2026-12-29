@@ -17,6 +17,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/config"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/channels"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/operations"
 	supportrepo "github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/support"
@@ -52,6 +53,6 @@ func newTelegramRuntime(db *sqlx.DB, cfg *config.Config, manager *state.Manager,
 		ProjectURL:     cfg.ProjectURL,
 	})
 	handler.Assistant = assistant.Connect(cfg.AssistantPort, cfg.AssistantSocket)
-	handler.AI = &assistant.Engine{DB: db, Parser: handler.Assistant, PublicURL: cfg.Admin.PublicURL}
+	handler.AI = &assistant.Engine{Store: aistore.New(db), Parser: handler.Assistant, PublicURL: cfg.Admin.PublicURL}
 	return telegramRuntime{users: users, schedule: schedule, scope: scope, handler: handler}
 }

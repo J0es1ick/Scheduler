@@ -22,7 +22,7 @@ var repeatDates = regexp.MustCompile(`\d{4}-\d\d-\d\d`)
 
 func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, date time.Time, lesson string, index int, f map[string]string, personal, support bool) (Result, error) {
 	lower := strings.ToLower(t.Text)
-	schedule, err := t.schedule.PersonalSchedule(ctx, t.acct.Owner, target.ID, date, date)
+	schedule, err := t.services.Schedule.PersonalSchedule(ctx, t.acct.Owner, target.ID, date, date)
 	if err != nil {
 		return Result{}, err
 	}
@@ -192,7 +192,7 @@ func (t *turn) lessonReply(ctx context.Context, target domain.PersonalTarget, da
 	if match != nil || dialogue.ContainsAny(lower, "задани", "заметк", "срок", "выполнил", "задачи ") {
 		n := scheduling.PersonalNoteInput{TargetID: target.ID, LessonID: key, Date: day}
 		if match == nil || dialogue.ContainsAny(lower, "исправь текст", "замени текст", "измени задание") {
-			notes, err := t.schedule.PersonalNotes(ctx, t.acct.Owner)
+			notes, err := t.services.Schedule.PersonalNotes(ctx, t.acct.Owner)
 			if err != nil {
 				return Result{}, err
 			}

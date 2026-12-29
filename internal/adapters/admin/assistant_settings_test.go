@@ -11,12 +11,13 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
 	"github.com/SchedulerTeam/Scheduler/internal/application/backoffice"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 )
 
 func TestSchedulerAILiveSettings(t *testing.T) {
 	db := schedulerDB(t)
 	db.MustExec("INSERT INTO users(id) VALUES ('101'); UPDATE messenger_settings SET enabled=true WHERE channel='max'; UPDATE scheduler_accounts SET max_id=202 WHERE owner_id='101'")
-	s := &Server{store: adminstore.NewStore(db), ai: &assistant.Engine{DB: db}}
+	s := &Server{store: adminstore.NewStore(db), ai: &assistant.Engine{Store: aistore.New(db)}}
 	call := func(role, payload string, want int) string {
 		t.Helper()
 		r := httptest.NewRequest("POST", "/api/ai/manage", strings.NewReader(payload))

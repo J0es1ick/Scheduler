@@ -15,7 +15,6 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
-	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 var ordinals = regexp.MustCompile(`(?:^|\s)(перв|втор|трет|четв[её]рт|пят|шест|седьм|восьм|[1-8])(?:[а-яё-]*)\s+(?:пар|занят)`)
@@ -141,7 +140,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 			f["teacher"] = match[1]
 		}
 	}
-	targets, err := t.schedule.PersonalTargets(ctx, t.acct.Owner)
+	targets, err := t.services.Schedule.PersonalTargets(ctx, t.acct.Owner)
 	if err != nil {
 		return Result{}, err
 	}
@@ -209,7 +208,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	}
 	info := dialogue.ContainsAny(lower, "источник", "обновлял", "актуаль", "подробнее")
 	if info {
-		fresh, err := postgres.NewUniversityRepository(t.DB).GetSourceFreshness(ctx, u.ID)
+		fresh, err := t.services.Universities.GetSourceFreshness(ctx, u.ID)
 		if err != nil {
 			return Result{}, err
 		}
@@ -219,8 +218,8 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		} else {
 			text += "\nДата публикации неизвестна"
 		}
-		var attempt *time.Time
-		if err = t.DB.GetContext(ctx, &attempt, "SELECT max(last_run_at) FROM data_sources WHERE university_id=$1 AND lifecycle_status='active'", u.ID); err != nil {
+		attempt, err := t.Store.LastAttempt(ctx, u.ID)
+		if err != nil {
 			return Result{}, err
 		}
 		if attempt != nil {
@@ -311,7 +310,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	data := map[time.Time][]domain.Lesson{}
 	if own {
 		var agenda *scheduling.PersonalAgenda
-		agenda, err = t.schedule.PersonalAgenda(ctx, t.acct.Owner, target.ID, date, until)
+		agenda, err = t.services.Schedule.PersonalAgenda(ctx, t.acct.Owner, target.ID, date, until)
 		if err == nil {
 			for _, d := range agenda.Days {
 				at, _ := time.Parse(time.DateOnly, d.Date)
@@ -323,17 +322,17 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 			}
 		}
 	} else if room != "" {
-		data, err = t.schedule.GetScheduleForRoomRange(ctx, u.ID, room, date, until)
+		data, err = t.services.Schedule.GetScheduleForRoomRange(ctx, u.ID, room, date, until)
 	} else if target.Role == domain.RoleTeacher {
-		data, err = t.schedule.GetScheduleForTeacherRange(ctx, u.ID, target.Name, date, until)
+		data, err = t.services.Schedule.GetScheduleForTeacherRange(ctx, u.ID, target.Name, date, until)
 	} else {
-		data, err = t.schedule.GetScheduleForGroupRange(ctx, target.ID, date, until)
+		data, err = t.services.Schedule.GetScheduleForGroupRange(ctx, target.ID, date, until)
 	}
 	if err != nil {
 		return Result{}, err
 	}
 	if q.Subject != "" {
-		names, err := t.schedule.DisciplineNames(ctx, u.ID)
+		names, err := t.services.Schedule.DisciplineNames(ctx, u.ID)
 		if err != nil {
 			return Result{}, err
 		}

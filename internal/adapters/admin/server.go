@@ -17,6 +17,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/application/scheduling"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
 )
 
@@ -115,7 +116,7 @@ func NewServer(store *adminstore.Store, auth *AuthManager, parser *ingestion.Par
 		server.personalAuth.sessionCookie = "scheduler_personal_session"
 		server.personalAuth.UseSessionStore(store.PersonalSessions())
 		server.personalSchedule = postgres.NewScheduleService(store.DB(), messenger.Scope{})
-		server.ai = &assistant.Engine{DB: store.DB(), Parser: opts.Assistant}
+		server.ai = &assistant.Engine{Store: aistore.New(store.DB()), Parser: opts.Assistant}
 		server.registerPersonalRoutes(mux)
 		server.registerAIRoutes(mux)
 	}

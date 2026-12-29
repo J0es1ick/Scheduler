@@ -10,13 +10,14 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
 	"github.com/SchedulerTeam/Scheduler/internal/application/backoffice"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 )
 
 func TestSchedulerAIDictionaryScopes(t *testing.T) {
 	db := schedulerDB(t)
 	db.MustExec("INSERT INTO users(id) VALUES ('101')")
 	db.MustExec("INSERT INTO universities(id,name) VALUES ('u1','Университет 1'),('u2','Университет 2')")
-	s := &Server{store: adminstore.NewStore(db), ai: &assistant.Engine{DB: db}}
+	s := &Server{store: adminstore.NewStore(db), ai: &assistant.Engine{Store: aistore.New(db)}}
 	call := func(role, action, university, name string, status int) string {
 		t.Helper()
 		input := backoffice.AIRequest{ID: "граф", Kind: "subject", Value: name, University: university, Action: action}

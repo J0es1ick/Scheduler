@@ -24,6 +24,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 )
 
 func TestPersonalAPIWithRuntimePrivileges(t *testing.T) {
@@ -245,7 +246,7 @@ func TestPersonalAPIWithRuntimePrivileges(t *testing.T) {
 	if err != nil || len(export.PersonalChanges) != 1 || len(export.PersonalSessions) != 1 || len(export.Notes) != 1 {
 		t.Fatalf("bot export privileges: %+v %v", export, err)
 	}
-	engine := assistant.Engine{DB: botDB}
+	engine := assistant.Engine{Store: aistore.New(botDB)}
 	if reply, err := engine.Talk(ctx, assistant.Input{ID: "start", Text: "привет", User: user, Surface: "telegram"}); err != nil || reply.Text == "" {
 		t.Fatalf("bot chat permissions %v %v", reply, err)
 	}
