@@ -101,10 +101,18 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 		menu.Reply(rows...)
 		opts.ReplyMarkup = menu
 	}
-	for _, part := range assistant.Parts(r.Text) {
-		if err = c.Send(part, opts); err != nil {
+	parts := assistant.Parts(r.Text)
+	for i, part := range parts {
+		options := opts
+		if i < len(parts)-1 {
+			options = &tele.SendOptions{DisableWebPagePreview: true}
+		}
+		if err = c.Send(part, options); err != nil {
 			return true, err
 		}
+	}
+	if ticket != "" && c.Callback() != nil && c.Message() != nil {
+		_ = h.editTelegramMarkup(ctx, c, c.Message(), &tele.ReplyMarkup{})
 	}
 	for _, file := range r.Files {
 		doc := &tele.Document{File: tele.FromReader(bytes.NewReader(file.Data)), FileName: file.Name}
