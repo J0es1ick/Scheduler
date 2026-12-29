@@ -11,7 +11,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 
-	"github.com/SchedulerTeam/Scheduler/internal/adapters/site"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/sitestore"
 )
 
 func TestPublicSiteRoleCanReadOnlyPublicViews(t *testing.T) {
@@ -27,10 +27,10 @@ func TestPublicSiteRoleCanReadOnlyPublicViews(t *testing.T) {
 	}
 	defer db.Close()
 
-	if err = site.NewStore(db).Ready(ctx); err != nil {
+	if err = sitestore.New(db).Ready(ctx); err != nil {
 		t.Fatalf("public site readiness: %v", err)
 	}
-	if _, err = site.NewStore(db).PublicInfo(ctx, "https://example.test/project", "https://t.me/example"); err != nil {
+	if _, err = sitestore.New(db).PublicInfo(ctx, "https://example.test/project", "https://t.me/example"); err != nil {
 		t.Fatalf("load public information: %v", err)
 	}
 

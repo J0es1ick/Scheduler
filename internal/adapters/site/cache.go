@@ -5,6 +5,8 @@ import (
 	"errors"
 	"sync"
 	"time"
+
+	"github.com/SchedulerTeam/Scheduler/internal/application/publicsite"
 )
 
 const (
@@ -15,7 +17,7 @@ const (
 type publicInfoCache struct {
 	mu sync.Mutex
 
-	value      *PublicInfo
+	value      *publicsite.Info
 	valueUntil time.Time
 	lastErr    error
 	errorUntil time.Time
@@ -30,8 +32,8 @@ func newPublicInfoCache() *publicInfoCache {
 
 func (c *publicInfoCache) Get(
 	ctx context.Context,
-	load func(context.Context) (*PublicInfo, error),
-) (*PublicInfo, error) {
+	load func(context.Context) (*publicsite.Info, error),
+) (*publicsite.Info, error) {
 	for {
 		now := c.now()
 		c.mu.Lock()
@@ -87,7 +89,7 @@ func (c *publicInfoCache) Get(
 	}
 }
 
-func clonePublicInfo(value *PublicInfo) *PublicInfo {
+func clonePublicInfo(value *publicsite.Info) *publicsite.Info {
 	if value == nil {
 		return nil
 	}

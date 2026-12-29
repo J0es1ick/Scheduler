@@ -10,19 +10,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/application/publicsite"
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/siteui"
 )
 
 type Server struct {
-	store      *Store
+	store      publicsite.Store
 	publicInfo *publicInfoCache
 	projectURL string
 	botURL     string
 	handler    http.Handler
 }
 
-func NewServer(store *Store, projectURL, botURL string) (*Server, error) {
+func NewServer(store publicsite.Store, projectURL, botURL string) (*Server, error) {
 	server := &Server{
 		store:      store,
 		publicInfo: newPublicInfoCache(),
@@ -72,7 +73,7 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handlePublicInfo(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	info, err := s.publicInfo.Get(ctx, func(loadContext context.Context) (*PublicInfo, error) {
+	info, err := s.publicInfo.Get(ctx, func(loadContext context.Context) (*publicsite.Info, error) {
 		return s.store.PublicInfo(loadContext, s.projectURL, s.botURL)
 	})
 	if err != nil {

@@ -1,4 +1,4 @@
-package site
+package sitestore
 
 import (
 	"context"
@@ -6,13 +6,15 @@ import (
 	"time"
 
 	"github.com/jmoiron/sqlx"
+
+	"github.com/SchedulerTeam/Scheduler/internal/application/publicsite"
 )
 
 type Store struct {
 	db *sqlx.DB
 }
 
-func NewStore(db *sqlx.DB) *Store {
+func New(db *sqlx.DB) *Store {
 	return &Store{db: db}
 }
 
@@ -36,8 +38,8 @@ func (s *Store) PublicInfo(
 	ctx context.Context,
 	projectURL string,
 	botURL string,
-) (*PublicInfo, error) {
-	result := &PublicInfo{
+) (*publicsite.Info, error) {
+	result := &publicsite.Info{
 		ProjectURL: projectURL,
 		BotURL:     botURL,
 		UpdatedAt:  time.Now(),
@@ -57,13 +59,13 @@ func (s *Store) PublicInfo(
 		result.UniversityNames = []string{}
 	}
 	if err := s.db.SelectContext(ctx, &result.Sources, `
-		SELECT university_name, schedule_url, secure, last_success_at, state
+		SELECT university_name AS universityname, schedule_url AS scheduleurl, secure, last_success_at AS lastsuccessat, state
 		FROM public_site_sources
 		ORDER BY university_name`); err != nil {
 		return nil, fmt.Errorf("load public source status: %w", err)
 	}
 	if result.Sources == nil {
-		result.Sources = []PublicSourceStatus{}
+		result.Sources = []publicsite.SourceStatus{}
 	}
 	return result, nil
 }

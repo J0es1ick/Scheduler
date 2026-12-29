@@ -6,6 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/SchedulerTeam/Scheduler/internal/application/publicsite"
 )
 
 func TestPublicInfoCacheCombinesConcurrentLoads(t *testing.T) {
@@ -13,12 +15,12 @@ func TestPublicInfoCacheCombinesConcurrentLoads(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
 	var calls atomic.Int32
-	loader := func(context.Context) (*PublicInfo, error) {
+	loader := func(context.Context) (*publicsite.Info, error) {
 		if calls.Add(1) == 1 {
 			close(started)
 		}
 		<-release
-		return &PublicInfo{Universities: 2, UniversityNames: []string{"one", "two"}}, nil
+		return &publicsite.Info{Universities: 2, UniversityNames: []string{"one", "two"}}, nil
 	}
 
 	const readers = 8
@@ -54,8 +56,8 @@ func TestPublicInfoCacheExpires(t *testing.T) {
 	now := time.Date(2026, time.August, 4, 12, 0, 0, 0, time.UTC)
 	cache.now = func() time.Time { return now }
 	var calls atomic.Int32
-	loader := func(context.Context) (*PublicInfo, error) {
-		return &PublicInfo{Users: int(calls.Add(1))}, nil
+	loader := func(context.Context) (*publicsite.Info, error) {
+		return &publicsite.Info{Users: int(calls.Add(1))}, nil
 	}
 
 	first, err := cache.Get(context.Background(), loader)

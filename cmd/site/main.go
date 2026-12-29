@@ -16,6 +16,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/sitestore"
 )
 
 func main() {
@@ -37,7 +38,7 @@ func main() {
 	}
 	defer db.Close()
 	siteServer, err := site.NewServer(
-		site.NewStore(db.DB),
+		sitestore.New(db.DB),
 		cfg.ProjectURL,
 		cfg.BotPublicURL,
 	)
