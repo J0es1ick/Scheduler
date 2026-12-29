@@ -1,10 +1,12 @@
 package architecture_test
 
 import (
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -74,4 +76,54 @@ func coreDependency(layer, name string) bool {
 		return false
 	}
 	return true
+}
+
+func TestAdaptersDelegateStorage(t *testing.T) {
+	sqlStatement := regexp.MustCompile("(?is)^\\s*(?:SELECT\\s+|INSERT\\s+INTO\\b|UPDATE\\s+\\w+\\s+SET\\b|DELETE\\s+FROM\\b|WITH\\s+\\w+\\s+AS\\s*\\()")
+	root := filepath.Join("..", "adapters")
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		files := token.NewFileSet()
+		file, err := parser.ParseFile(files, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		adapter, _, _ := strings.Cut(filepath.ToSlash(relative), "/")
+		if adapter == "assistant" || adapter == "maxbot" || adapter == "site" {
+			for _, spec := range file.Imports {
+				name, err := strconv.Unquote(spec.Path.Value)
+				if err != nil {
+					return err
+				}
+				if name == "database/sql" || name == "github.com/jmoiron/sqlx" ||
+					strings.HasPrefix(name, "github.com/jackc/pgx") ||
+					strings.HasPrefix(name, project+"internal/infrastructure/") {
+					t.Errorf("%s must use application ports instead of %s", path, name)
+				}
+			}
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			lit, ok := node.(*ast.BasicLit)
+			if ok && lit.Kind == token.STRING {
+				value, err := strconv.Unquote(lit.Value)
+				if err == nil && sqlStatement.MatchString(value) {
+					t.Errorf("%s contains SQL in an adapter", files.Position(lit.Pos()))
+				}
+			}
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
