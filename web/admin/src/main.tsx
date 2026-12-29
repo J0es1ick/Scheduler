@@ -2,6 +2,7 @@ import "./app/styles/global.css";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App";
+import { initializeTelegram } from "./app/telegram";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 
 const access = window.location.hash.startsWith("#account=") ? window.location.hash.slice(9) : "";
@@ -9,7 +10,8 @@ if (access) window.history.replaceState(null, "", window.location.pathname);
 const Account = lazy(() => import("./pages/account/Account"));
 const PersonalApp = lazy(() => import("./pages/personal/PersonalApp"));
 
-createRoot(document.getElementById("root")!).render(
+const root = createRoot(document.getElementById("root")!);
+const application = (
   <StrictMode>
     <ErrorBoundary>
       {window.location.pathname.replace(/\/$/, "").endsWith("/app") ? (
@@ -20,5 +22,7 @@ createRoot(document.getElementById("root")!).render(
         <App />
       )}
     </ErrorBoundary>
-  </StrictMode>,
+  </StrictMode>
 );
+
+void initializeTelegram().then(() => root.render(application));

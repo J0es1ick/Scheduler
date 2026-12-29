@@ -101,7 +101,36 @@ for (const width of [360, 1280])
     });
   });
 
+test("Telegram SDK loads for a Mini App launch and survives service navigation", async ({ page }) => {
+  await setup(page, true);
+  let requests = 0;
+  await page.route("https://telegram.org/js/telegram-web-app.js", (route) => {
+    requests++;
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: "window.Telegram = { WebApp: { initData: 'fixture', ready() {}, expand() {} } }",
+    });
+  });
+  await page.route("**/api/personal/me", (route) =>
+    route.fulfill({ status: 401, json: { error: "expired" } }),
+  );
+  await page.route("**/api/personal/auth/telegram", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ init_data: "fixture" });
+    return route.fulfill({ json: { id: "42", is_admin: true, targets: [], csrf_token: "fixture" } });
+  });
+  await page.goto("/app#tgWebAppData=fixture");
+  await expect(page.getByRole("heading", { name: "Куда перейдём?" })).toBeVisible();
+  await page.goto("/app?section=schedule");
+  await expect(page.getByRole("heading", { name: "Ваш день" })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
 test("session expiry tells user how to reopen", async ({ page }) => {
+  let sdkRequested = false;
+  await page.route("**/telegram-web-app.js", (route) => {
+    sdkRequested = true;
+    return route.abort();
+  });
   await page.route("**/api/personal/me", (route) =>
     route.fulfill({ status: 401, json: { error: "expired" } }),
   );
@@ -109,6 +138,7 @@ test("session expiry tells user how to reopen", async ({ page }) => {
   await expect(
     page.getByText("Откройте приложение кнопкой «Расписание» в Telegram-боте."),
   ).toBeVisible();
+  expect(sdkRequested).toBe(false);
 });
 
 test("select individual repeats", async ({ page }) => {
