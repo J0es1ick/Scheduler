@@ -4,7 +4,7 @@ import buttonStyles from "../../ui/button/Button.module.css";
 import personalUIStyles from "../personal-shared/PersonalUI.module.css";
 import stateStyles from "../../ui/state/State.module.css";
 import { WeekOverview } from "./week-overview/WeekOverview";
-import { discuss, useRefresh } from "../personal-ai/Chat";
+import { discuss } from "../personal-shared/events";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   NotebookPen,
@@ -19,7 +19,6 @@ import {
   Undo2,
   UserRound,
 } from "lucide-react";
-
 import { LoadingBlock } from "../../ui";
 import {
   dateLabel,
@@ -30,13 +29,12 @@ import {
   type Change,
   type PersonalLesson,
   type Profile,
-  type Schedule,
   type Target,
 } from "../personal-shared/api";
 import { LessonEditor } from "./lesson-editor/LessonEditor";
 import { NowNext } from "../personal-agenda/NowNext";
-
 import { NoteEditor, type Note } from "../personal-notes/Notes";
+import { usePersonalSchedule } from "./usePersonalSchedule";
 
 export function PersonalCalendar({ profile }: { profile: Profile }) {
   const [targetID, setTargetID] = useState(() =>
@@ -127,39 +125,8 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
     item: PersonalLesson;
     note?: Note;
   }>();
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [notesError, setNotesError] = useState(false);
-  const [revision, setRevision] = useState(0);
-  useRefresh("schedule", setRevision);
-  useRefresh("notes", setRevision);
-  useEffect(() => {
-    const refresh = () => setRevision((n) => n + 1);
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, []);
-  const key = `${date}:${revision}`;
-  useEffect(() => {
-    let active = true;
-    void request<Note[]>("notes")
-      .then((items) => {
-        if (active) {
-          setNotes(items);
-          setNotesError(false);
-        }
-      })
-      .catch(() => {
-        if (active) setNotesError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [revision]);
-  const [loaded, setLoaded] = useState<{
-    key: string;
-    date: string;
-    data?: Schedule;
-    error?: string;
-  }>();
+  const { notes, notesError, current, loading, revision, refresh } =
+    usePersonalSchedule(target, date);
   const [editing, setEditing] = useState<{
     publication: string;
     date: string;
@@ -174,29 +141,6 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
     const timeout = window.setTimeout(() => setNotice(""), 6000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
-  useEffect(() => {
-    let active = true;
-    void request<Schedule>(
-      `schedule?${new URLSearchParams({ target: target.id, from: date, to: shiftDate(date, 6) })}`,
-    )
-      .then((data) => {
-        if (active) setLoaded({ key, date, data });
-      })
-      .catch((error) => {
-        if (active)
-          setLoaded((previous) => ({
-            key,
-            date,
-            data: previous?.date === date ? previous.data : undefined,
-            error: error instanceof Error ? error.message : "Расписание недоступно",
-          }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [target.id, date, key]);
-  const current = loaded?.date === date ? loaded : undefined;
-  const loading = loaded?.key !== key;
   const localToday = today(target.timezone);
   const latest = current?.data?.days
     .find((day) => day.date === editing?.date)
@@ -218,7 +162,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
     setActionError("");
     try {
       await request(`changes/${encodeURIComponent(change.id)}?version=${change.version}`, "DELETE");
-      setRevision((n) => n + 1);
+      refresh();
       setNotice("Правка удалена");
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Не удалось удалить");
@@ -245,7 +189,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
         action,
         versions: Object.fromEntries(schedule.review.items.map((item) => [item.id, item.version])),
       });
-      setRevision((n) => n + 1);
+      refresh();
       setNotice(
         action === "keep"
           ? "Правки перенесены на совпавшие слоты. Несовпавшие правки сброшены."
@@ -268,7 +212,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           Не удалось загрузить заметки к занятиям.{" "}
           <button
             className={buttonStyles["text-button"]}
-            onClick={() => setRevision((value) => value + 1)}
+            onClick={refresh}
           >
             Повторить
           </button>
@@ -320,7 +264,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
               aria-label="Обновить расписание"
               disabled={loading}
-              onClick={() => setRevision((n) => n + 1)}
+              onClick={refresh}
             >
               <RefreshCw
                 size={17}
@@ -383,7 +327,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
       {current?.error && (
         <p role="alert" className={personalUIStyles["personal-error"]}>
           {current.error}{" "}
-          <button className={buttonStyles["text-button"]} onClick={() => setRevision((n) => n + 1)}>
+          <button className={buttonStyles["text-button"]} onClick={refresh}>
             Повторить загрузку
           </button>
         </p>
@@ -679,7 +623,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           onClose={() => setNoteEditing(undefined)}
           onSaved={() => {
             setNoteEditing(undefined);
-            setRevision((n) => n + 1);
+            refresh();
             setNotice("Заметка сохранена");
           }}
         />
@@ -698,7 +642,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
           onClose={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined);
-            setRevision((n) => n + 1);
+            refresh();
             setNotice("Правка сохранена. Расписание в боте тоже обновлено.");
           }}
         />

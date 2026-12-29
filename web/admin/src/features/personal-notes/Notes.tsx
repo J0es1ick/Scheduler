@@ -1,4 +1,4 @@
-import { useRefresh } from "../personal-ai/Chat";
+import { useRefresh } from "../personal-shared/events";
 import stateStyles from "../../ui/state/State.module.css";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./Notes.module.css";

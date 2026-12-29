@@ -1,9 +1,9 @@
+import { announceChanges, type Selection } from "../personal-shared/events";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { MessagesSquare, RotateCcw, ArrowUp, X } from "lucide-react";
 import { request, login, PersonalError, type Profile } from "../personal-shared/api";
 import styles from "./Chat.module.css";
 
-type Selection = { target: string; lesson: string; date: string; label: string };
 type Reply = {
   text: string;
   ticket?: string;
@@ -20,18 +20,7 @@ type Input = {
   lesson?: string;
   date?: string;
 };
-export function discuss(detail: Selection) {
-  window.dispatchEvent(new CustomEvent("scheduler:discuss", { detail }));
-}
-export function useRefresh(section: string, refresh: React.Dispatch<React.SetStateAction<number>>) {
-  useEffect(() => {
-    function receive(e: Event) {
-      if ((e as CustomEvent<string[]>).detail.includes(section)) refresh((v) => v + 1);
-    }
-    window.addEventListener("scheduler:changed", receive);
-    return () => window.removeEventListener("scheduler:changed", receive);
-  }, [section, refresh]);
-}
+
 function download(file: { Name: string; Data: string }) {
   const url = URL.createObjectURL(
     new Blob([Uint8Array.from(atob(file.Data), (x) => x.charCodeAt(0))]),
@@ -137,7 +126,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
       if (text === draft) setDraft("");
       if (text === "Начать заново" || reply.changed?.length) select(undefined);
       if (reply.changed?.length) {
-        window.dispatchEvent(new CustomEvent("scheduler:changed", { detail: reply.changed }));
+        announceChanges(reply.changed);
         if (reply.changed.includes("profile"))
           void login()
             .then((p) => {

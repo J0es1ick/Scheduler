@@ -1,4 +1,4 @@
-import { useRefresh } from "../personal-ai/Chat";
+import { useRefresh } from "../personal-shared/events";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./NotificationCenter.module.css";
 import buttonStyles from "../../ui/button/Button.module.css";
