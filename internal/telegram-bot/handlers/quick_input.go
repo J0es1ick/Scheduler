@@ -65,6 +65,9 @@ func parseQuickInput(value string) quickInput {
 		return quickInput{kind: quickInputOffset, value: strconv.Itoa(offset)}
 	}
 	if quickIntegerPattern.MatchString(lower) {
+		if searchtext.IsGroupNumber(lower) {
+			return quickInput{kind: quickInputGroup, value: lower}
+		}
 		return quickInput{}
 	}
 	if quickDatePattern.MatchString(lower) {

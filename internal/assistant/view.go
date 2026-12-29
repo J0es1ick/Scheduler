@@ -13,7 +13,7 @@ import (
 	"github.com/J0es1ick/Scheduler/internal/helpers"
 	"github.com/J0es1ick/Scheduler/internal/repository"
 	"github.com/J0es1ick/Scheduler/internal/scheduleview"
-
+	"github.com/J0es1ick/Scheduler/internal/searchtext"
 	"github.com/J0es1ick/Scheduler/internal/service"
 )
 
@@ -50,7 +50,9 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	}
 	nextRequest, continuation := m.FollowUp(t.Text, t.now)
 	continuation = continuation && !personal && !support && !contains(lower, "по парам", "покажи расписание")
-	if v, err := strconv.Atoi(lower); err == nil && !continuation {
+	if !continuation && searchtext.IsGroupNumber(lower) && t.Lesson == "" && t.Target == "" {
+		f["group"] = lower
+	} else if v, err := strconv.Atoi(lower); err == nil && !continuation {
 		if v < -7 || v > 7 {
 			return say("Это номер группы или аудитории? Уточните запрос."), nil
 		}
@@ -148,6 +150,9 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	if group != "" {
 		g, choices, err := t.group(ctx, u.ID, group)
 		if err != nil || g == nil {
+			if err == nil && group == lower && searchtext.IsGroupNumber(lower) && len(choices.Choices) == 0 {
+				return say("Это номер группы или аудитории? Уточните запрос."), nil
+			}
 			if !personal && !support {
 				t.offer(u.ID, choices, false, false, false)
 			}

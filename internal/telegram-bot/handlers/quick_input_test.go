@@ -27,6 +27,7 @@ func TestParseQuickInput(t *testing.T) {
 		{input: "0", kind: quickInputOffset, value: "0"},
 		{input: "2", kind: quickInputOffset, value: "2"},
 		{input: "7", kind: quickInputOffset, value: "7"},
+		{input: "147", kind: quickInputGroup, value: "147"},
 		{input: "4-185", kind: quickInputGroup, value: "4-185"},
 		{input: "4/185", kind: quickInputGroup, value: "4/185"},
 		{input: `4\185`, kind: quickInputGroup, value: `4\185`},

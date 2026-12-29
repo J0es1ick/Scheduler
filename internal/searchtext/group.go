@@ -9,6 +9,12 @@ import (
 
 var groupPattern = regexp.MustCompile(`^[\p{L}\p{N}/\\№_. –—-]+$`)
 
+var groupNumber = regexp.MustCompile(`^[0-9]{2,6}$`)
+
+func IsGroupNumber(value string) bool {
+	return groupNumber.MatchString(value)
+}
+
 func LooksLikeGroup(value string) bool {
 	return len([]rune(value)) <= 80 && strings.IndexFunc(value, func(r rune) bool { return r >= '0' && r <= '9' }) >= 0 &&
 		strings.IndexFunc(value, func(r rune) bool { return unicode.IsLetter(r) || strings.ContainsRune("/\\-–— _.", r) }) >= 0 &&
