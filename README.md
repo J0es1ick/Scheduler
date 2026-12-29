@@ -42,8 +42,8 @@
 
 | Вуз | Расписание | Реализация |
 | --- | --- | --- |
-| ИГХТУ | [Ивановский государственный химико-технологический университет](https://www.isuct.ru/student/schedule) | [Адаптер ИГХТУ](internal/scraper/isuct) |
-| ИГЭУ | [Ивановский государственный энергетический университет](http://schedule.ispu.ru/) | [Адаптер ИГЭУ](internal/scraper/ispu) |
+| ИГХТУ | [Ивановский государственный химико-технологический университет](https://www.isuct.ru/student/schedule) | [Адаптер ИГХТУ](internal/infrastructure/scraper/isuct) |
+| ИГЭУ | [Ивановский государственный энергетический университет](http://schedule.ispu.ru/) | [Адаптер ИГЭУ](internal/infrastructure/scraper/ispu) |
 | ИВГПУ | [Ивановский государственный политехнический университет](https://ivgpu.ru/raspisanie) | [Управляемый парсер](integrations/ivgpu) |
 
 Текущий статус источников доступен в `/sources`. Если заметили неточность, откройте нужный день и нажмите `/report`. Чтобы добавить вуз, [предложите источник](https://github.com/SchedulerTeam/Scheduler/issues/new?template=university.yml) или пришлите ссылку через `/hotline`.
@@ -54,9 +54,10 @@
 
 | Компонент | Где смотреть |
 | --- | --- |
-| Бот и интеграции с мессенджерами | [Telegram](internal/telegram-bot) · [MAX](internal/maxbot) · [Вход в миниапп](internal/miniapp) |
+| [Архитектура и границы модулей](docs/architecture.md) | [Предметная область](internal/domain) · [Сценарии](internal/application) · [Адаптеры](internal/adapters) · [Инфраструктура](internal/infrastructure) |
+| Бот и интеграции с мессенджерами | [Telegram](internal/adapters/telegram) · [MAX](internal/adapters/maxbot) · [Вход в миниапп](internal/adapters/miniapp) |
 | Личное расписание, админка и сайт | [React и TypeScript](web/admin/src) · [Личный кабинет](web/admin/src/pages/personal) · [Публичный сайт](web/site/src) |
-| Scheduler AI | [Модель и обучение на Python](ai) · [Диалоги и действия на Go](internal/assistant) · [Настройка](docs/operations.md#scheduler-ai) |
+| Scheduler AI | [Модель и обучение на Python](ai) · [Контекст диалога](internal/application/dialogue) · [Выполнение действий](internal/adapters/assistant) · [Настройка](docs/operations.md#scheduler-ai) |
 | Данные и эксплуатация | [Миграции](migration) · [Эксплуатация и резервные копии](docs/operations.md) · [Проверка релиза](docs/release-checklist.md) |
 
 Для нового источника начните с [руководства по парсерам](docs/managed-parsers.md) и [Parser SDK](parser/v1). Можно также передать готовый JSON по HTTPS или подключить [внешний API](docs/connector-api.md) через [Go SDK](connector/v1) или [Python SDK](sdk/python). Контракт описан в [JSON Schema](docs/schema/schedule-snapshot-v1.json) и [OpenAPI](docs/openapi/connector-v1.yaml).

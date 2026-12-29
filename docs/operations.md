@@ -268,7 +268,7 @@ PostgreSQL, поэтому незавершённый обход продолж�
 
 ```powershell
 $env:TEST_DATABASE_URL = "postgres://postgres:password@127.0.0.1:55432/scheduler_test?sslmode=disable"
-go test -p 1 -tags=integration ./internal/database ./internal/repository ./internal/admin ./internal/connectorapi ./internal/site -count=1
+go test -p 1 -tags=integration ./internal/infrastructure/database ./internal/infrastructure/postgres ./internal/adapters/admin ./internal/adapters/connectorapi ./internal/adapters/site -count=1
 ```
 
 Интеграционный тест создаёт временные записи и удаляет их после проверки, но запускать его против

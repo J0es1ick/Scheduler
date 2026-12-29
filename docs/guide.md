@@ -451,14 +451,14 @@ python -m unittest discover -s ai/tests -v
 
 ```powershell
 $env:ISUCT_INTEGRATION_TEST='1'
-go test ./internal/scraper/isuct -run TestLiveISUCTAdapter -v -count=1
+go test ./internal/infrastructure/scraper/isuct -run TestLiveISUCTAdapter -v -count=1
 ```
 
 Живой тест ИГЭУ:
 
 ```powershell
 $env:ISPU_INTEGRATION_TEST='1'
-go test ./internal/scraper/ispu -run TestLiveISPUAdapter -v -count=1
+go test ./internal/infrastructure/scraper/ispu -run TestLiveISPUAdapter -v -count=1
 ```
 
 На сайте ИГХТУ автодополнение работает только через POST и
