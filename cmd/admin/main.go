@@ -10,21 +10,24 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/SchedulerTeam/Scheduler/integrations/ivgpu"
-	"github.com/SchedulerTeam/Scheduler/internal/admin"
-	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/admin"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/connectorapi"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/maxbot"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/bootstrap/parserruntime"
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/connectorapi"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/logging"
-	"github.com/SchedulerTeam/Scheduler/internal/maxbot"
-	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
-	"github.com/SchedulerTeam/Scheduler/internal/servicelogs"
-	"github.com/SchedulerTeam/Scheduler/internal/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/logging"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/adminstore"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/connectors"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/servicelogs"
 	managed "github.com/SchedulerTeam/Scheduler/parser/v1"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
@@ -62,7 +65,7 @@ func main() {
 	}
 	cancel()
 
-	snapshotRepo := repository.NewParserSnapshotRepository(db.DB)
+	snapshotRepo := postgres.NewParserSnapshotRepository(db.DB)
 	reconciliationCtx, reconciliationCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	if err = snapshotRepo.EnsureNoPendingPublicationReconciliations(reconciliationCtx); err != nil {
 		reconciliationCancel()
@@ -71,11 +74,11 @@ func main() {
 	}
 	reconciliationCancel()
 	parserService := parserruntime.New(db.DB)
-	connectorRepository := repository.NewConnectorRepository(db.DB)
+	connectorRepository := connectors.NewConnectorRepository(db.DB)
 	connectorService := connectorapi.NewService(connectorRepository, parserService)
 	connectorServer := connectorapi.NewServer(connectorRepository)
 
-	store := admin.NewStore(db.DB)
+	store := adminstore.NewStore(db.DB)
 	cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	err = store.PurgeAccessKeySessions(cleanupCtx)
 	cleanupCancel()
@@ -185,7 +188,7 @@ func main() {
 	}
 }
 
-func startAdminRetention(ctx context.Context, store *admin.Store) <-chan struct{} {
+func startAdminRetention(ctx context.Context, store *adminstore.Store) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

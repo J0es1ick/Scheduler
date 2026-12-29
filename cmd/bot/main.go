@@ -8,33 +8,22 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/assistant"
-	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
-	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/logging"
-	"github.com/SchedulerTeam/Scheduler/internal/messenger"
-	"github.com/SchedulerTeam/Scheduler/internal/miniapp"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
-	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/repository/operations"
-	supportrepo "github.com/SchedulerTeam/Scheduler/internal/repository/support"
-	"github.com/SchedulerTeam/Scheduler/internal/service"
-	catalogservice "github.com/SchedulerTeam/Scheduler/internal/service/catalog"
-	metricsservice "github.com/SchedulerTeam/Scheduler/internal/service/metrics"
-	profileservice "github.com/SchedulerTeam/Scheduler/internal/service/profiles"
-	supportservice "github.com/SchedulerTeam/Scheduler/internal/service/support"
-	botpkg "github.com/SchedulerTeam/Scheduler/internal/telegram-bot"
-	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/handlers"
-	"github.com/SchedulerTeam/Scheduler/internal/telegram-bot/state"
-	"github.com/SchedulerTeam/Scheduler/internal/telegramlimit"
-	"github.com/SchedulerTeam/Scheduler/internal/worker"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	tgbotapi "gopkg.in/telebot.v3"
+
+	botpkg "github.com/SchedulerTeam/Scheduler/internal/adapters/telegram"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/state"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/logging"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/delivery"
+	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/operations"
 )
 
 func main() {
@@ -82,13 +71,13 @@ func main() {
 		telegramlimit.DefaultGlobalInterval,
 		telegramlimit.DefaultRecipientInterval,
 	)
-	userRepo := repository.NewUserRepository(db.DB)
 	stateManager := state.NewManagerWithTTL(time.Duration(cfg.BotStateTTLMinutes) * time.Minute)
+	app := newTelegramRuntime(db.DB, cfg, stateManager, telegramLimiter)
 	telegramHTTPClient := newTelegramHTTPClient(telegramLimiter)
 	bot, err := tgbotapi.NewBot(tgbotapi.Settings{
 		URL:     cfg.BotTelegramAPIURL,
 		Token:   cfg.BotToken,
-		OnError: telegramErrorHandler(telegramLimiter, botpkg.EnforceUserRestrictions(ctx, userRepo, stateManager)),
+		OnError: telegramErrorHandler(telegramLimiter, botpkg.EnforceUserRestrictions(ctx, app.users, stateManager)),
 		Client:  telegramHTTPClient,
 	})
 	if err != nil {
@@ -102,54 +91,23 @@ func main() {
 	}
 	slog.Info("telegram bot identity configured", "username", botUsername)
 
-	// --- Репозитории ---
-	lessonRepo := repository.NewLessonRepository(db.DB)
-	semesterRepo := repository.NewSemesterRepository(db.DB)
-	groupRepo := repository.NewGroupRepository(db.DB)
-	universityRepo := repository.NewUniversityRepository(db.DB)
-	subscriptionRepo := repository.NewSubscriptionRepository(db.DB)
-	supportRequestRepo := supportrepo.NewSupportRequestRepository(db.DB)
-	metricsRepo := operationsrepo.NewMetricsRepository(db.DB)
-	chatProfileRepo := repository.NewChatProfileRepository(db.DB)
-	reminderRepo := repository.NewReminderRepository(db.DB)
+	reminderRepo := delivery.NewReminderRepository(db.DB)
 	workerStatusRepo := operationsrepo.NewWorkerStatusRepository(db.DB)
-	notificationRepo := repository.NewNotificationRepository(db.DB)
-
-	// --- Сервисы ---
-	scheduleService := service.NewScheduleService(lessonRepo, semesterRepo, groupRepo)
-	userService := profileservice.NewUserService(userRepo)
-	subscriptionService := service.NewSubscriptionService(subscriptionRepo)
-	supportRequestService := supportservice.NewSupportRequestService(supportRequestRepo)
-	metricsService := metricsservice.NewMetricsService(metricsRepo)
-	chatProfileService := profileservice.NewChatProfileService(chatProfileRepo)
-	groupService := catalogservice.NewGroupService(groupRepo)
-	universityService := catalogservice.NewUniversityService(universityRepo)
-	scope := messenger.Scope{DB: db.DB, Channel: messenger.Telegram}
-	universityService.Scope = scope
-	groupService.Scope = scope
-	scheduleService.Scope = scope
-	// --- Telegram ---
+	notificationRepo := delivery.NewNotificationRepository(db.DB)
 	stateCleanupDone := stateManager.StartCleanup(ctx, time.Minute)
-	handler := handlers.NewHandler(
-		scheduleService, userService, groupService,
-		universityService, stateManager, subscriptionService, supportRequestService,
-		metricsService, chatProfileService, telegramLimiter, cfg.Admin.PublicURL, cfg.ProjectURL,
-	)
-	handler.Assistant = assistant.Connect(cfg.AssistantPort, cfg.AssistantSocket)
-	handler.AI = &assistant.Engine{DB: db.DB, Parser: handler.Assistant, PublicURL: cfg.Admin.PublicURL}
 	handlerTracker := botpkg.NewHandlerTracker()
 	bot.Use(
 		botpkg.RecoverPanics(),
-		requireTelegram(ctx, scope),
-		botpkg.EnforceUserRestrictions(ctx, userRepo, stateManager),
+		requireTelegram(ctx, app.scope),
+		botpkg.EnforceUserRestrictions(ctx, app.users, stateManager),
 		handlerTracker.Middleware(),
 		botpkg.SerializeBySender(cfg.BotMaxPendingPerSender),
 		botpkg.LimitConcurrent(cfg.BotMaxConcurrentHandlers),
-		botpkg.EnforceUserRestrictions(ctx, userRepo, stateManager),
+		botpkg.EnforceUserRestrictions(ctx, app.users, stateManager),
 		botpkg.CommandStatePolicy(stateManager),
-		botpkg.LimitOutboundByRecipient(ctx, telegramLimiter, userRepo),
+		botpkg.LimitOutboundByRecipient(ctx, telegramLimiter, app.users),
 	)
-	commandsReady := botpkg.Register(ctx, bot, handler)
+	commandsReady := botpkg.Register(ctx, bot, app.handler)
 
 	workerMonitor := worker.NewMonitor()
 	workerMonitor.Register(worker.DailyWorkerName, 2*time.Minute)
@@ -181,28 +139,27 @@ func main() {
 		}
 	}()
 
-	dailyDone := worker.NewDailyWorker(repository.NewDailyRepository(db.DB), workerStatusRepo).Start(ctx, workerMonitor)
+	dailyDone := worker.NewDailyWorker(delivery.NewDailyRepository(db.DB), workerStatusRepo).Start(ctx, workerMonitor)
 	reminderWorker := worker.NewReminderWorker(
 		reminderRepo,
 		workerStatusRepo,
-		scheduleService,
+		app.schedule,
 		30*time.Second,
 	)
 	reminderDone := reminderWorker.Start(ctx, workerMonitor)
 	notificationWorker := worker.NewNotificationWorker(notificationRepo, bot,
 		time.Duration(cfg.NotificationPollSeconds)*time.Second,
 		worker.NotificationOptions{
-			DailySchedule:   handler.PrepareDailySchedule,
-			DescribeChanges: scheduleService.DescribeNotifications,
-			Schedule:        scheduleService,
+			DailySchedule:   app.handler.PrepareDailySchedule,
+			DescribeChanges: app.schedule.DescribeNotifications,
+			Schedule:        app.schedule,
 			BatchSize:       cfg.NotificationBatchSize,
 			MaxBatches:      cfg.NotificationMaxBatches,
 			Limiter:         telegramLimiter,
 		})
 	notificationDone := notificationWorker.Start(ctx, workerMonitor)
-	go keepAdminMenusConfigured(ctx, bot, userRepo, cfg.Admin.PublicURL, telegramLimiter, scope)
+	go keepAdminMenusConfigured(ctx, bot, app.users, cfg.Admin.PublicURL, telegramLimiter, app.scope)
 
-	// --- Бот ---
 	health.SetPolling(true)
 	go func() {
 		slog.Info("bot started")
@@ -238,13 +195,6 @@ func main() {
 	slog.Info("bot stopped")
 }
 
-func newTelegramHTTPClient(limiter *telegramlimit.Limiter) *http.Client {
-	return &http.Client{
-		Timeout:   25 * time.Second,
-		Transport: telegramlimit.NewTransport(http.DefaultTransport, limiter),
-	}
-}
-
 func waitForBackgroundTasks(ctx context.Context, tasks ...<-chan struct{}) error {
 	for _, done := range tasks {
 		if done == nil {
@@ -257,155 +207,4 @@ func waitForBackgroundTasks(ctx context.Context, tasks ...<-chan struct{}) error
 		}
 	}
 	return nil
-}
-
-func keepAdminMenusConfigured(
-	ctx context.Context,
-	bot *tgbotapi.Bot,
-	users *repository.UserRepository,
-	publicURL string,
-	limiter *telegramlimit.Limiter,
-	scope messenger.Scope,
-) {
-	const syncInterval = 30 * time.Second
-	if _, err := miniapp.EditorURL(publicURL); err != nil {
-		slog.Warn("Mini App menu is disabled until ADMIN_PUBLIC_URL is a public HTTPS URL")
-		return
-	}
-	firstSync := true
-	for {
-		enabled, err := scope.Enabled(ctx)
-		if err != nil {
-			slog.Warn("Telegram menu settings unavailable")
-		} else if enabled && configureAdminMenus(ctx, bot, users, publicURL, limiter) {
-			if firstSync {
-				slog.Info("Mini App menu configured for administrators")
-				firstSync = false
-			}
-		} else if enabled {
-			slog.Warn("Telegram API is unavailable; Mini App menu configuration will be retried")
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(syncInterval):
-		}
-	}
-}
-
-func configureAdminMenus(
-	parent context.Context,
-	bot *tgbotapi.Bot,
-	users *repository.UserRepository,
-	publicURL string,
-	limiter *telegramlimit.Limiter,
-) bool {
-	const pageSize = 200
-	regularFingerprint := miniapp.MenuFingerprint(publicURL, false)
-	adminFingerprint := miniapp.MenuFingerprint(publicURL, true)
-	afterID := ""
-	for {
-		pageCtx, cancel := context.WithTimeout(parent, 5*time.Second)
-		items, err := users.GetUsersPendingMenuSync(
-			pageCtx, afterID, pageSize, adminFingerprint, regularFingerprint,
-		)
-		cancel()
-		if err != nil {
-			slog.Warn("load users page for Mini App menu failed", "after_user_id", afterID, "err", err)
-			return false
-		}
-		for _, user := range items {
-			telegramID, parseErr := strconv.ParseInt(user.ID, 10, 64)
-			if parseErr != nil {
-				continue
-			}
-			if err = limiter.Wait(parent, user.ID); err != nil {
-				return false
-			}
-			configureErr := miniapp.ConfigureMenu(
-				bot,
-				&tgbotapi.User{ID: telegramID},
-				publicURL,
-				user.IsAdmin,
-			)
-			if _, limited := limiter.Observe(configureErr); limited {
-				if err = limiter.Wait(parent, user.ID); err != nil {
-					return false
-				}
-				configureErr = miniapp.ConfigureMenu(
-					bot,
-					&tgbotapi.User{ID: telegramID},
-					publicURL,
-					user.IsAdmin,
-				)
-				limiter.Observe(configureErr)
-			}
-			if configureErr != nil {
-				if !permanentTelegramMenuError(configureErr) {
-					slog.Warn("Mini App menu configuration temporarily failed", "user_id", user.ID, "err", configureErr)
-					return false
-				}
-				slog.Debug("Mini App menu cannot be configured for user", "user_id", user.ID, "err", configureErr)
-			}
-			fingerprint := regularFingerprint
-			if user.IsAdmin {
-				fingerprint = adminFingerprint
-			}
-			markCtx, markCancel := context.WithTimeout(parent, 5*time.Second)
-			markErr := users.MarkMenuConfigured(markCtx, user.ID, fingerprint)
-			markCancel()
-			if markErr != nil {
-				slog.Warn("save Mini App menu state failed", "user_id", user.ID, "err", markErr)
-				return false
-			}
-		}
-		if len(items) < pageSize {
-			return true
-		}
-		afterID = items[len(items)-1].ID
-	}
-}
-
-func permanentTelegramMenuError(err error) bool {
-	if err == nil {
-		return false
-	}
-	var telegramError *tgbotapi.Error
-	if errors.As(err, &telegramError) {
-		return telegramError.Code == 400 || telegramError.Code == 403 || telegramError.Code == 404
-	}
-	message := err.Error()
-	return strings.HasSuffix(message, "(400)") ||
-		strings.HasSuffix(message, "(403)") ||
-		strings.HasSuffix(message, "(404)")
-}
-
-func telegramErrorHandler(limiter *telegramlimit.Limiter, guards ...tgbotapi.MiddlewareFunc) func(error, tgbotapi.Context) {
-	return func(err error, ctx tgbotapi.Context) {
-		limiter.Observe(err)
-		handler := func(current tgbotapi.Context) error {
-			botpkg.HandleError(err, current, limiter)
-			return nil
-		}
-		for i := len(guards) - 1; i >= 0; i-- {
-			handler = guards[i](handler)
-		}
-		if guardErr := handler(ctx); guardErr != nil {
-			slog.Error("telegram error response suppressed", "err", guardErr)
-		}
-	}
-}
-
-func requireTelegram(parent context.Context, scope messenger.Scope) tgbotapi.MiddlewareFunc {
-	return func(next tgbotapi.HandlerFunc) tgbotapi.HandlerFunc {
-		return func(current tgbotapi.Context) error {
-			ctx, cancel := context.WithTimeout(parent, 3*time.Second)
-			enabled, err := scope.Enabled(ctx)
-			cancel()
-			if err != nil || !enabled {
-				return err
-			}
-			return next(current)
-		}
-	}
 }

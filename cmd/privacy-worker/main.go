@@ -10,13 +10,14 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/worker"
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/logging"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
-	"github.com/SchedulerTeam/Scheduler/internal/worker"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/logging"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
 )
 
 func main() {
@@ -48,7 +49,7 @@ func main() {
 	monitor := worker.NewMonitor()
 	monitor.Register(worker.PrivacyDeletionWorkerName, 30*time.Second)
 	privacyDone := worker.NewPrivacyDeletionWorker(
-		repository.NewPrivacyDeletionRepository(db.DB),
+		accounts.NewPrivacyDeletionRepository(db.DB),
 		time.Second,
 		25,
 	).Start(ctx, monitor)

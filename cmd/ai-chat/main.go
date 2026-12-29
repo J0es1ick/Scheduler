@@ -14,20 +14,20 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 )
 
 type console struct {
 	send    *json.Encoder
 	receive *json.Decoder
 	version string
-	last    *assistant.Analysis
+	last    *dialogue.Analysis
 	failure error
 }
 
-func (c *console) Parse(_ context.Context, req assistant.Request) (assistant.Analysis, error) {
+func (c *console) Parse(_ context.Context, req dialogue.Request) (dialogue.Analysis, error) {
 	var res struct {
-		assistant.Analysis
+		dialogue.Analysis
 		Error string
 	}
 	err := c.send.Encode(req)
@@ -36,20 +36,20 @@ func (c *console) Parse(_ context.Context, req assistant.Request) (assistant.Ana
 	}
 	if err != nil {
 		c.failure = err
-		return assistant.Analysis{}, err
+		return dialogue.Analysis{}, err
 	}
 	if res.Error != "" {
-		return assistant.Analysis{}, assistant.ErrInvalid
+		return dialogue.Analysis{}, dialogue.ErrInvalid
 	}
 	if res.Version != c.version {
-		return assistant.Analysis{}, assistant.ErrProtocol
+		return dialogue.Analysis{}, dialogue.ErrProtocol
 	}
 	c.last = &res.Analysis
 	return res.Analysis, nil
 }
 
-func (c *console) Rank(_ context.Context, req assistant.CatalogRequest) (assistant.CatalogScores, error) {
-	var result assistant.CatalogScores
+func (c *console) Rank(_ context.Context, req dialogue.CatalogRequest) (dialogue.CatalogScores, error) {
+	var result dialogue.CatalogScores
 	err := c.send.Encode(req)
 	if err == nil {
 		err = c.receive.Decode(&result)
@@ -59,7 +59,7 @@ func (c *console) Rank(_ context.Context, req assistant.CatalogRequest) (assista
 		return result, err
 	}
 	if result.Version != c.version {
-		return result, assistant.ErrProtocol
+		return result, dialogue.ErrProtocol
 	}
 	return result, nil
 }
@@ -111,7 +111,7 @@ func chatAt(c *console, input io.Reader, out io.Writer, debug bool, base time.Ti
 	fmt.Fprintf(out, "Scheduler AI · %s\nУчебный пример · %s · ваша группа 4/147\nДанные вымышлены. Подключения к ботам и базе нет.\n%s\n", c.version[:10], base.Format("02.01.2006, 15:04"), help)
 	reader := bufio.NewScanner(input)
 	start := time.Now()
-	var memory assistant.DayMemory
+	var memory dialogue.DayMemory
 	for {
 		fmt.Fprint(out, "\nВы › ")
 		if !reader.Scan() {
@@ -124,7 +124,7 @@ func chatAt(c *console, input io.Reader, out io.Writer, debug bool, base time.Ti
 		case "/exit", "/quit":
 			return nil
 		case "/reset", "/start":
-			memory = assistant.DayMemory{}
+			memory = dialogue.DayMemory{}
 			fmt.Fprintln(out, "Контекст сброшен.")
 			continue
 		case "/debug":

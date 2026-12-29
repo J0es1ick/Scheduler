@@ -7,9 +7,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
 	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 )
 
 func main() {

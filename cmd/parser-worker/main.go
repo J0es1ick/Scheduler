@@ -10,14 +10,15 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/worker"
+	"github.com/SchedulerTeam/Scheduler/internal/bootstrap/parserruntime"
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/logging"
-	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
-	"github.com/SchedulerTeam/Scheduler/internal/worker"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/logging"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 const parserTickInterval = 5 * time.Minute
@@ -40,7 +41,7 @@ func main() {
 
 	verifyCtx, verifyCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	if err = database.VerifyMigrations(verifyCtx, db.DB); err == nil {
-		err = repository.NewParserSnapshotRepository(db.DB).EnsureNoPendingPublicationReconciliations(verifyCtx)
+		err = postgres.NewParserSnapshotRepository(db.DB).EnsureNoPendingPublicationReconciliations(verifyCtx)
 	}
 	verifyCancel()
 	if err != nil {

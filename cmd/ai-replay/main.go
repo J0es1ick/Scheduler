@@ -9,10 +9,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
-	"github.com/SchedulerTeam/Scheduler/internal/helpers"
-	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
+	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 )
 
 type bridge struct {
@@ -22,16 +22,16 @@ type bridge struct {
 	err     error
 }
 
-func (b *bridge) Parse(_ context.Context, req assistant.Request) (assistant.Analysis, error) {
-	var result assistant.Analysis
+func (b *bridge) Parse(_ context.Context, req dialogue.Request) (dialogue.Analysis, error) {
+	var result dialogue.Analysis
 	if b.err = b.out.Encode(req); b.err == nil {
 		b.err = b.in.Decode(&result)
 	}
 	return result, b.err
 }
 
-func (b *bridge) Rank(_ context.Context, req assistant.CatalogRequest) (assistant.CatalogScores, error) {
-	var result assistant.CatalogScores
+func (b *bridge) Rank(_ context.Context, req dialogue.CatalogRequest) (dialogue.CatalogScores, error) {
+	var result dialogue.CatalogScores
 	if b.err = b.out.Encode(req); b.err == nil {
 		b.err = b.in.Decode(&result)
 	}
@@ -47,7 +47,7 @@ type timetable map[string]map[int][]sessionLesson
 func (s timetable) forGroup(group string, now time.Time) map[time.Time][]domain.Lesson {
 	data := map[time.Time][]domain.Lesson{}
 	for offset, lessons := range s[searchtext.TokenKey(group)] {
-		date := helpers.NormalizeDate(now.AddDate(0, 0, offset))
+		date := academicdate.NormalizeDate(now.AddDate(0, 0, offset))
 		for _, session := range lessons {
 			l := domain.Lesson{Subject: session.Subject, TimeStart: session.Start, TimeEnd: session.End}
 			data[date] = append(data[date], l)
@@ -61,7 +61,7 @@ type outcome struct {
 	Prompt   string   `json:",omitempty"`
 	Options  []string `json:",omitempty"`
 	Matched  []string `json:",omitempty"`
-	Query    assistant.DayQuery
+	Query    dialogue.DayQuery
 	Resolved bool
 }
 
@@ -69,7 +69,7 @@ func (b *bridge) run() error {
 	defaultTime := time.Date(2026, 12, 21, 10, 5, 0, 0, time.FixedZone("MSK", 10800))
 	days := map[time.Time][]domain.Lesson{}
 	for i := range 7 {
-		days[helpers.NormalizeDate(defaultTime.AddDate(0, 0, i))] = []domain.Lesson{
+		days[academicdate.NormalizeDate(defaultTime.AddDate(0, 0, i))] = []domain.Lesson{
 			{Subject: "Геометрия", TimeStart: "08:00", TimeEnd: "09:30"},
 			{Subject: "Физика", TimeStart: "09:55", TimeEnd: "11:25"},
 			{Subject: "Алгебра", TimeStart: "12:05", TimeEnd: "13:35"},
@@ -108,7 +108,7 @@ func (b *bridge) run() error {
 			}
 			batch.Schedule = normalized
 		}
-		var memory assistant.DayMemory
+		var memory dialogue.DayMemory
 		for _, text := range batch.Messages {
 			req, ok := memory.FollowUp(text, now)
 			if !ok {
@@ -123,7 +123,7 @@ func (b *bridge) run() error {
 			var scheduled []string
 			if batch.Schedule != nil {
 				data = batch.Schedule.forGroup(q.Group, now)
-				scheduled = assistant.ScheduledSubjects(data, now.AddDate(0, 0, q.Offset))
+				scheduled = dialogue.ScheduledSubjects(data, now.AddDate(0, 0, q.Offset))
 			}
 			if ok && resolved && b.catalog && !batch.Legacy {
 				q.Question = memory.SubjectHint(q.Question, text, now)
@@ -155,7 +155,7 @@ func (b *bridge) run() error {
 						}
 					}
 				}
-				answer := assistant.Answer{Date: now.AddDate(0, 0, q.Offset)}
+				answer := dialogue.Answer{Date: now.AddDate(0, 0, q.Offset)}
 				if q.Question.Specific() {
 					answer = q.Question.Answer(data, answer.Date, now, false)
 				}

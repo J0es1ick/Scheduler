@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
-	"github.com/SchedulerTeam/Scheduler/internal/helpers"
-	"github.com/SchedulerTeam/Scheduler/internal/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
+	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 )
 
 func demoLessons() []domain.Lesson {
@@ -33,7 +33,7 @@ func lessons(group string, date time.Time) []domain.Lesson {
 	return slots[:2+seed%3]
 }
 
-func respond(parser assistant.Parser, m assistant.DayMemory, text string, now time.Time) (assistant.DayMemory, string) {
+func respond(parser dialogue.Parser, m dialogue.DayMemory, text string, now time.Time) (dialogue.DayMemory, string) {
 	switch strings.Trim(strings.ToLower(text), " !?.") {
 	case "отмена", "/cancel":
 		m.AwaitSubject = false
@@ -42,13 +42,13 @@ func respond(parser assistant.Parser, m assistant.DayMemory, text string, now ti
 		return m, "Привет! Сегодня " + now.Format("02.01.2006") + ". Спросите меня о расписании."
 	}
 	if strings.Contains(strings.ToLower(text), "по парам") {
-		m = assistant.DayMemory{}
+		m = dialogue.DayMemory{}
 	}
 	req, known := m.FollowUp(text, now)
 	if !known {
 		req, known = m.Parse(context.Background(), parser, text, now)
 	}
-	var q assistant.DayQuery
+	var q dialogue.DayQuery
 	if known {
 		var ok bool
 		q, ok = req.Resolve(now, m)
@@ -76,14 +76,14 @@ func respond(parser assistant.Parser, m assistant.DayMemory, text string, now ti
 	date := now.AddDate(0, 0, q.Offset)
 	days := map[time.Time][]domain.Lesson{}
 	for d := date; !d.After(q.Question.Until(date)); d = d.AddDate(0, 0, 1) {
-		days[helpers.NormalizeDate(d)] = lessons(group, d)
+		days[academicdate.NormalizeDate(d)] = lessons(group, d)
 	}
 	if q.Question.Subject != "" {
 		var names []string
 		for _, lesson := range demoLessons() {
 			names = append(names, lesson.Subject)
 		}
-		checked, prompt, err := m.VerifySchedule(context.Background(), parser, "", text, q.Question, names, assistant.ScheduledSubjects(days, date))
+		checked, prompt, err := m.VerifySchedule(context.Background(), parser, "", text, q.Question, names, dialogue.ScheduledSubjects(days, date))
 		if err != nil {
 			return m, "Не удалось проверить дисциплину."
 		}
@@ -92,12 +92,12 @@ func respond(parser assistant.Parser, m assistant.DayMemory, text string, now ti
 		}
 		q.Question = checked
 	}
-	answer := assistant.Answer{Date: date}
+	answer := dialogue.Answer{Date: date}
 	if q.Question.Specific() {
 		answer = q.Question.Answer(days, date, now, false)
 	} else {
 		var lines []string
-		for _, s := range days[helpers.NormalizeDate(date)] {
+		for _, s := range days[academicdate.NormalizeDate(date)] {
 			lines = append(lines, fmt.Sprintf("%s–%s · %s · %s · %s", s.TimeStart, s.TimeEnd, s.Subject, s.Room, s.Teacher))
 		}
 		answer.Text = strings.Join(lines, "\n")

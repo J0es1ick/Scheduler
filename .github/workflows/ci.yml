@@ -170,8 +170,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd ../.. && SCHEDULER_BROWSER_TEST=1 go test ./internal/admin -run '^TestTelegramFrameBrowser$' -v)
-          (cd ../.. && RELEASE_BROWSER_FIXTURE=1 go test -tags integration ./internal/admin -run '^TestReleaseBrowserFixture$' -v -timeout 20m) > "$RUNNER_TEMP/browser-fixture.log" 2>&1 &
+          (cd ../.. && SCHEDULER_BROWSER_TEST=1 go test ./internal/adapters/admin -run '^TestTelegramFrameBrowser$' -v)
+          (cd ../.. && RELEASE_BROWSER_FIXTURE=1 go test -tags integration ./internal/adapters/admin -run '^TestReleaseBrowserFixture$' -v -timeout 20m) > "$RUNNER_TEMP/browser-fixture.log" 2>&1 &
           fixture_pid=$!
           trap 'kill "$fixture_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/browser-fixture.log"' EXIT
           for attempt in $(seq 1 90); do
@@ -312,7 +312,7 @@ jobs:
             fi
           }
           trap cleanup_test_database EXIT
-          for package in database repository admin connectorapi telegram-bot/handlers maxbot assistant; do
+          for package in infrastructure/database infrastructure/postgres adapters/admin adapters/connectorapi adapters/telegram/handlers adapters/maxbot adapters/assistant; do
             test_database="scheduler_ci_${package//\//_}"
             docker compose exec -T postgres createdb -U postgres "$test_database"
             export TEST_DATABASE_URL="postgres://postgres:ci-superuser-password-long@127.0.0.1:55432/${test_database}?sslmode=disable"
@@ -321,7 +321,7 @@ jobs:
             test_database=""
           done
           unset TEST_DATABASE_URL
-          go test -race -tags=integration ./internal/site -count=1
+          go test -race -tags=integration ./internal/adapters/site -count=1
       - name: Create and restore-verify a backup larger than the restore tmpfs
         run: |
           docker compose stop bot parser-worker privacy-worker admin site

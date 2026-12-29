@@ -6,11 +6,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/parserruntime"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
 	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/SchedulerTeam/Scheduler/internal/bootstrap/parserruntime"
+	"github.com/SchedulerTeam/Scheduler/internal/config"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 func main() {
@@ -35,7 +36,7 @@ func main() {
 		logger.Error("database schema verification failed", "err", err)
 		os.Exit(1)
 	}
-	if err = repository.NewParserSnapshotRepository(db.DB).EnsureNoPendingPublicationReconciliations(ctx); err != nil {
+	if err = postgres.NewParserSnapshotRepository(db.DB).EnsureNoPendingPublicationReconciliations(ctx); err != nil {
 		logger.Error("publication reconciliation verification failed", "err", err)
 		os.Exit(1)
 	}

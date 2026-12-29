@@ -18,7 +18,7 @@ RUN set -eu; \
       go build -trimpath -ldflags="-s -w" -o "/out/$name" "./cmd/$name"; \
     done; \
     for name in admin maxbot assistant; do \
-      go test -c -trimpath -ldflags="-s -w" -o "/out/internal/$name/check" "./internal/$name"; \
+      go test -c -trimpath -ldflags="-s -w" -o "/out/internal/$name/check" "./internal/adapters/$name"; \
     done
 
 FROM python:3.12-slim

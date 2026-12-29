@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SchedulerTeam/Scheduler/internal/telegramlimit"
 	tgbotapi "gopkg.in/telebot.v3"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
 )
 
 func TestPermanentTelegramMenuError(t *testing.T) {

@@ -10,11 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/site"
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/site"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 )
 
 func main() {

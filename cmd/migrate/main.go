@@ -8,11 +8,12 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/SchedulerTeam/Scheduler/internal/buildinfo"
 	"github.com/SchedulerTeam/Scheduler/internal/config"
-	"github.com/SchedulerTeam/Scheduler/internal/database"
-	"github.com/SchedulerTeam/Scheduler/internal/repository"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 )
 
 func main() {
@@ -54,7 +55,7 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	reconciled, err := repository.NewParserSnapshotRepository(db.DB).ReconcilePendingPublications(ctx)
+	reconciled, err := postgres.NewParserSnapshotRepository(db.DB).ReconcilePendingPublications(ctx)
 	if err != nil {
 		logger.Error("publication reconciliation failed", "err", err)
 		os.Exit(1)

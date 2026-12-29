@@ -77,7 +77,7 @@ def verify_runtime(env):
                 return False
         return True
     result = subprocess.run(
-        ["go", "test", "-buildvcs=false", "-count=1", "-p", "1", "-run", tests, *(f"./internal/{name}" for name in packages)],
+        ["go", "test", "-buildvcs=false", "-count=1", "-p", "1", "-run", tests, *(f"./internal/adapters/{name}" for name in packages)],
         env=env,
         timeout=300,
         check=False,
