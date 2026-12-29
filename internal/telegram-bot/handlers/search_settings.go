@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/J0es1ick/Scheduler/internal/domain"
@@ -21,7 +22,7 @@ func (h *Handler) HandleSearchViewSettings(c tele.Context) error {
 	_ = c.Respond()
 	return editOrSend(
 		c,
-		"Формат расписания из поиска\n\nНастройка применяется к расписанию преподавателя, открытому через поиск. По умолчанию используется визуальная таблица.",
+		"Формат расписания из поиска\n\nДля групп и преподавателей из поиска. У ваших подписок и личного расписания преподавателя свой формат.",
 		keyboards.SearchScheduleViewSettings(searchScheduleView(user.SearchScheduleView)),
 	)
 }
@@ -46,6 +47,17 @@ func (h *Handler) HandleSetSearchView(c tele.Context) error {
 		"Формат расписания из поиска сохранён.",
 		keyboards.SearchScheduleViewSettings(format),
 	)
+}
+
+func (h *Handler) publicScheduleView(ctx context.Context, userID string) (domain.ScheduleViewFormat, error) {
+	user, err := h.UserService.GetUser(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	if user == nil {
+		return domain.ScheduleViewVisual, nil
+	}
+	return searchScheduleView(user.SearchScheduleView), nil
 }
 
 func searchScheduleView(format domain.ScheduleViewFormat) domain.ScheduleViewFormat {

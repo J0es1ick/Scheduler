@@ -2,11 +2,14 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/J0es1ick/Scheduler/internal/assistant"
+	"github.com/J0es1ick/Scheduler/internal/domain"
+	"github.com/J0es1ick/Scheduler/internal/telegram-bot/dto"
 	tele "gopkg.in/telebot.v3"
 )
 
@@ -87,6 +90,18 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 	if r.Text == "" {
 		return false, nil
 	}
+	if r.Schedule != nil && len(r.Schedule.Days) > 0 && !isGroupChat(c) {
+		state := h.StateManager.Get(c.Sender().ID)
+		if state == nil || state.Step == "done" {
+			state, err = h.readyState(ctx, c.Sender().ID)
+			if err != nil {
+				return true, sendScheduleLoadError(c, err)
+			}
+			if state != nil {
+				return true, h.sendAssistantSchedule(ctx, c, state, r.Schedule)
+			}
+		}
+	}
 	opts := &tele.SendOptions{DisableWebPagePreview: true}
 	if r.Ticket != "" {
 		menu := &tele.ReplyMarkup{}
@@ -124,4 +139,31 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 		return true, h.finishProfileSetup(c)
 	}
 	return true, nil
+}
+
+func (h *Handler) sendAssistantSchedule(ctx context.Context, c tele.Context, state *dto.UserState, preview *assistant.SchedulePreview) error {
+	var target *scheduleTarget
+	var err error
+	if preview.Target.Role == domain.RoleTeacher {
+		target, err = h.teacherScheduleTarget(ctx, c, preview.Target.UniversityID, preview.Target.Name)
+	} else {
+		target, err = h.groupSearchTarget(ctx, c, state.Role, preview.Target)
+	}
+	if err != nil {
+		return sendScheduleLoadError(c, err)
+	}
+	loc := h.universityLocation(ctx, target.UniversityID)
+	days := make([]dto.DaySchedule, len(preview.Days))
+	for i, day := range preview.Days {
+		days[i] = dto.DaySchedule{Date: dateAtLocation(day.Date, loc), Lessons: day.Lessons}
+	}
+	from := days[0].Date
+	if len(days) == 1 {
+		if target.TeacherName != "" {
+			return h.sendSingleDayForTarget(ctx, c, days[0], target)
+		}
+		return h.sendGroupPreview(ctx, c, state, target, days, from)
+	}
+	menu := scheduleWeekNavigationForTarget(from, target, false, len(days))
+	return h.sendScheduleView(ctx, c, days, target, from, len(days), menu, formatSchedulePeriodHTML(from, len(days)))
 }

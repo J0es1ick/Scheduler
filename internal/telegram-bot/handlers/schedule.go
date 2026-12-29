@@ -957,9 +957,13 @@ func (h *Handler) downloadTarget(
 		if university == nil || !university.IsActive {
 			return nil, errors.New("public university not found")
 		}
+		view, err := h.publicScheduleView(ctx, fmt.Sprint(c.Sender().ID))
+		if err != nil {
+			return nil, err
+		}
 		return &scheduleTarget{
 			GroupID: group.ID, GroupName: group.Name, UniversityID: group.UniversityID,
-			University: university.Name, ViewFormat: domain.ScheduleViewVisual, Public: true,
+			University: university.Name, ViewFormat: view, Public: true,
 		}, nil
 	}
 	if strings.HasPrefix(groupToken, "t") && len(groupToken) == 17 {

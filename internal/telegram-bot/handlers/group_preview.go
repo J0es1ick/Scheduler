@@ -36,26 +36,11 @@ func (h *Handler) showGroupSearch(ctx context.Context, c tele.Context, state *dt
 	if group == nil {
 		return c.Send(qualifiedGroupSuggestionsText(university.Name, groups), back)
 	}
-	target := &scheduleTarget{
-		UserID:  fmt.Sprint(c.Sender().ID),
-		GroupID: group.ID, GroupName: group.Name, UniversityID: university.ID, University: university.Name,
-		ViewFormat: domain.ScheduleViewVisual, Public: true,
-	}
-
-	if day != nil {
-		target.ViewFormat = domain.ScheduleViewCompact
-	}
-	if state.Role == domain.RoleStudent {
-		subscriptions, err := h.SubscriptionService.GetGroupSubscriptions(ctx, target.UserID)
-		if err != nil {
-			return c.Send("Не удалось загрузить настройки расписания.", back)
-		}
-		for _, sub := range subscriptions {
-			if sub.GroupID == group.ID {
-				target.ViewFormat, target.Subgroup, target.Public = sub.ScheduleViewFormat, sub.Subgroup, false
-				break
-			}
-		}
+	target, err := h.groupSearchTarget(ctx, c, state.Role, domain.PersonalTarget{
+		ID: group.ID, Name: group.Name, UniversityID: university.ID, UniversityName: university.Name,
+	})
+	if err != nil {
+		return c.Send("Не удалось загрузить настройки расписания.", back)
 	}
 	state.Step = "done"
 	state.FlowNonce = ""
@@ -77,27 +62,52 @@ func (h *Handler) showGroupSearch(ctx context.Context, c tele.Context, state *dt
 	if len(days) == 0 {
 		days = []dto.DaySchedule{{Date: date}}
 	}
-	menu := &tele.ReplyMarkup{}
-	menu.Inline(menu.Row(menu.Data("Подробнее", "schedule_date", date.Format("2006-01-02"), target.navigationReference())))
-	if state.Role == domain.RoleStudent && state.GroupID != group.ID {
-		state.GroupPreview = dto.GroupPreview{GroupID: group.ID, UniversityID: university.ID, Name: group.Name, CanSubscribe: target.Public}
-		state.FlowNonce = newFlowNonce()
-		actions := &tele.ReplyMarkup{}
-		row := actions.Row()
-		if target.Public {
-			row = append(row, actions.Data("Подписаться", "quick_group", "subscribe", state.FlowNonce))
-		}
-		row = append(row, actions.Data("Сделать основной", "quick_group", "primary", state.FlowNonce))
-		actions.Inline(row)
-		menu.InlineKeyboard = append(actions.InlineKeyboard, menu.InlineKeyboard...)
-	}
-	h.StateManager.Set(c.Sender().ID, state)
-	header := "<b>" + html.EscapeString(university.Name+" · "+group.Name) + "</b>"
-	if err = h.sendScheduleView(ctx, c, days, target, date, 1, menu, header); err != nil {
+	if err := h.sendGroupPreview(ctx, c, state, target, days, date); err != nil {
 		return err
 	}
 	h.rememberAnswer(c, target, assistant.Answer{Date: date}, assistant.Question{}, state.LastDay)
 	return nil
+}
+
+func (h *Handler) groupSearchTarget(ctx context.Context, c tele.Context, role domain.UserRole, group domain.PersonalTarget) (*scheduleTarget, error) {
+	target := &scheduleTarget{
+		UserID: fmt.Sprint(c.Sender().ID), GroupID: group.ID, GroupName: group.Name,
+		UniversityID: group.UniversityID, University: group.UniversityName, Public: true,
+	}
+	if role == domain.RoleStudent {
+		subscriptions, err := h.SubscriptionService.GetGroupSubscriptions(ctx, target.UserID)
+		if err != nil {
+			return nil, err
+		}
+		for _, sub := range subscriptions {
+			if sub.GroupID == group.ID {
+				target.ViewFormat, target.Subgroup, target.Public = sub.ScheduleViewFormat, sub.Subgroup, false
+				return target, nil
+			}
+		}
+	}
+	view, err := h.publicScheduleView(ctx, target.UserID)
+	target.ViewFormat = view
+	return target, err
+}
+
+func (h *Handler) sendGroupPreview(ctx context.Context, c tele.Context, state *dto.UserState, target *scheduleTarget, days []dto.DaySchedule, date time.Time) error {
+	state.FlowNonce = ""
+	state.GroupPreview = dto.GroupPreview{}
+	menu := scheduleDayNavigationForTarget(date, target, false)
+	if state.Role == domain.RoleStudent && state.GroupID != target.GroupID {
+		state.GroupPreview = dto.GroupPreview{GroupID: target.GroupID, UniversityID: target.UniversityID, Name: target.GroupName, CanSubscribe: target.Public}
+		state.FlowNonce = newFlowNonce()
+		row := menu.Row()
+		if target.Public {
+			row = append(row, menu.Data("Подписаться", "quick_group", "subscribe", state.FlowNonce))
+		}
+		row = append(row, menu.Data("Сделать основной", "quick_group", "primary", state.FlowNonce))
+		menu.Inline(row, menu.Row(menu.Data("Подробнее", "schedule_date", date.Format(time.DateOnly), target.navigationReference())))
+	}
+	h.StateManager.Set(c.Sender().ID, state)
+	header := "<b>" + html.EscapeString(target.University+" · "+target.GroupName) + "</b>"
+	return h.sendScheduleView(ctx, c, days, target, date, 1, menu, header)
 }
 
 func (h *Handler) rememberAnswer(c tele.Context, target *scheduleTarget, answer assistant.Answer, question assistant.Question, previous assistant.DayMemory) {

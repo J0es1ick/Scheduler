@@ -9,12 +9,76 @@ import (
 	"testing"
 	"time"
 
+	"github.com/J0es1ick/Scheduler/internal/assistant"
 	"github.com/J0es1ick/Scheduler/internal/domain"
 	"github.com/J0es1ick/Scheduler/internal/repository"
 	"github.com/J0es1ick/Scheduler/internal/telegram-bot/keyboards"
 	"github.com/jackc/pgx/v5"
 	tele "gopkg.in/telebot.v3"
 )
+
+func TestGroupNumberUsesConfiguredScheduleView(t *testing.T) {
+	j := newRuntimeJourney(t)
+	j.onboard(t)
+	if _, err := j.db.ExecContext(j.ctx, `
+		UPDATE ai_settings SET enabled=true,telegram_enabled=true;
+		INSERT INTO groups(id,university_id,name) VALUES ('journey-number','isuct','245');
+		INSERT INTO lessons(id,university_id,semester_id,group_id,day_of_week,time_start,time_end,week_type,subject,teacher,room,type,subgroup)
+		SELECT target||id,university_id,semester_id,target,day_of_week,time_start,time_end,week_type,'Химия',teacher,room,type,subgroup
+		FROM lessons CROSS JOIN (VALUES ('journey-b'), ('journey-number')) AS groups(target)
+		WHERE group_id='journey-a' AND subgroup=0`); err != nil {
+		t.Fatal(err)
+	}
+	j.callback(t, j.h.HandleSetSubscriptionSubgroup, "journey-a|1|0")
+	for _, withAI := range []bool{false, true} {
+		if withAI {
+			j.h.AI = &assistant.Engine{DB: j.botDB, Parser: &scheduleParser{}}
+		}
+		for _, visual := range []bool{false, true} {
+			t.Run(fmt.Sprintf("ai=%t/visual=%t", withAI, visual), func(t *testing.T) {
+				own, search := "compact", "visual"
+				if visual {
+					own, search = search, own
+				}
+				j.callback(t, j.h.HandleSetScheduleView, "journey-a|"+own+"|0")
+				j.callback(t, j.h.HandleSetSearchView, search)
+				check := func(group string, photo bool) {
+					t.Helper()
+					start := len(j.telegram.methods)
+					j.message(t, j.h.HandleTextInput, group, "")
+					methods := j.telegram.methods[start:]
+					if slicesContain(methods, "sendPhoto") != photo || !photo && !slicesContain(methods, "sendMessage") {
+						t.Fatalf("%s: methods %v, text %q", group, methods, j.telegram.text)
+					}
+					j.telegram.requireActions(t, "schedule_date")
+				}
+				check("4/147", visual)
+				if !visual && (!strings.Contains(j.telegram.text, "Предмет подгруппы 1") || strings.Contains(j.telegram.text, "Предмет подгруппы 2")) {
+					t.Fatalf("subgroup filter: %q", j.telegram.text)
+				}
+				check("245", !visual)
+				if j.h.StateManager.Get(42).GroupPreview.GroupID != "journey-number" {
+					t.Fatal("numeric group not selected")
+				}
+				check("4/245", !visual)
+				j.telegram.requireActions(t, "quick_group")
+				start := len(j.telegram.methods)
+				j.telegram.callback(t, j.h.HandleScheduleDateSelect, j.telegram.button(t, "Подробнее"), !visual)
+				methods := j.telegram.methods[start:]
+				if slicesContain(methods, "editMessageMedia") == visual || slicesContain(methods, "editMessageText") != visual {
+					t.Fatalf("navigation format: %v", methods)
+				}
+				j.telegram.requireActions(t, "schedule_date", "open_schedule_exports")
+				if withAI {
+					var target string
+					if err := j.db.GetContext(j.ctx, &target, "SELECT memory->>'Target' FROM ai_dialogs"); err != nil || target != "journey-b" {
+						t.Fatalf("assistant memory: %s, %v", target, err)
+					}
+				}
+			})
+		}
+	}
+}
 
 func TestRuntimeBotUserJourneys(t *testing.T) {
 	j := newRuntimeJourney(t)

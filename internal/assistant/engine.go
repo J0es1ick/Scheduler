@@ -43,12 +43,13 @@ type File struct {
 }
 
 type Result struct {
-	Text       string   `json:"text"`
-	Ticket     string   `json:"ticket,omitempty"`
-	Changed    []string `json:"changed,omitempty"`
-	Choices    []string `json:"choices,omitempty"`
-	Files      []File   `json:"files,omitempty"`
-	University string   `json:"-"`
+	Schedule   *SchedulePreview `json:"-"`
+	Text       string           `json:"text"`
+	Ticket     string           `json:"ticket,omitempty"`
+	Changed    []string         `json:"changed,omitempty"`
+	Choices    []string         `json:"choices,omitempty"`
+	Files      []File           `json:"files,omitempty"`
+	University string           `json:"-"`
 }
 
 type contextState struct {

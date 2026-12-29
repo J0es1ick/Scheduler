@@ -37,6 +37,11 @@ func ordinal(lower string) int {
 	return 0
 }
 
+type SchedulePreview struct {
+	Target domain.PersonalTarget
+	Days   []scheduleview.Day
+}
+
 func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[string]string, personal, support bool) (Result, error) {
 	lower := strings.ToLower(t.Text)
 	date, explicit := requestDate(strings.TrimPrefix(lower, "/"), t.now)
@@ -396,6 +401,10 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		request.Group += " · " + q.Subject
 	}
 	out := say(render(request))
+	if t.Surface == "telegram" && room == "" && q.Subject == "" && (days == 1 || days == 7 || days == 14) {
+		target.UniversityName = u.Name
+		out.Schedule = &SchedulePreview{Target: target, Days: request.Schedule}
+	}
 	if group != "" || target.Primary && f["group"] != "" {
 		if t.acct.Role == "student" && !target.Primary {
 			if !own {
