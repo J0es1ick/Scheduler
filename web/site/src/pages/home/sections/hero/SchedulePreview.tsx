@@ -1,27 +1,28 @@
+import { translate } from "../../../../i18n";
 import { useState } from "react";
 import { Bell, ChevronLeft, ChevronRight, MapPin, PencilLine, Check } from "lucide-react";
 import { PreviewEditor, type Edit, type Sample } from "./preview-editor/PreviewEditor";
 import styles from "./SchedulePreview.module.css";
 
-const days = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница"];
+const days = [translate("Понедельник"), translate("Вторник"), translate("Среда"), translate("Четверг"), translate("Пятница")];
 const slots = [
-  ["08:00", "09:30", "Лекция"],
-  ["09:50", "11:20", "Практика"],
-  ["12:10", "13:40", "Лабораторная"],
+  ["08:00", "09:30", translate("Лекция")],
+  ["09:50", "11:20", translate("Практика")],
+  ["12:10", "13:40", translate("Лабораторная")],
 ];
 const student = [
-  ["Высшая математика", "А-203", "Павлова Е. А."],
-  ["Иностранный язык", "Б-401", "Смирнов А. В."],
-  ["Программирование", "А-312", "Орлова Н. В."],
-  ["Физика", "В-204", "Соколов А. П."],
-  ["Информатика", "Б-110", "Орлова Н. В."],
+  [translate("Высшая математика"), translate("А-203"), translate("Павлова Е. А.")],
+  [translate("Иностранный язык"), translate("Б-401"), translate("Смирнов А. В.")],
+  [translate("Программирование"), translate("А-312"), translate("Орлова Н. В.")],
+  [translate("Физика"), translate("В-204"), translate("Соколов А. П.")],
+  [translate("Информатика"), translate("Б-110"), translate("Орлова Н. В.")],
 ];
 const teacher = [
-  ["Высшая математика", "А-203", "ИВТ-21, ИВТ-22"],
-  ["Математический анализ", "А-102", "ПИ-11"],
-  ["Теория вероятностей", "Б-315", "ИВТ-31"],
-  ["Линейная алгебра", "Б-201", "ПИ-21"],
-  ["Дискретная математика", "А-210", "ИВТ-22"],
+  [translate("Высшая математика"), translate("А-203"), translate("ИВТ-21, ИВТ-22")],
+  [translate("Математический анализ"), translate("А-102"), translate("ПИ-11")],
+  [translate("Теория вероятностей"), translate("Б-315"), translate("ИВТ-31")],
+  [translate("Линейная алгебра"), translate("Б-201"), translate("ПИ-21")],
+  [translate("Дискретная математика"), translate("А-210"), translate("ИВТ-22")],
 ];
 
 export function SchedulePreview() {
@@ -32,27 +33,23 @@ export function SchedulePreview() {
   const [editing, setEditing] = useState<{ key: string; source: HTMLButtonElement; sample: Sample }>();
   const subjects = teaching ? teacher : student;
   return (
-    <div className={styles["public-hero-product"]} aria-label="Пример расписания" data-surface-light>
-      <div className={styles.roles} data-teaching={teaching} role="group" aria-label="Пример для роли">
-        <button aria-pressed={!teaching} onClick={() => setTeaching(false)}>
-          Студент
-        </button>
-        <button aria-pressed={teaching} onClick={() => setTeaching(true)}>
-          Преподаватель
-        </button>
+    <div className={styles["public-hero-product"]} aria-label={translate("Пример расписания")} data-surface-light>
+      <div className={styles.roles} data-teaching={teaching} role="group" aria-label={translate("Пример для роли")}>
+        <button aria-pressed={!teaching} onClick={() => setTeaching(false)}>{translate("Студент")}</button>
+        <button aria-pressed={teaching} onClick={() => setTeaching(true)}>{translate("Преподаватель")}</button>
       </div>
       <div className={styles.date}>
         <div key={day} aria-live="polite">
           <strong>{days[day]}</strong>
-          <span>{teaching ? "Павлова Елена Андреевна" : "Группа ИВТ-21"}</span>
+          <span>{teaching ? translate("Павлова Елена Андреевна") : translate("Группа ИВТ-21")}</span>
         </div>
         <button
-          aria-label="Предыдущий день"
+          aria-label={translate("Предыдущий день")}
           onClick={() => setDay((day + days.length - 1) % days.length)}
         >
           <ChevronLeft size={18} />
         </button>
-        <button aria-label="Следующий день" onClick={() => setDay((day + 1) % days.length)}>
+        <button aria-label={translate("Следующий день")} onClick={() => setDay((day + 1) % days.length)}>
           <ChevronRight size={18} />
         </button>
       </div>
@@ -69,7 +66,7 @@ export function SchedulePreview() {
                 <small>{end}</small>
               </div>
               <div>
-                <span>{edit?.cancelled ? "Отменено для вас" : type}</span>
+                <span>{edit?.cancelled ? translate("Отменено для вас") : type}</span>
                 <h3>{subject}</h3>
                 <small>
                   <MapPin size={13} />
@@ -82,8 +79,8 @@ export function SchedulePreview() {
                 type="button"
                 className={styles.edit}
                 aria-haspopup="dialog"
-                aria-label={"Изменить занятие «" + subject + "»"}
-                title="Попробовать личную правку"
+                aria-label={translate("Изменить занятие «") + subject + "»"}
+                title={translate("Попробовать личную правку")}
                 onClick={(event) => setEditing({ key, source: event.currentTarget, sample })}
               >
                 {edit ? <Check size={16} /> : <PencilLine size={16} />}
@@ -98,7 +95,7 @@ export function SchedulePreview() {
         aria-checked={daily}
         onClick={() => setDaily(!daily)}
       >
-        <Bell size={17} /> Каждый день в 07:00 <i />
+        <Bell size={17} />{" " + translate("Каждый день в 07:00") + " "}<i />
       </button>
       {editing && (
         <PreviewEditor

@@ -1,3 +1,4 @@
+import { translate } from "../../../../i18n";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import styles from "./TechnologiesSection.module.css";
@@ -8,7 +9,7 @@ export function TechnologiesSection() {
     <section className={classNames(sectionStyles["public-section"], styles["public-technologies"])} id="technologies">
       <div className={sectionStyles["public-container"]} data-reveal>
         <details>
-          <summary>На чём работает Scheduler</summary>
+          <summary>{translate("На чём работает Scheduler")}</summary>
           <div className={styles["public-tech-grid"]}>
             {technologyGroups.map((group) => {
               const Icon = group.icon;

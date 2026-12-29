@@ -1,0 +1,22 @@
+.language {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 7px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line, #8888a46b);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.language:hover,
+.language:focus-visible {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

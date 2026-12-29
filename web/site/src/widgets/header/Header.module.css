@@ -10,6 +10,7 @@
   align-items: center;
   justify-content: space-between;
   height: 82px;
+  column-gap: 12px;
 }
 .demo {
   padding: 3px 7px;
@@ -17,7 +18,6 @@
   background: #ac87ff20;
   font-size: 11px;
   border-radius: 7px;
-  margin: 0 0 0 10px;
 }
 .public-nav-shell {
   flex: 1;
@@ -103,9 +103,12 @@
 @media (max-width: 760px) {
   .public-header-inner {
     height: 66px;
+    column-gap: clamp(6px, 2vw, 12px);
+  }
+  .public-header-inner > button[lang] {
+    margin-left: auto;
   }
   .public-menu-button {
-    margin-left: auto;
     display: grid;
     place-items: center;
     border-radius: 12px;

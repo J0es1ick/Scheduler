@@ -1,3 +1,5 @@
+import { LanguageSwitch } from "../../../../shared/i18n/LanguageSwitch";
+import { translate } from "../../i18n";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./Header.module.css";
 import sectionStyles from "../../shared/ui/section/Section.module.css";
@@ -7,11 +9,11 @@ import { Github, Menu, X } from "lucide-react";
 import { ProjectMark } from "../../shared/ui/project-mark/ProjectMark";
 
 const navigation = [
-  { id: "about", label: "О проекте" },
-  { id: "how-it-works", label: "Как работает" },
-  { id: "personal", label: "Личные правки" },
-  { id: "universities", label: "Вузы" },
-  { id: "connectors", label: "Разработчикам" },
+  { id: "about", label: translate("О проекте") },
+  { id: "how-it-works", label: translate("Как работает") },
+  { id: "personal", label: translate("Личные правки") },
+  { id: "universities", label: translate("Вузы") },
+  { id: "connectors", label: translate("Разработчикам") },
 ];
 
 interface HeaderProps {
@@ -85,10 +87,9 @@ export function Header({ projectURL }: HeaderProps) {
       <div className={classNames(sectionStyles["public-container"], styles["public-header-inner"])}>
         <ProjectMark />
         {import.meta.env.MODE === "demo" && (
-          <span className={styles.demo} title="Данные для демонстрации">
-            Демо
-          </span>
+          <span className={styles.demo} title={translate("Данные для демонстрации")}>{translate("Демо")}</span>
         )}
+        <LanguageSwitch />
         <button
           ref={toggle}
           aria-controls="public-navigation"
@@ -96,7 +97,7 @@ export function Header({ projectURL }: HeaderProps) {
           type="button"
           onClick={() => setMenuOpen((current) => !current)}
           aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
+          aria-label={menuOpen ? translate("Закрыть меню") : translate("Открыть меню")}
         >
           <span className={styles["public-menu-icon"]} data-open={menuOpen} aria-hidden="true">
             <Menu size={21} />
@@ -107,7 +108,7 @@ export function Header({ projectURL }: HeaderProps) {
           <nav
             id="public-navigation"
             className={menuOpen ? statusStyles["is-open"] : undefined}
-            aria-label="Навигация"
+            aria-label={translate("Навигация")}
           >
             <div className={styles.links} ref={links}>
               {navigation.map(({ id, label }) => (

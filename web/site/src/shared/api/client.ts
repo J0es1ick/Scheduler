@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 export async function requestJson<T>(
   path: string,
   signal?: AbortSignal,
@@ -8,7 +9,7 @@ export async function requestJson<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`Запрос завершился с кодом ${response.status}`);
+    throw new Error(`${translate("Запрос завершился с кодом") + " "}${response.status}`);
   }
 
   return (await response.json()) as T;

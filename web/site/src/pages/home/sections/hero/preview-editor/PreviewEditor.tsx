@@ -1,3 +1,4 @@
+import { translate } from "../../../../../i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CalendarX2, Check, Clock3, MapPin, RotateCcw, UserRound, X } from "lucide-react";
 import styles from "./PreviewEditor.module.css";
@@ -99,8 +100,8 @@ export function PreviewEditor({ sample, source, edit, onClose, onApply }: Props)
         }}
       >
         <header>
-          <span>Пример личной правки</span>
-          <button type="button" aria-label="Закрыть" onClick={() => finish(onClose)}>
+          <span>{translate("Пример личной правки")}</span>
+          <button type="button" aria-label={translate("Закрыть")} onClick={() => finish(onClose)}>
             <X size={20} />
           </button>
         </header>
@@ -110,8 +111,7 @@ export function PreviewEditor({ sample, source, edit, onClose, onApply }: Props)
         </p>
         <fieldset disabled={cancelled}>
           <label>
-            <MapPin size={16} /> Аудитория
-            <input
+            <MapPin size={16} />{" " + translate("Аудитория")}<input
               maxLength={14}
               required
               value={room}
@@ -120,8 +120,7 @@ export function PreviewEditor({ sample, source, edit, onClose, onApply }: Props)
           </label>
           {!sample.teaching && (
             <label>
-              <UserRound size={16} /> Преподаватель
-              <input
+              <UserRound size={16} />{" " + translate("Преподаватель")}<input
                 maxLength={40}
                 required
                 value={name}
@@ -137,20 +136,18 @@ export function PreviewEditor({ sample, source, edit, onClose, onApply }: Props)
           aria-checked={cancelled}
           onClick={() => setCancelled(!cancelled)}
         >
-          <CalendarX2 size={17} /> Отменить пару для себя <i />
+          <CalendarX2 size={17} />{" " + translate("Отменить пару для себя") + " "}<i />
         </button>
-        <p>Изменения видны только в этом примере до перезагрузки страницы.</p>
+        <p>{translate("Изменения видны только в этом примере до перезагрузки страницы.")}</p>
         <footer>
           <button
             type="button"
             onClick={() => finish(() => onApply(undefined))}
             disabled={!edit && !changed}
           >
-            <RotateCcw size={16} /> Сбросить
-          </button>
+            <RotateCcw size={16} />{" " + translate("Сбросить")}</button>
           <button type="submit" disabled={!cancelled && (!room.trim() || !name.trim())}>
-            <Check size={18} /> Применить
-          </button>
+            <Check size={18} />{" " + translate("Применить")}</button>
         </footer>
       </form>
     </dialog>

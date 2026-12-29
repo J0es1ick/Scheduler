@@ -1,8 +1,9 @@
+import { formatLocale } from "../../../i18n";
 import { useEffect, useRef } from "react";
 import type { LucideIcon } from "lucide-react";
 import styles from "./Metric.module.css";
 
-const formatNumber = new Intl.NumberFormat("ru-RU");
+const formatNumber = new Intl.NumberFormat(formatLocale);
 
 interface MetricProps {
   value?: number;

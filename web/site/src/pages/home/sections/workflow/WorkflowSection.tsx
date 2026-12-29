@@ -1,3 +1,4 @@
+import { translate } from "../../../../i18n";
 import { useState } from "react";
 import { ArrowUpRight, CheckCheck, RotateCcw, Check } from "lucide-react";
 import { SchedulerMark } from "../../../../../../shared/brand/SchedulerMark";
@@ -7,27 +8,27 @@ import styles from "./WorkflowSection.module.css";
 
 export function WorkflowSection({ botURL, universities }: { botURL: string; universities: string[] }) {
   const [answers, setAnswers] = useState<string[]>([]);
-  const teacher = answers[0] === "Преподаватель";
+  const teacher = answers[0] === translate("Преподаватель");
   const steps = [
     {
-      title: "Роль",
-      prompt: "Привет! Я подскажу, когда и где пройдут пары. Вы учитесь или преподаёте?",
-      options: ["Студент", "Преподаватель"],
+      title: translate("Роль"),
+      prompt: translate("Привет! Я подскажу, когда и где пройдут пары. Вы учитесь или преподаёте?"),
+      options: [translate("Студент"), translate("Преподаватель")],
     },
     {
-      title: "Университет",
-      prompt: "Выберите ваш вуз",
-      options: universities.length ? universities.slice(0, 3) : ["Учебный вуз"],
+      title: translate("Университет"),
+      prompt: translate("Выберите ваш вуз"),
+      options: universities.length ? universities.slice(0, 3) : [translate("Учебный вуз")],
     },
     {
-      title: teacher ? "Преподаватель" : "Группа",
-      prompt: teacher ? "Подтвердите ФИО" : "Выберите группу",
-      options: teacher ? ["Павлова Елена Андреевна"] : ["ИВТ-21", "ПИ-22"],
+      title: teacher ? translate("Преподаватель") : translate("Группа"),
+      prompt: teacher ? translate("Подтвердите ФИО") : translate("Выберите группу"),
+      options: teacher ? [translate("Павлова Елена Андреевна")] : [translate("ИВТ-21"), translate("ПИ-22")],
     },
     {
-      title: "Уведомления",
-      prompt: "Во сколько присылать расписание?",
-      options: ["06:00", "07:00", "08:00", "Позже"],
+      title: translate("Уведомления"),
+      prompt: translate("Во сколько присылать расписание?"),
+      options: ["06:00", "07:00", "08:00", translate("Позже")],
     },
   ];
   const current = steps[answers.length];
@@ -36,12 +37,9 @@ export function WorkflowSection({ botURL, universities }: { botURL: string; univ
     <section className={sectionStyles["public-section"]} id="how-it-works">
       <div className={classNames(sectionStyles["public-container"], styles.layout)} data-reveal>
         <div>
-          <span className={sectionStyles["public-kicker"]}>Как это работает</span>
-          <h2>Первый диалог с ботом</h2>
-          <p>
-            Пройдите настройку на примере. В боте вы сможете найти расписание по группе или фамилии и
-            выбрать любое время для уведомлений.
-          </p>
+          <span className={sectionStyles["public-kicker"]}>{translate("Как это работает")}</span>
+          <h2>{translate("Первый диалог с ботом")}</h2>
+          <p>{translate("Пройдите настройку на примере. В боте вы сможете найти расписание по группе или фамилии и выбрать любое время для уведомлений.")}</p>
           <ol className={styles.steps}>
             {steps.map(({ title }, i) => (
               <li key={i}>
@@ -61,8 +59,7 @@ export function WorkflowSection({ botURL, universities }: { botURL: string; univ
             <div className={styles.mark} aria-hidden="true">
               <SchedulerMark size={26} />
             </div>
-            <strong>Scheduler</strong> Пример
-            <button onClick={() => setAnswers([])} aria-label="Начать пример заново">
+            <strong>Scheduler</strong>{" " + translate("Пример")}<button onClick={() => setAnswers([])} aria-label={translate("Начать пример заново")}>
               <RotateCcw size={17} />
             </button>
           </header>
@@ -75,7 +72,7 @@ export function WorkflowSection({ botURL, universities }: { botURL: string; univ
                 <button
                   key={answer}
                   onClick={() => setAnswers(answers.slice(0, i))}
-                  aria-label={"Изменить ответ " + answer}
+                  aria-label={(translate("Изменить ответ") + " ") + answer}
                 >
                   {answer}
                   <CheckCheck size={15} />
@@ -84,24 +81,23 @@ export function WorkflowSection({ botURL, universities }: { botURL: string; univ
             </div>
             <div key={answers.length} className={styles.question}>
               {current?.prompt ??
-                (time === "Позже"
-                  ? "Готово! Расписание доступно по запросу."
-                  : "Готово! Буду отправлять расписание каждый день в " + time + ".")}
+                (time === translate("Позже")
+                  ? translate("Готово! Расписание доступно по запросу.")
+                  : (translate("Готово! Буду отправлять расписание каждый день в") + " ") + time + ".")}
             </div>
             <div className={styles.options}>
               {current ? (
                 current.options.map((option) => (
                   <button
                     key={option}
-                    aria-label={"Выбрать вариант " + option}
+                    aria-label={(translate("Выбрать вариант") + " ") + option}
                     onClick={() => setAnswers([...answers, option])}
                   >
                     {option}
                   </button>
                 ))
               ) : (
-                <a href={botURL} target="_blank" rel="noreferrer">
-                  Перейти в Telegram <ArrowUpRight size={17} />
+                <a href={botURL} target="_blank" rel="noreferrer">{translate("Перейти в Telegram") + " "}<ArrowUpRight size={17} />
                 </a>
               )}
             </div>

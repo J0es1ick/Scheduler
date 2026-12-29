@@ -1,3 +1,4 @@
+import { translate } from "../../../../i18n";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import styles from "./UniversitiesSection.module.css";
@@ -24,23 +25,15 @@ export function UniversitiesSection({
         data-reveal
       >
         <div>
-          <span className={sectionStyles["public-kicker"]}>Доступные вузы</span>
-          <h2>
-            Ваш вуз.
-            <br />
-            Ваше расписание.
-          </h2>
-          <p>
-            Расписание загружается из официальных источников. Доступные группы и преподавателей можно
-            найти в боте.
-          </p>
-          <a className={linkStyles["public-text-link"]} href={botURL} target="_blank" rel="noreferrer">
-            Найти своё расписание <ArrowUpRight size={17} />
+          <span className={sectionStyles["public-kicker"]}>{translate("Доступные вузы")}</span>
+          <h2>{translate("Ваш вуз.")}<br />{translate("Ваше расписание.")}</h2>
+          <p>{translate("Расписание загружается из официальных источников. Доступные группы и преподавателей можно найти в боте.")}</p>
+          <a className={linkStyles["public-text-link"]} href={botURL} target="_blank" rel="noreferrer">{translate("Найти своё расписание") + " "}<ArrowUpRight size={17} />
           </a>
         </div>
         <div className={styles["public-university-list"]}>
           <StatusSection sources={sources} universities={universities} />
-          <p>Нет вашего вуза? Предложите его через раздел «Горячая линия» в боте.</p>
+          <p>{translate("Нет вашего вуза? Предложите его через раздел «Горячая линия» в боте.")}</p>
         </div>
       </div>
     </section>

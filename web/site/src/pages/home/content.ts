@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { Braces, Database, ShieldCheck, Waypoints, type LucideIcon } from "lucide-react";
 
 export interface HomeContentGroup {
@@ -8,23 +9,23 @@ export interface HomeContentGroup {
 
 export const technologyGroups: HomeContentGroup[] = [
   {
-    title: "Сервис и парсеры",
+    title: translate("Сервис и парсеры"),
     icon: Braces,
-    items: ["Go", "Parser SDK v1", "Telegram Bot API", "HTML/JSON-парсеры"],
+    items: ["Go", "Parser SDK v1", "Telegram Bot API", translate("HTML/JSON-парсеры")],
   },
   {
-    title: "Данные",
+    title: translate("Данные"),
     icon: Database,
-    items: ["PostgreSQL 16", "Миграции", "Очереди уведомлений", "Снимки расписаний"],
+    items: ["PostgreSQL 16", translate("Миграции"), translate("Очереди уведомлений"), translate("Снимки расписаний")],
   },
   {
-    title: "Веб-приложение",
+    title: translate("Веб-приложение"),
     icon: Waypoints,
     items: ["React 19", "TypeScript", "Vite", "Mini App"],
   },
   {
-    title: "Эксплуатация",
+    title: translate("Эксплуатация"),
     icon: ShieldCheck,
-    items: ["Docker Compose", "Health checks", "Prometheus", "Аудит действий"],
+    items: ["Docker Compose", "Health checks", "Prometheus", translate("Аудит действий")],
   },
 ];

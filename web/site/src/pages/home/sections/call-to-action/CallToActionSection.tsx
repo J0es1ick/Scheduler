@@ -1,10 +1,11 @@
+import { translate, formatLocale } from "../../../../i18n";
 import { classNames } from "../../../../../../shared/classNames";
 import styles from "./CallToActionSection.module.css";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import linkStyles from "../../../../shared/ui/link/Link.module.css";
 import { ArrowUpRight, Bot, Users } from "lucide-react";
 
-const formatNumber = new Intl.NumberFormat("ru-RU");
+const formatNumber = new Intl.NumberFormat(formatLocale);
 
 interface CallToActionSectionProps {
   botURL: string;
@@ -19,12 +20,9 @@ export function CallToActionSection({ botURL, users }: CallToActionSectionProps)
         data-reveal
       >
         <div>
-          <span className={sectionStyles["public-kicker"]}>Scheduler в Telegram</span>
-          <h2>Расписание всегда под рукой</h2>
-          <p>
-            Выберите роль и найдите свою группу или ФИО. Следующие пары, личные правки и напоминания —
-            всё в Telegram.
-          </p>
+          <span className={sectionStyles["public-kicker"]}>{translate("Scheduler в Telegram")}</span>
+          <h2>{translate("Расписание всегда под рукой")}</h2>
+          <p>{translate("Выберите роль и найдите свою группу или ФИО. Следующие пары, личные правки и напоминания — всё в Telegram.")}</p>
         </div>
         <div className={styles["public-final-actions"]}>
           <a
@@ -33,13 +31,10 @@ export function CallToActionSection({ botURL, users }: CallToActionSectionProps)
             target="_blank"
             rel="noreferrer"
           >
-            <Bot size={19} />
-            Запустить Scheduler
-            <ArrowUpRight size={18} />
+            <Bot size={19} />{translate("Запустить Scheduler")}<ArrowUpRight size={18} />
           </a>
           <span>
-            <Users size={17} />
-            Уже используют: {users === undefined ? "считаем…" : formatNumber.format(users)}
+            <Users size={17} />{translate("Уже используют:") + " "}{users === undefined ? translate("считаем…") : formatNumber.format(users)}
           </span>
         </div>
       </div>

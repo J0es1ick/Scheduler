@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import styles from "./Footer.module.css";
 import sectionStyles from "../../shared/ui/section/Section.module.css";
 import { ProjectMark } from "../../shared/ui/project-mark/ProjectMark";
@@ -12,7 +13,7 @@ export function Footer({ botURL, projectURL }: FooterProps) {
     <footer className={styles["public-footer"]}>
       <div className={sectionStyles["public-container"]}>
         <ProjectMark />
-        <p>Открытый сервис актуального расписания для учебных заведений.</p>
+        <p>{translate("Открытый сервис актуального расписания для учебных заведений.")}</p>
         <div>
           <a href="#connectors">Connector SDK</a>
           <a href={projectURL} target="_blank" rel="noreferrer">

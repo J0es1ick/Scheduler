@@ -1,3 +1,4 @@
+import { translate } from "../../../../i18n";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import styles from "./PersonalFeatureSection.module.css";
@@ -14,15 +15,15 @@ import {
 } from "lucide-react";
 
 const changes = [
-  { title: "Аудитория", from: "А-206", to: "А-101", icon: MapPin },
+  { title: translate("Аудитория"), from: translate("А-206"), to: translate("А-101"), icon: MapPin },
   {
-    title: "Замена",
-    label: "Замена преподавателя",
-    from: "Павлова Е. А.",
-    to: "Орлова Н. В.",
+    title: translate("Замена"),
+    label: translate("Замена преподавателя"),
+    from: translate("Павлова Е. А."),
+    to: translate("Орлова Н. В."),
     icon: UserRound,
   },
-  { title: "Отмена", from: "По плану", to: "Отменено", icon: CalendarX2 },
+  { title: translate("Отмена"), from: translate("По плану"), to: translate("Отменено"), icon: CalendarX2 },
 ];
 
 export function PersonalFeatureSection({ botURL }: { botURL: string }) {
@@ -38,19 +39,19 @@ export function PersonalFeatureSection({ botURL }: { botURL: string }) {
           className={styles["public-personal-preview"]}
           data-reveal
           data-surface-light
-          aria-label="Пример личной правки"
+          aria-label={translate("Пример личной правки")}
         >
           <div className={styles["public-personal-caption"]}>
             <PencilLine size={18} />
-            <span>Ваши правки</span>
-            <small>Пример</small>
+            <span>{translate("Ваши правки")}</span>
+            <small>{translate("Пример")}</small>
           </div>
           <div className={styles["public-personal-lesson"]}>
-            <span>09:50 — 11:20 · Лекция</span>
-            <strong>Информационные технологии</strong>
-            <p>Павлова Е. А. · А-206</p>
+            <span>{translate("09:50 — 11:20 · Лекция")}</span>
+            <strong>{translate("Информационные технологии")}</strong>
+            <p>{translate("Павлова Е. А. · А-206")}</p>
           </div>
-          <div className={styles.options} role="group" aria-label="Примеры изменений">
+          <div className={styles.options} role="group" aria-label={translate("Примеры изменений")}>
             {changes.map(({ title, label }, i) => (
               <button
                 key={title}
@@ -69,33 +70,23 @@ export function PersonalFeatureSection({ botURL }: { botURL: string }) {
             <strong key={selected}>{to}</strong>
           </div>
           <div className={styles["public-change-result"]}>
-            <Check size={16} /> Изменено только для вас
-          </div>
+            <Check size={16} />{" " + translate("Изменено только для вас")}</div>
         </div>
         <div className={styles["public-personal-copy"]} data-reveal>
-          <span className={sectionStyles["public-kicker"]}>Личное пространство</span>
-          <h2>
-            Общее расписание.
-            <br />
-            <span>Ваши детали.</span>
+          <span className={sectionStyles["public-kicker"]}>{translate("Личное пространство")}</span>
+          <h2>{translate("Общее расписание.")}<br />
+            <span>{translate("Ваши детали.")}</span>
           </h2>
-          <p>
-            Другая аудитория, замена преподавателя или отмена пары — настройте расписание под себя в Mini
-            App.
-          </p>
+          <p>{translate("Другая аудитория, замена преподавателя или отмена пары — настройте расписание под себя в Mini App.")}</p>
           <ul>
             <li>
-              <Check size={16} /> На одну дату или подтверждённые повторы
-            </li>
+              <Check size={16} />{" " + translate("На одну дату или подтверждённые повторы")}</li>
             <li>
-              <Check size={16} /> Те же правки в боте и напоминаниях
-            </li>
+              <Check size={16} />{" " + translate("Те же правки в боте и напоминаниях")}</li>
             <li>
-              <Check size={16} /> Расписание остальных остаётся прежним
-            </li>
+              <Check size={16} />{" " + translate("Расписание остальных остаётся прежним")}</li>
           </ul>
-          <a className={linkStyles["public-text-link"]} href={botURL} target="_blank" rel="noreferrer">
-            Открыть через бота <ArrowUpRight size={18} />
+          <a className={linkStyles["public-text-link"]} href={botURL} target="_blank" rel="noreferrer">{translate("Открыть через бота") + " "}<ArrowUpRight size={18} />
           </a>
         </div>
       </div>

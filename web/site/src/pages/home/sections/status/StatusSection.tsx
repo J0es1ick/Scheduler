@@ -1,3 +1,4 @@
+import { translate, formatLocale } from "../../../../i18n";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import styles from "./StatusSection.module.css";
 import statusStyles from "../../../../shared/ui/status/Status.module.css";
@@ -5,10 +6,10 @@ import { CheckCircle2, Clock3, ExternalLink } from "lucide-react";
 import type { PublicSourceStatus } from "../../../../features/public-info/model";
 
 const stateText: Record<PublicSourceStatus["state"], string> = {
-  current: "данные актуальны",
-  stale: "обновление задерживается",
-  error: "источник временно недоступен",
-  disabled: "обновление приостановлено",
+  current: translate("данные актуальны"),
+  stale: translate("обновление задерживается"),
+  error: translate("источник временно недоступен"),
+  disabled: translate("обновление приостановлено"),
 };
 
 export function StatusSection({
@@ -22,9 +23,7 @@ export function StatusSection({
   return (
     <div id="status" className={styles["public-status-list"]}>
       {!names.size && (
-        <p className={sectionStyles["public-empty-state"]}>
-          Список вузов пока недоступен. Его можно проверить в боте.
-        </p>
+        <p className={sectionStyles["public-empty-state"]}>{translate("Список вузов пока недоступен. Его можно проверить в боте.")}</p>
       )}
       {Array.from(names, (name) => {
         const source = sources.find((entry) => entry.university_name === name);
@@ -45,18 +44,18 @@ export function StatusSection({
             </div>
             <time>
               {source.last_success_at
-                ? new Intl.DateTimeFormat("ru-RU", {
+                ? new Intl.DateTimeFormat(formatLocale, {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(new Date(source.last_success_at))
-                : "успешных обновлений ещё не было"}
+                : translate("успешных обновлений ещё не было")}
             </time>
             {source.schedule_url && (
               <a
                 href={source.schedule_url}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={`Открыть источник ${source.university_name}`}
+                aria-label={`${translate("Открыть источник") + " "}${source.university_name}`}
               >
                 <ExternalLink size={17} />
               </a>
