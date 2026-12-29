@@ -10,6 +10,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
 )
 
 type Store struct{ db *sqlx.DB }
@@ -22,12 +23,12 @@ func (s *Store) Profile(ctx context.Context, owner string) (maxchannel.Profile, 
 	var p maxchannel.Profile
 	err := s.db.QueryRowContext(ctx,
 		`
-		SELECT u.bot_blocked,
+		SELECT u.language,u.bot_blocked,
 		       COALESCE(CASE WHEN u.role='teacher' THEN t.university_id ELSE g.university_id END,'') <> ''
 		FROM users u
 		LEFT JOIN groups g ON g.id=u.default_group_id
 		LEFT JOIN teachers t ON t.id=u.teacher_id
-		WHERE u.id=$1`, owner).Scan(&p.Blocked, &p.HasSchedule)
+		WHERE u.id=$1`, owner).Scan(&p.Language, &p.Blocked, &p.HasSchedule)
 	if errors.Is(err, sql.ErrNoRows) {
 		return maxchannel.Profile{Blocked: true}, nil
 	}
@@ -78,4 +79,8 @@ func (s *Store) Bind(ctx context.Context, owner string, p maxchannel.Binding) er
 		return err
 	}
 	return tx.Commit()
+}
+
+func (s *Store) SetLanguage(ctx context.Context, owner, language string) error {
+	return accounts.NewUserRepository(s.db).SetLanguage(ctx, owner, language)
 }

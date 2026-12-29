@@ -6,6 +6,7 @@ import (
 )
 
 type User struct {
+	Language                        string     `db:"language" json:"language"`
 	DailyDayOffset                  int        `db:"daily_day_offset" json:"daily_day_offset"`
 	DailyWeekdays                   int        `db:"daily_weekdays" json:"daily_weekdays"`
 	DailySkipEmpty                  bool       `db:"daily_skip_empty" json:"daily_skip_empty"`

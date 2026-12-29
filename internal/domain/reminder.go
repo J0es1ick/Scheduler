@@ -3,6 +3,7 @@ package domain
 import "time"
 
 type ReminderRecipient struct {
+	Language        string `db:"language"`
 	TeacherID       string `db:"teacher_id"`
 	UniversityID    string `db:"university_id"`
 	UserID          string `db:"user_id"`

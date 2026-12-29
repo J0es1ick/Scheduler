@@ -37,7 +37,7 @@ func (r *UserRepository) GetUserByID(ctx context.Context, id string) (*domain.Us
 	var user domain.User
 	err := r.db.GetContext(ctx, &user,
 		`SELECT id, COALESCE(username, '') AS username, is_admin,
-			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked,
+			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked, language,
 			reminder_enabled, reminder_minutes, quiet_hours_enabled,
 			to_char(quiet_hours_start, 'HH24:MI') AS quiet_hours_start,
 			to_char(quiet_hours_end, 'HH24:MI') AS quiet_hours_end,
@@ -59,7 +59,7 @@ func (r *UserRepository) GetUserByUsername(ctx context.Context, username string)
 	var user domain.User
 	err := r.db.GetContext(ctx, &user,
 		`SELECT id, COALESCE(username, '') AS username, is_admin,
-			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked,
+			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked, language,
 			reminder_enabled, reminder_minutes, quiet_hours_enabled,
 			to_char(quiet_hours_start, 'HH24:MI') AS quiet_hours_start,
 			to_char(quiet_hours_end, 'HH24:MI') AS quiet_hours_end,
@@ -81,7 +81,7 @@ func (r *UserRepository) GetAllUsers(ctx context.Context) ([]domain.User, error)
 	var users []domain.User
 	err := r.db.SelectContext(ctx, &users,
 		`SELECT id, COALESCE(username, '') AS username, is_admin,
-			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked,
+			COALESCE(default_group_id, '') AS default_group_id, notifications_enabled, bot_blocked, support_blocked, language,
 			reminder_enabled, reminder_minutes, quiet_hours_enabled,
 			to_char(quiet_hours_start, 'HH24:MI') AS quiet_hours_start,
 			to_char(quiet_hours_end, 'HH24:MI') AS quiet_hours_end,
@@ -107,7 +107,7 @@ func (r *UserRepository) GetUsersPendingMenuSync(
 	}
 	var users []domain.User
 	if err := r.db.SelectContext(ctx, &users, `
-		SELECT id, COALESCE(username, '') AS username, is_admin
+		SELECT id, COALESCE(username, '') AS username, is_admin, language
 		FROM users
 		WHERE NOT bot_blocked AND id NOT LIKE 'max:%' AND ($1 = '' OR id > $1)
 		  AND telegram_menu_fingerprint IS DISTINCT FROM

@@ -9,7 +9,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 )
 
-const recipients = `SELECT a.max_id AS maxid,a.owner_id AS owner,CASE WHEN u.role='teacher' THEN u.teacher_id ELSE u.default_group_id END AS target,
+const recipients = `SELECT u.language, a.max_id AS maxid,a.owner_id AS owner,CASE WHEN u.role='teacher' THEN u.teacher_id ELSE u.default_group_id END AS target,
  un.id AS university,un.timezone,coalesce(to_char(s.daily_time,'HH24:MI'),'') AS daily,coalesce(s.reminder_minutes,0) AS minutes,greatest(s.since_at,m.updated_at) AS since
  FROM max_delivery_settings s JOIN scheduler_accounts a ON a.max_id=s.max_id JOIN users u ON u.id=a.owner_id
  LEFT JOIN groups g ON g.id=u.default_group_id AND g.is_active LEFT JOIN teachers t ON t.id=u.teacher_id

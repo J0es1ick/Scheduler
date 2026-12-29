@@ -10,6 +10,7 @@ type Binding struct {
 }
 
 type Profile struct {
+	Language             string
 	Blocked, HasSchedule bool
 }
 
@@ -21,6 +22,7 @@ type Job struct {
 }
 
 type Recipient struct {
+	Language                                   string
 	MaxID                                      int64
 	Owner, Target, University, Timezone, Daily string
 	Minutes                                    int
@@ -53,6 +55,7 @@ type Deliveries interface {
 }
 
 type Store interface {
+	SetLanguage(ctx context.Context, owner, language string) error
 	Inbox
 	Deliveries
 	Profile(ctx context.Context, owner string) (Profile, error)

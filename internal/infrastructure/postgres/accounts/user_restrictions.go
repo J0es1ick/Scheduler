@@ -10,13 +10,19 @@ import (
 )
 
 func (r *UserRepository) Restrictions(ctx context.Context, userID string) (domain.UserRestrictions, error) {
+	result, _, err := r.RestrictionsAndLanguage(ctx, userID)
+	return result, err
+}
+
+func (r *UserRepository) RestrictionsAndLanguage(ctx context.Context, userID string) (domain.UserRestrictions, string, error) {
 	var result domain.UserRestrictions
-	err := r.db.GetContext(ctx, &result, `SELECT bot_blocked, support_blocked FROM users WHERE id=$1`, userID)
+	var language string
+	err := r.db.QueryRowContext(ctx, "SELECT bot_blocked, support_blocked, language FROM users WHERE id=$1", userID).Scan(&result.BotBlocked, &result.SupportBlocked, &language)
 	if errors.Is(err, sql.ErrNoRows) {
-		return result, nil
+		return result, "", nil
 	}
 	if err != nil {
-		return result, fmt.Errorf("read user restrictions: %w", err)
+		return result, "", fmt.Errorf("read user restrictions: %w", err)
 	}
-	return result, nil
+	return result, language, nil
 }

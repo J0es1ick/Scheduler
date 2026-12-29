@@ -111,7 +111,7 @@ func (r *NotificationRepository) requireNotificationClaim(ctx context.Context, r
 
 func (r *NotificationRepository) ReminderRecipient(ctx context.Context, userID, groupID string) (*domain.ReminderRecipient, error) {
 	var recipient domain.ReminderRecipient
-	err := r.db.GetContext(ctx, &recipient, `SELECT user_id,CASE WHEN role='student' THEN COALESCE(default_group_id,'') ELSE '' END AS group_id,
+	err := r.db.GetContext(ctx, &recipient, `SELECT (SELECT language FROM users WHERE id=user_id) AS language,user_id,CASE WHEN role='student' THEN COALESCE(default_group_id,'') ELSE '' END AS group_id,
 CASE WHEN role='teacher' THEN COALESCE(teacher_id,'') ELSE '' END AS teacher_id,
 university_id,name AS group_name,university_name,timezone,subgroup,reminder_minutes
 FROM schedule_profile_recipients WHERE user_id=$1 AND reminder_enabled AND NOT bot_blocked AND is_active
@@ -123,4 +123,10 @@ AND CASE WHEN role='teacher' THEN 'teacher:'||teacher_id ELSE default_group_id E
 		return nil, err
 	}
 	return &recipient, nil
+}
+
+func (r *NotificationRepository) Language(ctx context.Context, userID string) (string, error) {
+	var language string
+	err := r.db.GetContext(ctx, &language, "SELECT COALESCE((SELECT language FROM users WHERE id=$1),'ru')", userID)
+	return language, err
 }
