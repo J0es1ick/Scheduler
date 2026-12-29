@@ -258,16 +258,8 @@ func (h *Handler) replaceTrackedScheduleMessages(
 ) error {
 	ctx, cancel := scheduleDeliveryContext(len(parts) + 1)
 	defer cancel()
-	var notice *tgbotapi.Message
-	var err error
 	if !isGroupChat(c) && c.Callback() == nil {
-		notice, err = h.sendTelegram(
-			ctx,
-			c,
-			c.Recipient(),
-			"Открываю расписание…",
-			&tgbotapi.ReplyMarkup{RemoveKeyboard: true},
-		)
+		notice, err := h.hideScheduleKeyboard(ctx, c)
 		if err != nil {
 			return err
 		}
@@ -462,24 +454,22 @@ func scheduleWeekNavigationForTarget(
 	return keyboards.ScheduleWeekNavigation(from, target.GroupName, groupChat, target.GroupID, daysCount, target.navigationReference())
 }
 
+func (h *Handler) hideScheduleKeyboard(ctx context.Context, c tgbotapi.Context) (*tgbotapi.Message, error) {
+	return h.sendTelegram(ctx, c, c.Recipient(), "Открываю расписание…", &tgbotapi.ReplyMarkup{RemoveKeyboard: true}, tgbotapi.Silent)
+}
+
 func (h *Handler) sendScheduleMessage(
 	c tgbotapi.Context,
-	text string,
+	content any,
 	markup *tgbotapi.ReplyMarkup,
 ) error {
 	if isGroupChat(c) {
-		return c.Send(text, markup, tgbotapi.ModeHTML)
+		return c.Send(content, markup, tgbotapi.ModeHTML)
 	}
 
 	ctx, cancel := reqCtx()
 	defer cancel()
-	keyboardNotice, err := h.sendTelegram(
-		ctx,
-		c,
-		c.Recipient(),
-		"Открываю расписание…",
-		&tgbotapi.ReplyMarkup{RemoveKeyboard: true},
-	)
+	keyboardNotice, err := h.hideScheduleKeyboard(ctx, c)
 	if err != nil {
 		return err
 	}
@@ -489,10 +479,8 @@ func (h *Handler) sendScheduleMessage(
 		}
 	}()
 
-	if _, err = h.sendTelegram(ctx, c, c.Recipient(), text, markup, tgbotapi.ModeHTML); err != nil {
-		return err
-	}
-	return nil
+	_, err = h.sendTelegram(ctx, c, c.Recipient(), content, markup, tgbotapi.ModeHTML)
+	return err
 }
 
 func (h *Handler) getScheduleForTarget(
@@ -699,7 +687,7 @@ func (h *Handler) sendScheduleView(
 				}
 				return c.Send(photo, markup, tgbotapi.ModeHTML)
 			}
-			return h.sendScheduleMedia(c, photo, markup)
+			return h.sendScheduleMessage(c, photo, markup)
 		}
 		parts := make([]string, len(messages))
 		for i, message := range messages {
@@ -739,22 +727,7 @@ func (h *Handler) sendScheduleView(
 		}
 		return c.Send(photo, markup, tgbotapi.ModeHTML)
 	}
-	return h.sendScheduleMedia(c, photo, markup)
-}
-
-func (h *Handler) sendScheduleMedia(c tgbotapi.Context, media tgbotapi.Sendable, markup *tgbotapi.ReplyMarkup) error {
-	if isGroupChat(c) {
-		return c.Send(media, markup, tgbotapi.ModeHTML)
-	}
-	ctx, cancel := reqCtx()
-	defer cancel()
-	notice, err := h.sendTelegram(ctx, c, c.Recipient(), "Открываю расписание…", &tgbotapi.ReplyMarkup{RemoveKeyboard: true})
-	if err != nil {
-		return err
-	}
-	defer func() { _ = h.deleteTelegram(ctx, c, notice) }()
-	_, err = h.sendTelegram(ctx, c, c.Recipient(), media, markup, tgbotapi.ModeHTML)
-	return err
+	return h.sendScheduleMessage(c, photo, markup)
 }
 
 func schedulePNG(ctx context.Context, target *scheduleTarget, days []dto.DaySchedule, from time.Time, daysCount int) ([]byte, error) {

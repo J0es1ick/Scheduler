@@ -92,6 +92,9 @@ func TestSendScheduleMessageRemovesReplyKeyboardWithoutReencodingCallbacks(t *te
 	if !removeMarkup.RemoveKeyboard {
 		t.Fatal("first message must remove the persistent keyboard")
 	}
+	if requests[0].body["disable_notification"] != "true" || requests[1].body["disable_notification"] == "true" {
+		t.Fatal("only the temporary notice should be silent")
+	}
 
 	var navigation tele.ReplyMarkup
 	if err := json.Unmarshal([]byte(requests[1].body["reply_markup"]), &navigation); err != nil {

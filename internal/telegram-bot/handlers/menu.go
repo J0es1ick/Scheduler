@@ -95,7 +95,7 @@ func (h *Handler) beginGroupChange(c tele.Context, destination string, page int)
 		_ = c.Respond()
 		return editOrSend(c, prompt, markup)
 	}
-	notice, err := h.sendTelegram(ctx, c, c.Recipient(), "Открываю выбор группы…", &tele.ReplyMarkup{RemoveKeyboard: true})
+	notice, err := h.sendTelegram(ctx, c, c.Recipient(), "Открываю выбор группы…", &tele.ReplyMarkup{RemoveKeyboard: true}, tele.Silent)
 	if err != nil {
 		return err
 	}
