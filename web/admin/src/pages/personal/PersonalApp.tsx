@@ -177,7 +177,7 @@ export default function PersonalApp() {
           )}
         </div>
       )}
-      {profile && inWorkspace && <Chat profile={profile} update={setProfile} />}
+      {profile && inWorkspace && profile.ai_enabled !== false && <Chat profile={profile} update={setProfile} />}
     </main>
   );
 }

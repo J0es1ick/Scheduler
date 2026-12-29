@@ -1,6 +1,13 @@
 import { expect,test } from "@playwright/test";
 import { setup } from "./personal-fixture";
 
+test("disabled assistant leaves the schedule and manual edits available", async ({ page }) => {
+  await setup(page, false, { ai: false });
+  await page.goto("/app");
+  await expect(page.getByRole("button", { name: /Изменить Теоретическая/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Scheduler AI|Обсудить с AI/ })).toHaveCount(0);
+});
+
 for (const width of [360,1280]) {
   test("Scheduler AI preserves drafts and confirms changes at "+width, async ({page})=>{
     await page.setViewportSize({width,height:820});

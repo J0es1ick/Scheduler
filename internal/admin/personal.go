@@ -167,7 +167,10 @@ func (s *Server) handlePersonalMe(w http.ResponseWriter, r *http.Request) {
 			targets[i].ShareURL = "https://t.me/" + s.botUsername + "?start=group_" + keyboards.GroupToken(targets[i].ID)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": user.ID, "name": identity.Name, "is_admin": user.IsAdmin, "role": user.Role, "csrf_token": identity.CSRFToken, "targets": targets})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id": user.ID, "name": identity.Name, "is_admin": user.IsAdmin, "role": user.Role,
+		"csrf_token": identity.CSRFToken, "targets": targets, "ai_enabled": s.ai.Enabled(r.Context(), "mini"),
+	})
 }
 
 func (s *Server) handlePersonalSchedule(w http.ResponseWriter, r *http.Request) {

@@ -108,11 +108,12 @@ func TestPersonalAPIWithRuntimePrivileges(t *testing.T) {
 	var me struct {
 		CSRF  string `json:"csrf_token"`
 		Admin bool   `json:"is_admin"`
+		AI    bool   `json:"ai_enabled"`
 	}
 	if err = json.Unmarshal(response.Body.Bytes(), &me); err != nil {
 		t.Fatal(err)
 	}
-	if me.Admin || me.CSRF == "" {
+	if me.Admin || me.CSRF == "" || !me.AI {
 		t.Fatalf("profile: %+v", me)
 	}
 	csrf = me.CSRF

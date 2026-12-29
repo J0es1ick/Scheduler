@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import type { Note } from "../src/features/personal-notes/Notes";
 import { shiftDate } from "../src/features/personal-shared/api";
 
-export async function setup(page: Page, admin = false, options: { week?: boolean; teacher?: boolean } = {}) {
+export async function setup(page: Page, admin = false, options: { week?: boolean; teacher?: boolean; ai?: boolean } = {}) {
   await page.route("**/telegram-web-app.js", (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
   await page.clock.install({ time: new Date("2026-10-05T06:00:00Z") });
   const target = {
@@ -50,6 +50,7 @@ export async function setup(page: Page, admin = false, options: { week?: boolean
         id: "42",
         name: "Иван",
         is_admin: admin,
+        ai_enabled: options.ai,
         csrf_token: "personal-csrf",
         targets: [target],
       };

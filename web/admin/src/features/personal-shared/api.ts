@@ -11,6 +11,7 @@ export interface Profile {
   id: string;
   name: string;
   is_admin: boolean;
+  ai_enabled?: boolean;
   csrf_token: string;
   targets: Target[];
 }

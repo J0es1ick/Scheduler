@@ -56,7 +56,7 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
       <p>Откройте бота и завершите настройку через /start. Затем вернитесь в приложение.</p>
     </section>
   ) : (
-    <Calendar key={target.id} target={target}>
+    <Calendar key={target.id} target={target} aiEnabled={profile.ai_enabled !== false}>
       <div className={styles["personal-context"]}>
         <label className={styles["personal-target"]}>
           Расписание
@@ -94,7 +94,7 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
   );
 }
 
-function Calendar({ target, children }: { target: Target; children: ReactNode }) {
+function Calendar({ target, children, aiEnabled }: { target: Target; children: ReactNode; aiEnabled: boolean }) {
   const [picked, setPicked] = useState("");
   function jumpTo(day: string, focus: boolean) {
     const heading = document.getElementById("personal-day-" + day);
@@ -528,27 +528,29 @@ function Calendar({ target, children }: { target: Target; children: ReactNode })
                             )}
                           </div>
                           <div className={styles["personal-lesson-actions"]}>
-                            <button
-                              className={classNames(
-                                buttonStyles.button,
-                                buttonStyles["button-ghost"],
-                              )}
-                              onClick={() =>
-                                discuss({
-                                  target: target.id,
-                                  date: day.date,
-                                  lesson: item.original.personal_key || item.original.ID,
-                                  label:
-                                    item.lesson.Subject +
-                                    " · " +
-                                    dateLabel(day.date) +
-                                    " · " +
-                                    item.lesson.TimeStart,
-                                })
-                              }
-                            >
-                              Обсудить с AI
-                            </button>
+                            {aiEnabled && (
+                              <button
+                                className={classNames(
+                                  buttonStyles.button,
+                                  buttonStyles["button-ghost"],
+                                )}
+                                onClick={() =>
+                                  discuss({
+                                    target: target.id,
+                                    date: day.date,
+                                    lesson: item.original.personal_key || item.original.ID,
+                                    label:
+                                      item.lesson.Subject +
+                                      " · " +
+                                      dateLabel(day.date) +
+                                      " · " +
+                                      item.lesson.TimeStart,
+                                  })
+                                }
+                              >
+                                Обсудить с AI
+                              </button>
+                            )}
                             <button
                               className={classNames(
                                 buttonStyles["button"],
