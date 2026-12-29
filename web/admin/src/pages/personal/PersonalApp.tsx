@@ -21,7 +21,14 @@ const sections = [
   { id: "schedule", label: "Расписание", title: "Ваш день", Icon: CalendarDays },
   { id: "notes", label: "Заметки", title: "Ваши заметки", Icon: NotebookPen },
   { id: "notifications", label: "Уведомления", title: "Уведомления", Icon: Bell },
-];
+] as const;
+
+type Section = (typeof sections)[number]["id"];
+
+function currentSection() {
+  const requested = new URLSearchParams(window.location.search).get("section");
+  return sections.find(({ id }) => id === requested)?.id;
+}
 
 export default function PersonalApp() {
   const theme = useTheme();
@@ -29,12 +36,16 @@ export default function PersonalApp() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [chosen, setChosen] = useState(() =>
-    new URLSearchParams(window.location.search).has("section"),
-  );
-  const [section, setSection] = useState(
-    () => new URLSearchParams(window.location.search).get("section") || "schedule",
-  );
+  const [section, setSection] = useState(currentSection);
+  const chosen = section !== undefined;
+  function navigate(next?: Section) {
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set("section", next);
+    else url.searchParams.delete("section");
+    window.history.replaceState(window.history.state, "", url);
+    setSection(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
   const active = sections.find((entry) => entry.id === section) ?? sections[0];
   const choosing = profile?.is_admin && !chosen;
   const showBack = profile?.is_admin && chosen;
@@ -59,7 +70,7 @@ export default function PersonalApp() {
         `.${personalUIStyles["personal-dialog"]}[open]`,
       );
       if (dialog) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-      else setChosen(false);
+      else if (showBack) navigate();
     };
     update();
     back?.onClick(onBack);
@@ -99,7 +110,7 @@ export default function PersonalApp() {
                 type="button"
                 aria-label="← К выбору сервиса"
                 title="К выбору сервиса"
-                onClick={() => setChosen(false)}
+                onClick={() => navigate()}
               >
                 <ArrowLeft size={20} />
               </button>
@@ -129,10 +140,7 @@ export default function PersonalApp() {
               <button
                 key={id}
                 aria-current={active.id === id ? "page" : undefined}
-                onClick={() => {
-                  if (active.id !== id) setSection(id);
-                  window.scrollTo({ top: 0, behavior: "instant" });
-                }}
+                onClick={() => navigate(id)}
               >
                 <Icon size={18} />
                 <span>{label}</span>
@@ -157,7 +165,7 @@ export default function PersonalApp() {
           )}
         </section>
       ) : choosing ? (
-        <ServicePicker onPersonal={() => setChosen(true)} />
+        <ServicePicker onPersonal={() => navigate("schedule")} />
       ) : (
         <div key={active.id} className={styles["personal-workspace"]}>
           {section === "notifications" ? (

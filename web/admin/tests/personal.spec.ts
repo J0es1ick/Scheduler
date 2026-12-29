@@ -237,3 +237,18 @@ test("administrator returns from admin to service chooser", async ({
     page.getByRole("button", { name: /Личное расписание/ }),
   ).toBeVisible();
 });
+
+test("personal tabs, dates and the service picker survive reloads", async ({ page }) => {
+  await setup(page, true);
+  await page.goto("/app?section=schedule&target=group");
+  await page.getByRole("button", { name: "Следующие 7 дней" }).click();
+  await page.getByRole("button", { name: "Заметки", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Ваши заметки" })).toBeVisible();
+  await page.getByRole("button", { name: "Расписание", exact: true }).click();
+  await expect(page.getByLabel("Начиная с")).toHaveValue("2026-10-12");
+  expect(new URL(page.url()).searchParams.get("target")).toBe("group");
+  await page.getByRole("button", { name: /К выбору сервиса/ }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Куда перейдём?" })).toBeVisible();
+});

@@ -39,26 +39,28 @@ import { NowNext } from "../personal-agenda/NowNext";
 import { NoteEditor, type Note } from "../personal-notes/Notes";
 
 export function PersonalCalendar({ profile }: { profile: Profile }) {
-  const [targetID, setTargetID] = useState(
-    profile.targets.find(
-      (item) => item.id === new URLSearchParams(window.location.search).get("target"),
-    )?.id ||
-      profile.targets.find((t) => t.primary)?.id ||
-      profile.targets[0]?.id ||
-      "",
+  const [targetID, setTargetID] = useState(() =>
+    new URLSearchParams(window.location.search).get("target"),
   );
-  const target = profile.targets.find((t) => t.id === targetID);
+  const target = profile.targets.find((t) => t.id === targetID) ??
+    profile.targets.find((t) => t.primary) ?? profile.targets[0];
+  function selectTarget(id: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("target", id);
+    window.history.replaceState(window.history.state, "", url);
+    setTargetID(id);
+  }
   return !target ? (
     <section className={styles["personal-empty"]}>
       <h2>Сначала выберите расписание</h2>
       <p>Откройте бота и завершите настройку через /start. Затем вернитесь в приложение.</p>
     </section>
   ) : (
-    <Calendar key={targetID} target={target}>
+    <Calendar key={target.id} target={target}>
       <div className={styles["personal-context"]}>
         <label className={styles["personal-target"]}>
           Расписание
-          <select value={targetID} onChange={(e) => setTargetID(e.target.value)}>
+          <select value={target.id} onChange={(e) => selectTarget(e.target.value)}>
             {profile.targets.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
@@ -106,13 +108,20 @@ function Calendar({ target, children }: { target: Target; children: ReactNode })
     });
     if (focus) heading.focus({ preventScroll: true });
   }
-  const [date, setDate] = useState(() => {
+  const [date, selectDate] = useState(() => {
     const value = new URLSearchParams(window.location.search).get("date") || "";
     const parsed = new Date(`${value}T12:00:00Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
       ? value
       : today(target.timezone);
   });
+  function setDate(next: string) {
+    const url = new URL(window.location.href);
+    if (next === today(target.timezone)) url.searchParams.delete("date");
+    else url.searchParams.set("date", next);
+    window.history.replaceState(window.history.state, "", url);
+    selectDate(next);
+  }
   const [noteEditing, setNoteEditing] = useState<{
     date: string;
     item: PersonalLesson;
