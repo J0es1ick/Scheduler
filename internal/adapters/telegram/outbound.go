@@ -7,12 +7,14 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
 )
 
 const telegramInteractiveWait = 15 * time.Second
 
 type limitedContext struct {
+	language localization.Language
 	tele.Context
 	parent       context.Context
 	limiter      *telegramlimit.Limiter
@@ -34,8 +36,16 @@ func LimitOutboundByRecipient(parent context.Context, limiter *telegramlimit.Lim
 	}
 }
 
+func (current *limitedContext) SetUILanguage(lang localization.Language) { current.language = lang }
+func (current *limitedContext) UILanguage() localization.Language {
+	if current.language != "" {
+		return current.language
+	}
+	return localization.Telegram(current.Context)
+}
+
 func (current *limitedContext) Send(what interface{}, options ...interface{}) error {
-	return current.call(func() error { return current.Context.Send(what, options...) })
+	return current.call(func() error { return current.Context.Send(what, current.UILanguage().Options(options)...) })
 }
 
 func (current *limitedContext) SendAlbum(album tele.Album, options ...interface{}) error {
@@ -43,7 +53,7 @@ func (current *limitedContext) SendAlbum(album tele.Album, options ...interface{
 }
 
 func (current *limitedContext) Reply(what interface{}, options ...interface{}) error {
-	return current.call(func() error { return current.Context.Reply(what, options...) })
+	return current.call(func() error { return current.Context.Reply(what, current.UILanguage().Options(options)...) })
 }
 
 func (current *limitedContext) Forward(message tele.Editable, options ...interface{}) error {
@@ -55,7 +65,7 @@ func (current *limitedContext) ForwardTo(recipient tele.Recipient, options ...in
 }
 
 func (current *limitedContext) Edit(what interface{}, options ...interface{}) error {
-	return current.call(func() error { return current.Context.Edit(what, options...) })
+	return current.call(func() error { return current.Context.Edit(what, current.UILanguage().Options(options)...) })
 }
 
 func (current *limitedContext) EditCaption(caption string, options ...interface{}) error {
@@ -63,11 +73,11 @@ func (current *limitedContext) EditCaption(caption string, options ...interface{
 }
 
 func (current *limitedContext) EditOrSend(what interface{}, options ...interface{}) error {
-	return current.call(func() error { return current.Context.EditOrSend(what, options...) })
+	return current.call(func() error { return current.Context.EditOrSend(what, current.UILanguage().Options(options)...) })
 }
 
 func (current *limitedContext) EditOrReply(what interface{}, options ...interface{}) error {
-	return current.call(func() error { return current.Context.EditOrReply(what, options...) })
+	return current.call(func() error { return current.Context.EditOrReply(what, current.UILanguage().Options(options)...) })
 }
 
 func (current *limitedContext) Delete() error {

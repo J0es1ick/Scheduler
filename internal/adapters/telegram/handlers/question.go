@@ -7,6 +7,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
@@ -18,7 +19,7 @@ func (h *Handler) sendQuestion(ctx context.Context, c tele.Context, target *sche
 			DisciplineNames(context.Context, string) ([]string, error)
 		})
 		if !ok {
-			return c.Send("Каталог дисциплин недоступен.")
+			return c.Send(localization.Telegram(c).Text("Каталог дисциплин недоступен."))
 		}
 		names, err := catalog.DisciplineNames(ctx, target.UniversityID)
 		if err != nil {
@@ -46,10 +47,10 @@ func (h *Handler) sendQuestion(ctx context.Context, c tele.Context, target *sche
 		schedule[academicdate.NormalizeDate(d.Date)] = d.Lessons
 	}
 	answer := question.Answer(schedule, date, h.targetNow(ctx, target), target.showGroupNames())
-	text := "<b>" + html.EscapeString(target.displayName()+" · "+answer.Date.Format("02.01.2006")) + "</b>\n" +
-		html.EscapeString(answer.Text) + "\n" + h.sourceFreshnessText(target.UniversityID)
+	text := "<b>" + html.EscapeString(target.displayName(localization.Telegram(c))+" · "+answer.Date.Format("02.01.2006")) + "</b>\n" +
+		html.EscapeString(answer.Text) + "\n" + h.sourceFreshnessText(target.UniversityID, localization.Telegram(c))
 	menu := &tele.ReplyMarkup{}
-	menu.Inline(menu.Row(menu.Data("Расписание на день", "schedule_date", answer.Date.Format(time.DateOnly), target.navigationReference())))
+	menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Расписание на день"), "schedule_date", answer.Date.Format(time.DateOnly), target.navigationReference())))
 	if err := c.Send(text, menu, tele.ModeHTML); err != nil {
 		return err
 	}

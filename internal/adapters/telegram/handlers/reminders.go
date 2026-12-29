@@ -8,20 +8,21 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 )
 
 func (h *Handler) HandleReminders(c tele.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	user, err := h.UserService.GetUser(ctx, userID)
 	if err != nil {
 		slog.Error("load reminder settings failed", "user_id", userID, "err", err)
-		return c.Send("Не удалось загрузить настройки напоминаний.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить настройки напоминаний."))
 	}
 	if user == nil {
-		return c.Send("Сначала запустите бота: /start")
+		return c.Send(localization.Telegram(c).Text("Сначала запустите бота: /start"))
 	}
 
 	input := strings.TrimSpace(strings.Join(c.Args(), " "))
@@ -32,8 +33,8 @@ func (h *Handler) HandleReminders(c tele.Context) error {
 		)
 		if parseErr != nil {
 			return c.Send(
-				"Укажите число от 5 до 180 или off.\n" +
-					"Например: /reminders 45",
+				localization.Telegram(c).Text("Укажите число от 5 до 180 или off.\n") +
+					localization.Telegram(c).Text("Например: /reminders 45"),
 			)
 		}
 		if err = h.UserService.SetLessonReminder(
@@ -43,13 +44,13 @@ func (h *Handler) HandleReminders(c tele.Context) error {
 			minutes,
 		); err != nil {
 			slog.Error("set lesson reminder failed", "user_id", userID, "err", err)
-			return c.Send("Не удалось изменить напоминания.")
+			return c.Send(localization.Telegram(c).Text("Не удалось изменить напоминания."))
 		}
 		user.ReminderEnabled = enabled
 		user.ReminderMinutes = minutes
 	}
 	return c.Send(
-		reminderSettingsText(user.ReminderEnabled, user.ReminderMinutes),
+		reminderSettingsText(user.ReminderEnabled, user.ReminderMinutes, localization.Telegram(c)),
 		keyboards.ReminderSettings(user.ReminderEnabled, user.ReminderMinutes, 0),
 	)
 }
@@ -65,19 +66,19 @@ func (h *Handler) HandleSetReminder(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	user, err := h.UserService.GetUser(ctx, userID)
 	if err != nil || user == nil {
-		return c.Send("Не удалось загрузить профиль. Используйте /start.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Используйте /start."))
 	}
 	enabled, minutes, err := parseReminderSetting(
 		args[0],
 		user.ReminderMinutes,
 	)
 	if err != nil {
-		return c.Send("Интервал должен быть от 5 до 180 минут.")
+		return c.Send(localization.Telegram(c).Text("Интервал должен быть от 5 до 180 минут."))
 	}
 	if err = h.UserService.SetLessonReminder(
 		ctx,
@@ -86,11 +87,11 @@ func (h *Handler) HandleSetReminder(c tele.Context) error {
 		minutes,
 	); err != nil {
 		slog.Error("set lesson reminder failed", "user_id", userID, "err", err)
-		return c.Send("Не удалось изменить напоминания.")
+		return c.Send(localization.Telegram(c).Text("Не удалось изменить напоминания."))
 	}
 	return editOrSend(
 		c,
-		reminderSettingsText(enabled, minutes),
+		reminderSettingsText(enabled, minutes, localization.Telegram(c)),
 		keyboards.ReminderSettings(enabled, minutes, callbackPage(c, 1)),
 	)
 }
@@ -101,15 +102,15 @@ func (h *Handler) HandleBackSubscriptionSettings(c tele.Context) error {
 }
 
 func (h *Handler) editReminderSettings(c tele.Context, page int) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	user, err := h.UserService.GetUser(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil || user == nil {
-		return c.Send("Не удалось загрузить профиль. Используйте /start.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Используйте /start."))
 	}
 	return editOrSend(
 		c,
-		reminderSettingsText(user.ReminderEnabled, user.ReminderMinutes),
+		reminderSettingsText(user.ReminderEnabled, user.ReminderMinutes, localization.Telegram(c)),
 		keyboards.ReminderSettings(user.ReminderEnabled, user.ReminderMinutes, page),
 	)
 }
@@ -186,15 +187,15 @@ func parseReminderSetting(
 	return true, minutes, nil
 }
 
-func reminderSettingsText(enabled bool, minutes int) string {
+func reminderSettingsText(enabled bool, minutes int, languages ...localization.Language) string {
 	if !enabled {
-		return "Напоминания перед парами выключены.\n\n" +
-			"Они приходят в личный чат для занятий вашего расписания. " +
-			"Выберите интервал или задайте свой командой /reminders 45."
+		return localization.First(languages).Text("Напоминания перед парами выключены.\n\n") +
+			localization.First(languages).Text("Они приходят в личный чат для занятий вашего расписания. ") +
+			localization.First(languages).Text("Выберите интервал или задайте свой командой /reminders 45.")
 	}
 	return fmt.Sprintf(
-		"Напоминания включены: за %d мин. до занятия.\n\n"+
-			"Можно выбрать готовый интервал или задать свой: /reminders 45.",
+		localization.First(languages).Text("Напоминания включены: за %d мин. до занятия.\n\n")+
+			localization.First(languages).Text("Можно выбрать готовый интервал или задать свой: /reminders 45."),
 		minutes,
 	)
 }

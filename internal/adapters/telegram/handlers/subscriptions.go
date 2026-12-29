@@ -11,6 +11,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
@@ -21,7 +22,7 @@ import (
 
 func (h *Handler) HandleSettings(c tele.Context) error {
 	if err := h.finishTransientFlow(c); err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
 	return h.showSubscriptionSettingsPage(c, false, 0)
 }
@@ -45,7 +46,7 @@ func (h *Handler) HandleOpenSubscription(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil {
@@ -53,28 +54,28 @@ func (h *Handler) HandleOpenSubscription(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupID)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	_ = c.Respond()
 	page := callbackPage(c, 1)
-	status := "Дополнительная группа"
+	status := localization.Telegram(c).Text("Дополнительная группа")
 	if item.IsDefault {
-		status = "Основная группа"
+		status = localization.Telegram(c).Text("Основная группа")
 	}
 	if !item.IsActive {
-		status += " · временно неактивна"
+		status += localization.Telegram(c).Text(" · временно неактивна")
 	}
-	viewLabel := "Компактный текст"
+	viewLabel := localization.Telegram(c).Text("Компактный текст")
 	if item.ScheduleViewFormat == domain.ScheduleViewVisual {
-		viewLabel = "Визуальная таблица"
+		viewLabel = localization.Telegram(c).Text("Визуальная таблица")
 	}
-	subgroupLabel := "все"
+	subgroupLabel := localization.Telegram(c).Text("все")
 	if item.Subgroup > 0 {
 		subgroupLabel = strconv.Itoa(item.Subgroup)
 	}
 	return editOrSend(
 		c,
-		fmt.Sprintf("%s · %s\n\n%s\nФормат расписания: %s\nПодгруппа: %s", item.UniversityName, item.GroupName, status, viewLabel, subgroupLabel),
+		fmt.Sprintf(localization.Telegram(c).Text("%s · %s\n\n%s\nФормат расписания: %s\nПодгруппа: %s"), item.UniversityName, item.GroupName, status, viewLabel, subgroupLabel),
 		keyboards.SubscriptionActions(item, page),
 	)
 }
@@ -89,7 +90,7 @@ func (h *Handler) HandleScheduleViewSettings(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil {
@@ -97,13 +98,13 @@ func (h *Handler) HandleScheduleViewSettings(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupID)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	_ = c.Respond()
 	return editOrSend(
 		c,
 		fmt.Sprintf(
-			"Формат расписания для %s · %s\n\nКомпактный — текстом в сообщении.\nТаблица — цветным изображением, похожим на расписание вуза.",
+			localization.Telegram(c).Text("Формат расписания для %s · %s\n\nКомпактный — текстом в сообщении.\nТаблица — цветным изображением, похожим на расписание вуза."),
 			item.UniversityName,
 			item.GroupName,
 		),
@@ -125,7 +126,7 @@ func (h *Handler) HandleSetScheduleView(c tele.Context) error {
 	if format != domain.ScheduleViewCompact && format != domain.ScheduleViewVisual {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
@@ -134,15 +135,15 @@ func (h *Handler) HandleSetScheduleView(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, args[0])
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	if err = h.SubscriptionService.SetGroupScheduleView(ctx, userID, item.GroupID, format); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+			return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 		}
 		return h.settingsError(c, "set schedule view", err)
 	}
-	_ = c.Respond(&tele.CallbackResponse{Text: "Формат сохранён"})
+	_ = c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Формат сохранён")})
 	items, err = h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
 	if err != nil {
 		return h.settingsError(c, "reload schedule view", err)
@@ -152,7 +153,7 @@ func (h *Handler) HandleSetScheduleView(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	return editOrSend(c, fmt.Sprintf(
-		"Формат расписания для %s · %s сохранён.",
+		localization.Telegram(c).Text("Формат расписания для %s · %s сохранён."),
 		item.UniversityName,
 		item.GroupName,
 	), keyboards.ScheduleViewSettings(item, callbackPage(c, 2)))
@@ -168,7 +169,7 @@ func (h *Handler) HandleSubgroupSettings(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil {
@@ -176,7 +177,7 @@ func (h *Handler) HandleSubgroupSettings(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupReference)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	_ = c.Respond()
 	var subgroupPage []int
@@ -185,7 +186,7 @@ func (h *Handler) HandleSubgroupSettings(c tele.Context) error {
 	}
 	return editOrSend(
 		c,
-		fmt.Sprintf("Подгруппа для %s · %s\n\nОбщие занятия будут показаны при любом выборе.", item.UniversityName, item.GroupName),
+		fmt.Sprintf(localization.Telegram(c).Text("Подгруппа для %s · %s\n\nОбщие занятия будут показаны при любом выборе."), item.UniversityName, item.GroupName),
 		keyboards.SubgroupSettings(item, callbackPage(c, 1), subgroupPage...),
 	)
 }
@@ -204,7 +205,7 @@ func (h *Handler) HandleSetSubscriptionSubgroup(c tele.Context) error {
 	if err != nil || subgroup < 0 || subgroup > 100 {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
@@ -213,12 +214,12 @@ func (h *Handler) HandleSetSubscriptionSubgroup(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, args[0])
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	if err = h.SubscriptionService.SetGroupSubgroup(ctx, userID, item.GroupID, subgroup); err != nil {
 		return h.settingsError(c, "set subgroup", err)
 	}
-	_ = c.Respond(&tele.CallbackResponse{Text: "Подгруппа сохранена"})
+	_ = c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подгруппа сохранена")})
 	items, err = h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
 	if err != nil {
 		return h.settingsError(c, "reload subgroup settings", err)
@@ -227,7 +228,7 @@ func (h *Handler) HandleSetSubscriptionSubgroup(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	return editOrSend(c, "Настройка подгруппы сохранена.", keyboards.SubgroupSettings(item, callbackPage(c, 2)))
+	return editOrSend(c, localization.Telegram(c).Text("Настройка подгруппы сохранена."), keyboards.SubgroupSettings(item, callbackPage(c, 2)))
 }
 
 func (h *Handler) HandleSubscriptionSchedule(c tele.Context) error {
@@ -240,7 +241,7 @@ func (h *Handler) HandleSubscriptionSchedule(c tele.Context) error {
 	if len(args) < 2 {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil {
@@ -248,7 +249,7 @@ func (h *Handler) HandleSubscriptionSchedule(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, args[0])
 	if !ok || !item.IsActive {
-		return c.Respond(&tele.CallbackResponse{Text: "Группа сейчас недоступна", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Группа сейчас недоступна"), ShowAlert: true})
 	}
 	_ = c.Respond()
 	target := &scheduleTarget{
@@ -282,7 +283,7 @@ func (h *Handler) HandleSubscriptionSchedule(c tele.Context) error {
 	return h.sendScheduleView(
 		ctx, c, days, target, from, daysCount,
 		markup,
-		scheduletext.PeriodHTML(from, daysCount),
+		scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)),
 	)
 }
 
@@ -296,7 +297,7 @@ func (h *Handler) HandleRequestDeleteSubscription(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 	if err != nil {
@@ -304,13 +305,13 @@ func (h *Handler) HandleRequestDeleteSubscription(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupID)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	_ = c.Respond()
 	page := callbackPage(c, 1)
 	warning := ""
 	if item.IsDefault {
-		warning = "\n\nПосле удаления основной станет следующая группа из списка."
+		warning = localization.Telegram(c).Text("\n\nПосле удаления основной станет следующая группа из списка.")
 	}
 	state := h.StateManager.Get(c.Sender().ID)
 	if state == nil {
@@ -322,7 +323,7 @@ func (h *Handler) HandleRequestDeleteSubscription(c tele.Context) error {
 	h.StateManager.Set(c.Sender().ID, state)
 	return editOrSend(
 		c,
-		fmt.Sprintf("Удалить подписку на %s · %s?%s", item.UniversityName, item.GroupName, warning),
+		fmt.Sprintf(localization.Telegram(c).Text("Удалить подписку на %s · %s?%s"), item.UniversityName, item.GroupName, warning),
 		keyboards.DeleteSubscriptionConfirmation(
 			scheduleid.GroupToken(item.GroupID),
 			page,
@@ -345,7 +346,7 @@ func (h *Handler) HandleSetDefaultSubscription(c tele.Context) error {
 	if !ok {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 
 	userID := fmt.Sprint(c.Sender().ID)
@@ -355,10 +356,10 @@ func (h *Handler) HandleSetDefaultSubscription(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupID)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	if !item.IsActive {
-		return c.Respond(&tele.CallbackResponse{Text: "Неактивную группу нельзя назначить основной", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Неактивную группу нельзя назначить основной"), ShowAlert: true})
 	}
 	_ = c.Respond()
 	if err = h.SubscriptionService.SetDefaultGroup(ctx, userID, item.GroupID); err != nil {
@@ -383,11 +384,11 @@ func (h *Handler) HandleConfirmDeleteSubscription(c tele.Context) error {
 	groupID := args[0]
 	state := h.StateManager.Get(c.Sender().ID)
 	if !consumeSubscriptionDeleteIntent(state, args[2], groupID, time.Now()) {
-		return c.Respond(&tele.CallbackResponse{Text: "Подтверждение устарело", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подтверждение устарело"), ShowAlert: true})
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
@@ -396,7 +397,7 @@ func (h *Handler) HandleConfirmDeleteSubscription(c tele.Context) error {
 	}
 	item, ok := findGroupSubscription(items, groupID)
 	if !ok {
-		return c.Respond(&tele.CallbackResponse{Text: "Подписка уже удалена"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подписка уже удалена")})
 	}
 	groupID = item.GroupID
 
@@ -416,7 +417,7 @@ func (h *Handler) HandleCancelDeleteSubscription(c tele.Context) error {
 	args := callbackArguments(c)
 	state := h.StateManager.Get(c.Sender().ID)
 	if len(args) < 3 || !consumeSubscriptionDeleteIntent(state, args[2], args[0], time.Now()) {
-		return c.Respond(&tele.CallbackResponse{Text: "Подтверждение уже недействительно"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подтверждение уже недействительно")})
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	return h.HandleOpenSubscription(c)
@@ -437,7 +438,7 @@ func consumeSubscriptionDeleteIntent(state *dto.UserState, token, groupReference
 
 func (h *Handler) HandleToggleNotifications(c tele.Context) error {
 	defer c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 
@@ -457,7 +458,7 @@ func (h *Handler) showSubscriptionSettingsPage(c tele.Context, edit bool, page i
 	} else if teacher {
 		return h.showTeacherSettings(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	userID := fmt.Sprint(c.Sender().ID)
 	user, err := h.UserService.GetUser(ctx, userID)
@@ -465,7 +466,7 @@ func (h *Handler) showSubscriptionSettingsPage(c tele.Context, edit bool, page i
 		return h.settingsError(c, "load user", err)
 	}
 	if user == nil {
-		return c.Send("Сначала запустите бота: /start")
+		return c.Send(localization.Telegram(c).Text("Сначала запустите бота: /start"))
 	}
 	items, err := h.SubscriptionService.GetGroupSubscriptions(ctx, userID)
 	if err != nil {
@@ -476,7 +477,7 @@ func (h *Handler) showSubscriptionSettingsPage(c tele.Context, edit bool, page i
 		items,
 		user.NotificationsEnabled,
 		user.ReminderEnabled,
-		user.ReminderMinutes,
+		user.ReminderMinutes, localization.Telegram(c),
 	)
 	markup := keyboards.SubscriptionSettings(
 		items,
@@ -507,32 +508,32 @@ func subscriptionSettingsText(
 	items []domain.GroupSubscription,
 	notificationsEnabled bool,
 	reminderEnabled bool,
-	reminderMinutes int,
+	reminderMinutes int, languages ...localization.Language,
 ) string {
-	status := "включены"
+	status := localization.First(languages).Text("включены")
 	if !notificationsEnabled {
-		status = "выключены"
+		status = localization.First(languages).Text("выключены")
 	}
 	var builder strings.Builder
-	reminderStatus := "выключены"
+	reminderStatus := localization.First(languages).Text("выключены")
 	if reminderEnabled {
 		reminderStatus = fmt.Sprintf(
-			"за %d мин. до пары основной группы",
+			localization.First(languages).Text("за %d мин. до пары основной группы"),
 			reminderMinutes,
 		)
 	}
 	fmt.Fprintf(
 		&builder,
-		"Мои группы\n\nУведомления: %s\nНапоминания: %s\nПодписок: %d\n",
+		localization.First(languages).Text("Мои группы\n\nУведомления: %s\nНапоминания: %s\nПодписок: %d\n"),
 		status,
 		reminderStatus,
 		len(items),
 	)
 	if len(items) == 0 {
-		builder.WriteString("\nНет выбранных групп. Нажмите «Добавить группу» ниже.")
+		builder.WriteString(localization.First(languages).Text("\nНет выбранных групп. Нажмите «Добавить группу» ниже."))
 		return builder.String()
 	}
-	builder.WriteString("\n● — основная группа для команд расписания. Нажмите на группу, чтобы открыть её настройки.")
+	builder.WriteString(localization.First(languages).Text("\n● — основная группа для команд расписания. Нажмите на группу, чтобы открыть её настройки."))
 	return builder.String()
 }
 
@@ -572,7 +573,7 @@ func normalizeCallbackArguments(args []string) []string {
 }
 
 func respondStaleCallback(c tele.Context) error {
-	return c.Respond(&tele.CallbackResponse{Text: "Меню устарело, откройте его снова"})
+	return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Меню устарело, откройте его снова")})
 }
 
 func (h *Handler) settingsError(c tele.Context, operation string, err error) error {
@@ -580,5 +581,5 @@ func (h *Handler) settingsError(c tele.Context, operation string, err error) err
 		err = errors.New("user not found")
 	}
 	slog.Error("subscription settings failed", "operation", operation, "user_id", c.Sender().ID, "err", err)
-	return c.Send("Не удалось обновить настройки. Попробуйте ещё раз позже.")
+	return c.Send(localization.Telegram(c).Text("Не удалось обновить настройки. Попробуйте ещё раз позже."))
 }

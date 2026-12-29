@@ -9,6 +9,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/scheduleview"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/message"
@@ -89,12 +90,21 @@ func (h *Handler) personalScheduleTarget(ctx context.Context, userID string) (*s
 }
 
 func (h *Handler) PrepareDailySchedule(ctx context.Context, userID string, date time.Time) ([]domain.ScheduleMessage, error) {
+	if h.Languages != nil {
+		user, err := h.UserService.GetUser(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		if user != nil {
+			ctx = localization.WithLanguage(ctx, user.Language)
+		}
+	}
 	target, err := h.personalScheduleTarget(ctx, userID)
 	if err != nil {
 		if !errors.Is(err, errScheduleUnavailable) {
 			return nil, err
 		}
-		return []domain.ScheduleMessage{{Text: "Расписание на " + date.Format("02.01.2006") + " сейчас недоступно. Проверьте настройки или повторите /today позже."}}, nil
+		return []domain.ScheduleMessage{{Text: localization.From(ctx).Text("Расписание на ") + date.Format("02.01.2006") + localization.From(ctx).Text(" сейчас недоступно. Проверьте настройки или повторите /today позже.")}}, nil
 	}
 	days, err := h.getScheduleForTarget(ctx, target, date, date)
 	if err != nil {
@@ -125,12 +135,12 @@ func (h *Handler) PrepareDailySchedule(ctx context.Context, userID string, date 
 }
 
 func (h *Handler) prepareScheduleMessages(ctx context.Context, target *scheduleTarget, days []dto.DaySchedule, from time.Time, count int, markup *tele.ReplyMarkup, header string) ([]domain.ScheduleMessage, error) {
-	rawMarkup, err := json.Marshal(markup)
+	rawMarkup, err := json.Marshal(localization.From(ctx).Markup(markup))
 	if err != nil {
 		return nil, err
 	}
-	header = target.decorateScheduleHeader(header)
-	foot := h.sourceFreshnessText(target.UniversityID) + "\nСообщить об ошибке: /report"
+	header = target.decorateScheduleHeader(header, localization.From(ctx))
+	foot := h.sourceFreshnessText(target.UniversityID, localization.From(ctx)) + localization.From(ctx).Text("\nСообщить об ошибке: /report")
 	hasLessons := false
 	for _, day := range days {
 		if len(day.Lessons) > 0 {
@@ -144,17 +154,17 @@ func (h *Handler) prepareScheduleMessages(ctx context.Context, target *scheduleT
 		if loadErr != nil {
 			return nil, loadErr
 		}
-		message := "Занятий нет."
+		message := localization.From(ctx).Text("Занятий нет.")
 		if from.In(h.universityLocation(ctx, target.UniversityID)).Format(time.DateOnly) == time.Now().In(h.universityLocation(ctx, target.UniversityID)).Format(time.DateOnly) {
-			message = "Сегодня занятий нет."
+			message = localization.From(ctx).Text("Сегодня занятий нет.")
 		}
 		if count != 1 {
-			message = scheduletext.Days(days, target.showGroupNames(), from, count)
+			message = scheduletext.Days(days, target.showGroupNames(), from, count, localization.From(ctx))
 		}
 		if freshness != nil && freshness.LastSuccess == nil {
-			message = "Расписание пока не опубликовано. Попробуйте после обновления источника."
+			message = localization.From(ctx).Text("Расписание пока не опубликовано. Попробуйте после обновления источника.")
 		}
-		emptyText = strings.TrimSpace(header + "\n" + scheduletext.PeriodHTML(from, count) + "\n" + message + foot)
+		emptyText = strings.TrimSpace(header + "\n" + scheduletext.PeriodHTML(from, count, localization.From(ctx)) + "\n" + message + foot)
 		if freshness != nil && freshness.LastSuccess == nil {
 			return []domain.ScheduleMessage{{Text: emptyText, Markup: rawMarkup}}, nil
 		}
@@ -162,7 +172,7 @@ func (h *Handler) prepareScheduleMessages(ctx context.Context, target *scheduleT
 	if target.ViewFormat == domain.ScheduleViewVisual {
 		png, renderErr := scheduleview.RenderPNGContext(ctx, h.visualScheduleRequest(ctx, target, days, from, count))
 		if renderErr == nil {
-			caption := target.decorateScheduleHeader(scheduletext.PeriodHTML(from, count)) + foot
+			caption := target.decorateScheduleHeader(scheduletext.PeriodHTML(from, count, localization.From(ctx)), localization.From(ctx)) + foot
 			if emptyText != "" {
 				caption = emptyText
 			}
@@ -172,7 +182,7 @@ func (h *Handler) prepareScheduleMessages(ctx context.Context, target *scheduleT
 	if emptyText != "" {
 		return []domain.ScheduleMessage{{Text: emptyText, Markup: rawMarkup}}, nil
 	}
-	text := strings.TrimSpace(header + "\n\n" + scheduletext.Days(days, target.showGroupNames(), from, count) + foot)
+	text := strings.TrimSpace(header + "\n\n" + scheduletext.Days(days, target.showGroupNames(), from, count, localization.From(ctx)) + foot)
 	parts := message.Split(text, tgMaxLen)
 	result := make([]domain.ScheduleMessage, len(parts))
 	for i, part := range parts {

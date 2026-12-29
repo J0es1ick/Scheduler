@@ -12,6 +12,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/scheduleview"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
@@ -41,7 +42,7 @@ func (h *Handler) HandleOpenScheduleExports(c tgbotapi.Context) error {
 	_ = c.Respond()
 	return editScheduleOverlay(
 		c,
-		"Выберите формат файла:",
+		localization.Telegram(c).Text("Выберите формат файла:"),
 		keyboards.ScheduleExportFormats(args[0], args[1], daysCount),
 	)
 }
@@ -56,13 +57,13 @@ func (h *Handler) HandleBackToSchedule(c tgbotapi.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target, err := h.downloadTarget(ctx, c, args[0])
 	if err != nil || target == nil {
 		return editOrSend(
 			c,
-			"Доступ к этой группе изменился. Откройте актуальное расписание заново.",
+			localization.Telegram(c).Text("Доступ к этой группе изменился. Откройте актуальное расписание заново."),
 			keyboards.BackButton("close_inline"),
 		)
 	}
@@ -81,7 +82,7 @@ func (h *Handler) HandleBackToSchedule(c tgbotapi.Context) error {
 	} else {
 		markup = scheduleWeekNavigationForTarget(from, target, isGroupChat(c), daysCount)
 	}
-	return h.sendScheduleView(ctx, c, days, target, from, daysCount, markup, scheduletext.PeriodHTML(from, daysCount))
+	return h.sendScheduleView(ctx, c, days, target, from, daysCount, markup, scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)))
 }
 
 func (h *Handler) HandleDownloadSchedule(c tgbotapi.Context) error {
@@ -100,12 +101,12 @@ func (h *Handler) handleDownloadSchedule(c tgbotapi.Context, format string, args
 	if err != nil || daysCount < 1 || daysCount > 14 {
 		return respondStaleCallback(c)
 	}
-	_ = c.Respond(&tgbotapi.CallbackResponse{Text: "Готовлю файл…"})
-	ctx, cancel := reqCtx()
+	_ = c.Respond(&tgbotapi.CallbackResponse{Text: localization.Telegram(c).Text("Готовлю файл…")})
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target, err := h.downloadTarget(ctx, c, args[0])
 	if err != nil || target == nil {
-		return c.Send("Не удалось подтвердить доступ к этой группе. Откройте актуальное расписание заново.")
+		return c.Send(localization.Telegram(c).Text("Не удалось подтвердить доступ к этой группе. Откройте актуальное расписание заново."))
 	}
 	from, err := parseScheduleDate(args[1], h.universityLocation(ctx, target.UniversityID))
 	if err != nil {
@@ -115,7 +116,7 @@ func (h *Handler) handleDownloadSchedule(c tgbotapi.Context, format string, args
 	if err != nil {
 		return sendScheduleLoadError(c, err)
 	}
-	request := scheduleRenderRequest(target, days, from, daysCount)
+	request := scheduleRenderRequest(target, days, from, daysCount, localization.From(ctx))
 	var (
 		payload   []byte
 		extension string
@@ -137,20 +138,20 @@ func (h *Handler) handleDownloadSchedule(c tgbotapi.Context, format string, args
 	}
 	if err != nil {
 		slog.Error("render schedule download failed", "group_id", target.GroupID, "err", err)
-		return c.Send("Не удалось подготовить файл. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось подготовить файл. Попробуйте позже."))
 	}
 	document := &tgbotapi.Document{
 		File:     tgbotapi.FromReader(bytes.NewReader(payload)),
-		FileName: scheduleFileName(target.displayName(), from, daysCount, extension),
+		FileName: scheduleFileName(target.displayName(localization.Telegram(c)), from, daysCount, extension),
 		Caption: fmt.Sprintf(
 			"%s · %s\n%s",
 			target.University,
-			target.displayName(),
-			scheduletext.Period(from, daysCount),
+			target.displayName(localization.Telegram(c)),
+			scheduletext.Period(from, daysCount, localization.Telegram(c)),
 		),
 	}
 	if format == "ics" {
-		document.Caption += "\nICS — разовый импорт, не обновляемая подписка. При изменении расписания скачайте файл заново."
+		document.Caption += localization.Telegram(c).Text("\nICS — разовый импорт, не обновляемая подписка. При изменении расписания скачайте файл заново.")
 	}
 	sent, err := h.sendTelegram(
 		ctx,
@@ -163,7 +164,7 @@ func (h *Handler) handleDownloadSchedule(c tgbotapi.Context, format string, args
 		return err
 	}
 	if c.Callback() != nil {
-		if retireErr := h.retireCurrentInlineFlow(c, "Файл подготовлен."); retireErr != nil {
+		if retireErr := h.retireCurrentInlineFlow(c, localization.Telegram(c).Text("Файл подготовлен.")); retireErr != nil {
 			_ = h.deleteTelegram(ctx, c, sent)
 			return fmt.Errorf("retire export format menu: %w", retireErr)
 		}
@@ -257,7 +258,7 @@ func (h *Handler) scheduleCallbackTarget(ctx context.Context, c tgbotapi.Context
 	target, err := h.downloadTarget(ctx, c, args[index])
 	if err != nil {
 		slog.Warn("resolve schedule navigation target failed", "user_id", c.Sender().ID, "err", err)
-		_ = editOrSend(c, "Это расписание больше недоступно. Откройте его заново.", keyboards.BackButton("open_main_menu"))
+		_ = editOrSend(c, localization.Telegram(c).Text("Это расписание больше недоступно. Откройте его заново."), keyboards.BackButton("open_main_menu"))
 		return nil
 	}
 	return target

@@ -10,6 +10,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/miniapp"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
 	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
@@ -84,6 +85,7 @@ func configureAdminMenus(
 				&tgbotapi.User{ID: telegramID},
 				publicURL,
 				user.IsAdmin,
+				localization.Language(user.Language),
 			)
 			if _, limited := limiter.Observe(configureErr); limited {
 				if err = limiter.Wait(parent, user.ID); err != nil {
@@ -94,6 +96,7 @@ func configureAdminMenus(
 					&tgbotapi.User{ID: telegramID},
 					publicURL,
 					user.IsAdmin,
+					localization.Language(user.Language),
 				)
 				limiter.Observe(configureErr)
 			}

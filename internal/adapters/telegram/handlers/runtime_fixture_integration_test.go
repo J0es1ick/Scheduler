@@ -188,3 +188,30 @@ func (j *runtimeJourney) onboard(t *testing.T) {
 		t.Fatalf("onboarding result: %+v %v", user, err)
 	}
 }
+
+func TestLanguagePreference(t *testing.T) {
+	j := newRuntimeJourney(t)
+	users := accounts.NewUserRepository(j.botDB)
+	j.h.Languages = users
+	j.onboard(t)
+	for _, tc := range []struct {
+		value, expected string
+		callback        bool
+	}{
+		{"en", "en", false}, {"fr", "en", false}, {"ru", "ru", true},
+	} {
+		if tc.callback {
+			j.callback(t, j.h.HandleLanguage, tc.value)
+		} else {
+			j.message(t, j.h.HandleLanguage, "/language "+tc.value, tc.value)
+		}
+		u, err := users.GetUserByID(j.ctx, "42")
+		if err != nil || u == nil || u.Language != tc.expected || u.DefaultGroupID != "journey-a" {
+			t.Fatalf("language %s changed the profile unexpectedly: %+v, %v", tc.value, u, err)
+		}
+		_, language, err := users.RestrictionsAndLanguage(j.ctx, "42")
+		if err != nil || language != tc.expected {
+			t.Fatalf("language %q, err %v", language, err)
+		}
+	}
+}

@@ -8,6 +8,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 )
@@ -15,9 +16,9 @@ import (
 func (h *Handler) HandleMenu(c tele.Context) error {
 	if err := h.finishTransientFlow(c); err != nil {
 		slog.Error("finish dialog before main menu failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
-	return c.Send("Меню расписания:", h.mainMenu(c))
+	return c.Send(localization.Telegram(c).Text("Меню расписания:"), h.mainMenu(c))
 }
 
 func (h *Handler) HandleOpenMainMenu(c tele.Context) error {
@@ -51,7 +52,7 @@ func (h *Handler) leaveInlineForMenu(c tele.Context) error {
 		}
 	}
 	if !isSchedule {
-		return h.retireCurrentInlineFlow(c, "Открыто главное меню.")
+		return h.retireCurrentInlineFlow(c, localization.Telegram(c).Text("Открыто главное меню."))
 	}
 	if err := c.Edit(&tele.ReplyMarkup{}); err != nil && !strings.Contains(err.Error(), "message is not modified") {
 		return err
@@ -67,9 +68,9 @@ func (h *Handler) leaveInlineForMenu(c tele.Context) error {
 
 func (h *Handler) HandleMore(c tele.Context) error {
 	if err := h.finishTransientFlow(c); err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
-	return c.Send("Дополнительные разделы:", keyboards.MoreMenu())
+	return c.Send(localization.Telegram(c).Text("Дополнительные разделы:"), keyboards.MoreMenu())
 }
 
 func (h *Handler) HandleBackMore(c tele.Context) error {
@@ -78,9 +79,9 @@ func (h *Handler) HandleBackMore(c tele.Context) error {
 	}
 	_ = c.Respond()
 	if err := h.finishTransientFlow(c); err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
-	return editOrSend(c, "Дополнительные разделы:", keyboards.MoreMenu())
+	return editOrSend(c, localization.Telegram(c).Text("Дополнительные разделы:"), keyboards.MoreMenu())
 }
 
 func (h *Handler) HandleCloseInline(c tele.Context) error {
@@ -88,7 +89,7 @@ func (h *Handler) HandleCloseInline(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	if err := h.retireCurrentInlineFlow(c, "Меню закрыто."); err != nil {
+	if err := h.retireCurrentInlineFlow(c, localization.Telegram(c).Text("Меню закрыто.")); err != nil {
 		return err
 	}
 	if isGroupChat(c) {
@@ -112,17 +113,17 @@ func (h *Handler) HandleCancelUniversitySelection(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте позже."))
 	}
 	if state == nil {
 		h.StateManager.Delete(c.Sender().ID)
-		return editOrSend(c, "Настройка отменена. Для продолжения используйте /start.", nil)
+		return editOrSend(c, localization.Telegram(c).Text("Настройка отменена. Для продолжения используйте /start."), nil)
 	}
-	if err = retireInlineMessage(c, "Смена вуза отменена."); err != nil {
+	if err = retireInlineMessage(c, localization.Telegram(c).Text("Смена вуза отменена.")); err != nil {
 		return err
 	}
 	return h.HandleMenu(c)
@@ -135,17 +136,17 @@ func (h *Handler) HandleCancelSearchType(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте позже."))
 	}
 	if state == nil {
 		h.StateManager.Delete(c.Sender().ID)
-		return editOrSend(c, "Поиск закрыт. Для продолжения используйте /start.", nil)
+		return editOrSend(c, localization.Telegram(c).Text("Поиск закрыт. Для продолжения используйте /start."), nil)
 	}
-	if err = retireInlineMessage(c, "Поиск закрыт."); err != nil {
+	if err = retireInlineMessage(c, localization.Telegram(c).Text("Поиск закрыт.")); err != nil {
 		return err
 	}
 	return h.HandleMenu(c)
@@ -158,16 +159,16 @@ func (h *Handler) HandleCancelHotlineType(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте позже."))
 	}
 	if state == nil {
 		h.StateManager.Delete(c.Sender().ID)
 	}
-	return editOrSend(c, "Дополнительные разделы:", keyboards.MoreMenu())
+	return editOrSend(c, localization.Telegram(c).Text("Дополнительные разделы:"), keyboards.MoreMenu())
 }
 
 func (h *Handler) retireCurrentInlineFlow(c tele.Context, replacement string) error {
@@ -183,7 +184,7 @@ func (h *Handler) HandleOpenWeekday(c tele.Context) error {
 	args := callbackArguments(c)
 	groupToken := ""
 	if len(args) > 2 && args[2] != "" {
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		target := h.scheduleCallbackTarget(ctx, c, args, 2)
 		if target == nil {
@@ -205,7 +206,7 @@ func (h *Handler) HandleOpenWeekday(c tele.Context) error {
 		}
 	}
 	_ = c.Respond()
-	return editScheduleOverlay(c, "Выберите день недели:", keyboards.WeekDaySelector(from, daysCount, groupToken))
+	return editScheduleOverlay(c, localization.Telegram(c).Text("Выберите день недели:"), keyboards.WeekDaySelector(from, daysCount, groupToken))
 }
 
 func (h *Handler) HandleOpenScheduleGroup(c tele.Context) error {
@@ -218,7 +219,7 @@ func (h *Handler) HandleOpenScheduleGroup(c tele.Context) error {
 			return h.showChatSettings(c, false)
 		}
 		if err := h.finishTransientFlow(c); err != nil {
-			return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+			return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 		}
 		return h.showSubscriptionSettingsPage(c, false, 0)
 	}
@@ -226,7 +227,7 @@ func (h *Handler) HandleOpenScheduleGroup(c tele.Context) error {
 		return h.HandleChatSettings(c)
 	}
 	if err := h.finishTransientFlow(c); err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
 	return h.showSubscriptionSettingsPage(c, true, 0)
 }
@@ -248,21 +249,21 @@ func (h *Handler) HandleCancelGroupChange(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
 		slog.Error("restore profile after cancelled group change failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось восстановить текущую группу. Используйте /start.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить текущую группу. Используйте /start."))
 	}
 	if state == nil {
 		h.StateManager.Delete(c.Sender().ID)
-		return editOrSend(c, "Настройка группы отменена. Для продолжения используйте /start.", nil)
+		return editOrSend(c, localization.Telegram(c).Text("Настройка группы отменена. Для продолжения используйте /start."), nil)
 	}
 	if destination == "subscriptions" {
 		return h.showSubscriptionSettingsPage(c, true, callbackPage(c, 1))
 	}
-	if err = retireInlineMessage(c, "Смена группы отменена."); err != nil {
+	if err = retireInlineMessage(c, localization.Telegram(c).Text("Смена группы отменена.")); err != nil {
 		return err
 	}
 	return h.HandleMenu(c)
@@ -292,12 +293,12 @@ func (h *Handler) HandleBackUniversitySelection(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
 		slog.Error("restore profile before university selection failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось восстановить текущую группу. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить текущую группу. Попробуйте ещё раз позже."))
 	}
 	if state == nil {
 		state = &dto.UserState{}
@@ -308,9 +309,9 @@ func (h *Handler) HandleBackUniversitySelection(c tele.Context) error {
 	universities, err := h.UniversityService.GetAll(ctx)
 	if err != nil {
 		slog.Error("load universities for back navigation failed", "err", err)
-		return c.Send("Не удалось загрузить список вузов. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить список вузов. Попробуйте позже."))
 	}
-	return editOrSend(c, "Доступные вузы:", keyboards.UniversitySelector(universities, state.FlowNonce))
+	return editOrSend(c, localization.Telegram(c).Text("Доступные вузы:"), keyboards.UniversitySelector(universities, state.FlowNonce))
 }
 
 func (h *Handler) HandleShowSources(c tele.Context) error {
@@ -318,12 +319,12 @@ func (h *Handler) HandleShowSources(c tele.Context) error {
 		return err
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	text, err := h.sourcesInfoText(ctx)
 	if err != nil {
 		slog.Error("load public schedule sources failed", "err", err)
-		return c.Send("Не удалось загрузить список источников. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить список источников. Попробуйте позже."))
 	}
 	return editOrSend(c, text, keyboards.BackToMoreMenu())
 }
@@ -338,7 +339,7 @@ func (h *Handler) HandleShowPrivacy(c tele.Context) error {
 		return err
 	}
 	_ = c.Respond()
-	return editOrSend(c, privacyText(), keyboards.BackToMoreMenu())
+	return editOrSend(c, privacyText(localization.Telegram(c)), keyboards.BackToMoreMenu())
 }
 
 func (h *Handler) HandleShowHelp(c tele.Context) error {

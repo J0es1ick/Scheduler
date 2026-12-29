@@ -9,6 +9,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
@@ -32,7 +33,7 @@ var calendarMonthNames = []string{
 }
 
 func (h *Handler) HandleDate(c tele.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -44,15 +45,15 @@ func (h *Handler) HandleDate(c tele.Context) error {
 	if input == "" {
 		now := time.Now().In(location)
 		return c.Send(
-			calendarTitle(now),
+			calendarTitle(now, localization.Telegram(c)),
 			keyboards.ScheduleCalendar(now, target.navigationReference()),
 		)
 	}
 	date, err := parseScheduleDate(input, location)
 	if err != nil {
 		return c.Send(
-			"Не удалось распознать дату. Используйте формат ДД.ММ.ГГГГ, " +
-				"например /date 01.09.2026.",
+			localization.Telegram(c).Text("Не удалось распознать дату. Используйте формат ДД.ММ.ГГГГ, ") +
+				localization.Telegram(c).Text("например /date 01.09.2026."),
 		)
 	}
 	return h.sendTargetDate(ctx, c, target, date)
@@ -65,7 +66,7 @@ func (h *Handler) HandleCalendarMonth(c tele.Context) error {
 	}
 	location := time.Local
 	if len(args) > 4 && args[4] != "" {
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		target := h.scheduleCallbackTarget(ctx, c, args, 4)
 		if target == nil {
@@ -79,14 +80,14 @@ func (h *Handler) HandleCalendarMonth(c tele.Context) error {
 	}
 	_ = c.Respond()
 	markup := scheduleCalendarMarkup(month, args)
-	return editScheduleOverlay(c, calendarTitle(month), markup)
+	return editScheduleOverlay(c, calendarTitle(month, localization.Telegram(c)), markup)
 }
 
 func (h *Handler) HandleOpenCalendar(c tele.Context) error {
 	month := time.Now()
 	args := callbackArguments(c)
 	if len(args) > 4 && args[4] != "" {
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		target := h.scheduleCallbackTarget(ctx, c, args, 4)
 		if target == nil {
@@ -101,7 +102,7 @@ func (h *Handler) HandleOpenCalendar(c tele.Context) error {
 		}
 	}
 	_ = c.Respond()
-	return editScheduleOverlay(c, calendarTitle(month), scheduleCalendarMarkup(month, args))
+	return editScheduleOverlay(c, calendarTitle(month, localization.Telegram(c)), scheduleCalendarMarkup(month, args))
 }
 
 func scheduleCalendarMarkup(month time.Time, args []string) *tele.ReplyMarkup {
@@ -136,12 +137,12 @@ func (h *Handler) HandleScheduleDateSelect(c tele.Context) error {
 	if len(args) == 0 {
 		return respondStaleCallback(c)
 	}
-	if detachedScheduleMenu(c, "Выберите формат файла:") {
+	if detachedScheduleMenu(c, localization.Telegram(c).Text("Выберите формат файла:")) {
 		_ = c.Respond()
 		return c.Delete()
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleCallbackTarget(ctx, c, args, 1)
 	if target == nil {
@@ -225,9 +226,9 @@ func weekdayNumber(date time.Time) int {
 	return value
 }
 
-func calendarTitle(month time.Time) string {
+func calendarTitle(month time.Time, languages ...localization.Language) string {
 	return fmt.Sprintf(
-		"Выберите дату · %s %d",
+		localization.First(languages).Text("Выберите дату · %s %d"),
 		calendarMonthNames[int(month.Month())],
 		month.Year(),
 	)

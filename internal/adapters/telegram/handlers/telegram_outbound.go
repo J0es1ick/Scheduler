@@ -4,6 +4,8 @@ import (
 	"context"
 
 	tele "gopkg.in/telebot.v3"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 )
 
 func (h *Handler) sendTelegram(
@@ -18,7 +20,7 @@ func (h *Handler) sendTelegram(
 			return nil, err
 		}
 	}
-	message, err := current.Bot().Send(recipient, what, options...)
+	message, err := current.Bot().Send(recipient, what, localization.Telegram(current).Options(options)...)
 	if h.TelegramLimiter != nil {
 		h.TelegramLimiter.Observe(err)
 	}
@@ -44,7 +46,7 @@ func (h *Handler) editTelegramMarkup(ctx context.Context, current tele.Context, 
 			return err
 		}
 	}
-	_, err := current.Bot().EditReplyMarkup(message, markup)
+	_, err := current.Bot().EditReplyMarkup(message, localization.Telegram(current).Markup(markup))
 	if h.TelegramLimiter != nil {
 		h.TelegramLimiter.Observe(err)
 	}

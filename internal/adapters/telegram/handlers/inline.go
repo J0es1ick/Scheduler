@@ -9,6 +9,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -20,15 +21,15 @@ func (h *Handler) HandleInlineQuery(c tele.Context) error {
 	if query == nil || query.Sender == nil {
 		return nil
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 
 	user, err := h.UserService.GetUser(ctx, fmt.Sprint(query.Sender.ID))
 	if err != nil {
-		return c.Answer(inlineUnavailableResponse())
+		return c.Answer(inlineUnavailableResponse(localization.Telegram(c)))
 	}
 	if user == nil || (user.DefaultGroupID == "" && user.TeacherID == "") {
-		return c.Answer(inlineSetupResponse())
+		return c.Answer(inlineSetupResponse(localization.Telegram(c)))
 	}
 	var target *scheduleTarget
 	if user.Role == domain.RoleTeacher {
@@ -37,7 +38,7 @@ func (h *Handler) HandleInlineQuery(c tele.Context) error {
 		target, err = h.downloadTarget(ctx, c, scheduleid.GroupToken(user.DefaultGroupID))
 	}
 	if err != nil {
-		return c.Answer(inlineUnavailableResponse())
+		return c.Answer(inlineUnavailableResponse(localization.Telegram(c)))
 	}
 
 	location := h.universityLocation(ctx, target.UniversityID)
@@ -48,27 +49,27 @@ func (h *Handler) HandleInlineQuery(c tele.Context) error {
 			Results:           tele.Results{},
 			CacheTime:         1,
 			IsPersonal:        true,
-			SwitchPMText:      "Открыть выбор даты",
+			SwitchPMText:      localization.Telegram(c).Text("Открыть выбор даты"),
 			SwitchPMParameter: "date",
 		})
 	}
 
 	results := make(tele.Results, 0, len(dates))
-	freshness := h.sourceFreshnessText(target.UniversityID)
+	freshness := h.sourceFreshnessText(target.UniversityID, localization.Telegram(c))
 	for _, date := range dates {
 		days, loadErr := h.getScheduleForTarget(ctx, target, date, date)
 		if loadErr != nil {
-			return c.Answer(inlineUnavailableResponse())
+			return c.Answer(inlineUnavailableResponse(localization.Telegram(c)))
 		}
 		if len(days) == 0 {
 			continue
 		}
 		article := &tele.ArticleResult{
-			Title:       inlineDateTitle(date, now),
-			Description: fmt.Sprintf("%s · Занятий: %d", target.GroupName, len(days[0].Lessons)),
+			Title:       inlineDateTitle(date, now, localization.Telegram(c)),
+			Description: fmt.Sprintf(localization.Telegram(c).Text("%s · Занятий: %d"), target.GroupName, len(days[0].Lessons)),
 		}
 		article.SetResultID(date.Format("20060102"))
-		article.SetContent(&tele.InputTextMessageContent{Text: inlineScheduleText(target, days[0], freshness), ParseMode: tele.ModeHTML})
+		article.SetContent(&tele.InputTextMessageContent{Text: inlineScheduleText(target, days[0], freshness, localization.Telegram(c)), ParseMode: tele.ModeHTML})
 		results = append(results, article)
 	}
 
@@ -76,30 +77,30 @@ func (h *Handler) HandleInlineQuery(c tele.Context) error {
 		Results:           results,
 		CacheTime:         30,
 		IsPersonal:        true,
-		SwitchPMText:      "Открыть бота",
+		SwitchPMText:      localization.Telegram(c).Text("Открыть бота"),
 		SwitchPMParameter: "menu",
 	})
 }
 
-func inlineScheduleText(target *scheduleTarget, day dto.DaySchedule, freshness string) string {
-	header := fmt.Sprintf("%s · Группа: %s", html.EscapeString(target.University), html.EscapeString(target.GroupName))
+func inlineScheduleText(target *scheduleTarget, day dto.DaySchedule, freshness string, languages ...localization.Language) string {
+	header := fmt.Sprintf(localization.First(languages).Text("%s · Группа: %s"), html.EscapeString(target.University), html.EscapeString(target.GroupName))
 	if target.TeacherName != "" {
-		header = html.EscapeString(target.University) + " · " + html.EscapeString(target.displayName())
+		header = html.EscapeString(target.University) + " · " + html.EscapeString(target.displayName(languages...))
 	}
 	if target.Subgroup > 0 {
-		header += fmt.Sprintf(" · Подгруппа: %d", target.Subgroup)
+		header += fmt.Sprintf(localization.First(languages).Text(" · Подгруппа: %d"), target.Subgroup)
 	}
-	best := "Дата: " + day.Date.Format("02.01.2006") + "\nПолное расписание откройте в личном чате с ботом."
+	best := localization.First(languages).Text("Дата: ") + day.Date.Format("02.01.2006") + localization.First(languages).Text("\nПолное расписание откройте в личном чате с ботом.")
 	for count := 0; count <= len(day.Lessons); count++ {
 		visible := day
 		visible.Lessons = day.Lessons[:count]
-		body := scheduletext.Day(visible, target.showGroupNames())
+		body := scheduletext.Day(visible, target.showGroupNames(), localization.First(languages))
 		tail := freshness
 		if count < len(day.Lessons) {
 			if count == 0 {
-				body = "Дата: " + day.Date.Format("02.01.2006") + "\n"
+				body = localization.First(languages).Text("Дата: ") + day.Date.Format("02.01.2006") + "\n"
 			}
-			tail += fmt.Sprintf("\nПоказано занятий: %d из %d. Полное расписание откройте в личном чате с ботом.", count, len(day.Lessons))
+			tail += fmt.Sprintf(localization.First(languages).Text("\nПоказано занятий: %d из %d. Полное расписание откройте в личном чате с ботом."), count, len(day.Lessons))
 		}
 		text := header + "\n\n" + body + tail
 		if utf8.RuneCountInString(text) > tgMaxLen {
@@ -110,16 +111,16 @@ func inlineScheduleText(target *scheduleTarget, day dto.DaySchedule, freshness s
 	return best
 }
 
-func inlineUnavailableResponse() *tele.QueryResponse {
-	return &tele.QueryResponse{Results: tele.Results{}, CacheTime: 1, IsPersonal: true, SwitchPMText: "Проверить доступность расписания", SwitchPMParameter: "menu"}
+func inlineUnavailableResponse(languages ...localization.Language) *tele.QueryResponse {
+	return &tele.QueryResponse{Results: tele.Results{}, CacheTime: 1, IsPersonal: true, SwitchPMText: localization.First(languages).Text("Проверить доступность расписания"), SwitchPMParameter: "menu"}
 }
 
-func inlineSetupResponse() *tele.QueryResponse {
+func inlineSetupResponse(languages ...localization.Language) *tele.QueryResponse {
 	return &tele.QueryResponse{
 		Results:           tele.Results{},
 		CacheTime:         1,
 		IsPersonal:        true,
-		SwitchPMText:      "Настроить своё расписание",
+		SwitchPMText:      localization.First(languages).Text("Настроить своё расписание"),
 		SwitchPMParameter: "setup",
 	}
 }
@@ -144,15 +145,15 @@ func inlineQueryDates(input string, now time.Time) ([]time.Time, bool) {
 	return nil, false
 }
 
-func inlineDateTitle(date, now time.Time) string {
+func inlineDateTitle(date, now time.Time, languages ...localization.Language) string {
 	today := now.In(date.Location())
 	today = time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location())
 	switch {
 	case date.Equal(today):
-		return "Расписание на сегодня"
+		return localization.First(languages).Text("Расписание на сегодня")
 	case date.Equal(today.AddDate(0, 0, 1)):
-		return "Расписание на завтра"
+		return localization.First(languages).Text("Расписание на завтра")
 	default:
-		return "Расписание на " + date.Format("02.01.2006")
+		return localization.First(languages).Text("Расписание на ") + date.Format("02.01.2006")
 	}
 }

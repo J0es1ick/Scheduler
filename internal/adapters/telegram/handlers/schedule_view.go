@@ -11,6 +11,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/scheduleview"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
@@ -63,7 +64,7 @@ func (h *Handler) sendScheduleView(
 		}
 		return h.sendScheduleMessage(c, parts[0], markup)
 	}
-	header = target.decorateScheduleHeader(header)
+	header = target.decorateScheduleHeader(header, localization.Telegram(c))
 	if target.ViewFormat != domain.ScheduleViewVisual {
 		return h.sendDaysWithOptions(c, days, target.UniversityID, markup, header, target.showGroupNames(), from, daysCount)
 	}
@@ -74,7 +75,7 @@ func (h *Handler) sendScheduleView(
 	}
 	photo := &tgbotapi.Photo{
 		File:    tgbotapi.FromReader(bytes.NewReader(payload)),
-		Caption: target.decorateScheduleHeader(scheduletext.PeriodHTML(from, daysCount)) + h.sourceFreshnessText(target.UniversityID) + scheduleReportLink(c),
+		Caption: target.decorateScheduleHeader(scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)), localization.Telegram(c)) + h.sourceFreshnessText(target.UniversityID, localization.Telegram(c)) + scheduleReportLink(c),
 	}
 	if c.Callback() != nil {
 		if messageSupportsCaption(c.Message()) {
@@ -93,7 +94,8 @@ func (h *Handler) sendScheduleView(
 }
 
 func schedulePNG(ctx context.Context, target *scheduleTarget, days []dto.DaySchedule, from time.Time, daysCount int) ([]byte, error) {
-	return scheduleview.RenderPNGContext(ctx, scheduleRenderRequest(target, days, from, daysCount))
+	request := scheduleRenderRequest(target, days, from, daysCount, localization.From(ctx))
+	return scheduleview.RenderPNGContext(ctx, request)
 }
 
 func scheduleRenderRequest(
@@ -101,14 +103,16 @@ func scheduleRenderRequest(
 	days []dto.DaySchedule,
 	from time.Time,
 	daysCount int,
+	languages ...localization.Language,
 ) scheduleview.Request {
 	renderDays := make([]scheduleview.Day, len(days))
 	for index, day := range days {
 		renderDays[index] = scheduleview.Day{Date: day.Date, Lessons: day.Lessons}
 	}
 	return scheduleview.Request{
+		Language:                localization.First(languages),
 		University:              target.University,
-		Group:                   target.displayName(),
+		Group:                   target.displayName(languages...),
 		From:                    from,
 		Days:                    daysCount,
 		Schedule:                renderDays,
@@ -117,11 +121,11 @@ func scheduleRenderRequest(
 	}
 }
 
-func (target *scheduleTarget) decorateScheduleHeader(header string) string {
+func (target *scheduleTarget) decorateScheduleHeader(header string, languages ...localization.Language) string {
 	if target.TeacherName == "" {
 		return header
 	}
-	prefix := "<b>Преподаватель: " + html.EscapeString(target.TeacherName) + "</b>"
+	prefix := localization.First(languages).Text("<b>Преподаватель: ") + html.EscapeString(target.TeacherName) + "</b>"
 	if strings.TrimSpace(header) == "" {
 		return prefix
 	}

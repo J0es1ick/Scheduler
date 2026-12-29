@@ -5,7 +5,10 @@ import (
 	"sync"
 	"time"
 
+	tele "gopkg.in/telebot.v3"
+
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/state"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
@@ -14,11 +17,19 @@ import (
 
 const handlerTimeout = 15 * time.Second
 
-func reqCtx() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), handlerTimeout)
+func reqCtx(chats ...tele.Context) (context.Context, context.CancelFunc) {
+	ctx := context.Background()
+	if len(chats) != 0 {
+		ctx = localization.WithLanguage(ctx, string(localization.Telegram(chats[0])))
+	}
+	return context.WithTimeout(ctx, handlerTimeout)
 }
 
+type LanguagePreferences interface {
+	SetLanguage(ctx context.Context, userID, language string) error
+}
 type Handler struct {
+	Languages             LanguagePreferences
 	AI                    *assistant.Engine
 	Assistant             dialogue.Parser
 	UpdatesService        serviceUpdatesService

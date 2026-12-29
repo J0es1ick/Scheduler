@@ -10,6 +10,7 @@ import (
 	tele "gopkg.in/telebot.v3"
 
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
@@ -26,9 +27,9 @@ func isAssistantControl(text string) bool {
 
 func (h *Handler) HandleAccount(c tele.Context) error {
 	if h.AI == nil {
-		return c.Send("Управление аккаунтом недоступно.")
+		return c.Send(localization.Telegram(c).Text("Управление аккаунтом недоступно."))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	id := fmt.Sprint(c.Sender().ID)
 	if _, err := h.UserService.RegisterOrGetUser(ctx, id, c.Sender().Username); err != nil {
@@ -36,14 +37,14 @@ func (h *Handler) HandleAccount(c tele.Context) error {
 	}
 	link, err := h.AI.AccessURL(ctx, "telegram", id)
 	if err != nil {
-		return c.Send("Не удалось открыть настройки аккаунта.")
+		return c.Send(localization.Telegram(c).Text("Не удалось открыть настройки аккаунта."))
 	}
-	return c.Send("Настройки аккаунта Scheduler. Личная ссылка действует 10 минут. Никому её не пересылайте.\n"+link, tele.NoPreview)
+	return c.Send(localization.Telegram(c).Text("Настройки аккаунта Scheduler. Личная ссылка действует 10 минут. Никому её не пересылайте.\n")+link, tele.NoPreview)
 }
 
 func (h *Handler) HandleAI(c tele.Context) error {
 	if h.AI == nil {
-		return c.Send("Scheduler AI сейчас недоступен.")
+		return c.Send(localization.Telegram(c).Text("Scheduler AI сейчас недоступен."))
 	}
 	text := strings.TrimSpace(strings.TrimPrefix(c.Text(), "/ai"))
 	if text == "" {
@@ -51,12 +52,12 @@ func (h *Handler) HandleAI(c tele.Context) error {
 	}
 	sent, err := h.assistantMessage(c, text, "")
 	if !sent && err == nil {
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		if !h.AI.Enabled(ctx, "telegram") {
-			return c.Send(assistant.DisabledMessage)
+			return c.Send(localization.Telegram(c).Text(assistant.DisabledMessage))
 		}
-		return c.Send("Уточните запрос или выберите действие в меню /start.")
+		return c.Send(localization.Telegram(c).Text("Уточните запрос или выберите действие в меню /start."))
 	}
 	return err
 }
@@ -75,7 +76,7 @@ func (h *Handler) HandleAIAnswer(c tele.Context) error {
 }
 
 func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, error) {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	id := fmt.Sprint(c.Sender().ID)
 	var key string
@@ -88,7 +89,7 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 	}
 	r, err := h.AI.Talk(ctx, assistant.Input{ID: key, Text: text, Ticket: ticket, User: id, Surface: "telegram"})
 	if err != nil {
-		return true, c.Send("Не удалось обработать запрос. Проверьте профиль через /start.")
+		return true, c.Send(localization.Telegram(c).Text("Не удалось обработать запрос. Проверьте профиль через /start."))
 	}
 	if r.Text == "" {
 		return false, nil
@@ -108,7 +109,7 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 	opts := &tele.SendOptions{DisableWebPagePreview: true}
 	if r.Ticket != "" {
 		menu := &tele.ReplyMarkup{}
-		menu.Inline(menu.Row(menu.Data("Подтвердить", "ai_answer", "да", r.Ticket), menu.Data("Отмена", "ai_answer", "нет", r.Ticket)))
+		menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Подтвердить"), "ai_answer", localization.Telegram(c).Text("да"), r.Ticket), menu.Data(localization.Telegram(c).Text("Отмена"), "ai_answer", localization.Telegram(c).Text("нет"), r.Ticket)))
 		opts.ReplyMarkup = menu
 	} else if len(r.Choices) > 0 {
 		menu := &tele.ReplyMarkup{OneTimeKeyboard: true, ResizeKeyboard: true}
@@ -168,5 +169,5 @@ func (h *Handler) sendAssistantSchedule(ctx context.Context, c tele.Context, sta
 		return h.sendGroupPreview(ctx, c, state, target, days, from)
 	}
 	menu := scheduleWeekNavigationForTarget(from, target, false, len(days))
-	return h.sendScheduleView(ctx, c, days, target, from, len(days), menu, scheduletext.PeriodHTML(from, len(days)))
+	return h.sendScheduleView(ctx, c, days, target, from, len(days), menu, scheduletext.PeriodHTML(from, len(days), localization.Telegram(c)))
 }

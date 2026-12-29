@@ -8,6 +8,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -23,11 +24,11 @@ func (h *Handler) beginTeacherSearch(
 ) error {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return c.Send("Введите фамилию, имя с отчеством или фамилию с инициалами.")
+		return c.Send(localization.Telegram(c).Text("Введите фамилию, имя с отчеством или фамилию с инициалами."))
 	}
 	names, err := h.ScheduleService.FindTeachers(ctx, state.UniversityID, query)
 	if err != nil {
-		return c.Send("Не удалось выполнить поиск преподавателя. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось выполнить поиск преподавателя. Попробуйте позже."))
 	}
 	state.SearchType = dto.SearchTypeTeacher
 	state.SearchQuery = query
@@ -36,7 +37,7 @@ func (h *Handler) beginTeacherSearch(
 	state.FlowNonce = newFlowNonce()
 	if len(names) == 0 {
 		if origin == "profile" {
-			if err := c.Send("Преподаватель не найден. Попробуйте другой вариант ФИО."); err != nil {
+			if err := c.Send(localization.Telegram(c).Text("Преподаватель не найден. Попробуйте другой вариант ФИО.")); err != nil {
 				return err
 			}
 			return h.promptOwnTeacher(c, state)
@@ -44,7 +45,7 @@ func (h *Handler) beginTeacherSearch(
 		state.Step = "awaiting_search_query"
 		h.StateManager.Set(c.Sender().ID, state)
 		return c.Send(
-			"В расписании выбранного вуза такой преподаватель не найден. Проверьте фамилию или введите другой вариант.",
+			localization.Telegram(c).Text("В расписании выбранного вуза такой преподаватель не найден. Проверьте фамилию или введите другой вариант."),
 			keyboards.CancelButton(state.FlowNonce),
 		)
 	}
@@ -52,7 +53,7 @@ func (h *Handler) beginTeacherSearch(
 		state.Step = "choosing_teacher"
 		h.StateManager.Set(c.Sender().ID, state)
 		return c.Send(
-			fmt.Sprintf("Найдено несколько преподавателей по запросу «%s». Выберите нужного:", query),
+			fmt.Sprintf(localization.Telegram(c).Text("Найдено несколько преподавателей по запросу «%s». Выберите нужного:"), query),
 			keyboards.TeacherMatches(names, state.FlowNonce),
 		)
 	}
@@ -73,7 +74,7 @@ func (h *Handler) HandleTeacherSelect(c tele.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	if state.TeacherSearchOrigin == "profile" {
 		return h.confirmTeacher(c, state, state.TeacherCandidates[index])
@@ -96,20 +97,20 @@ func (h *Handler) HandleCancelTeacherSelection(c tele.Context) error {
 		state.TeacherCandidates = nil
 		state.FlowNonce = newFlowNonce()
 		h.StateManager.Set(c.Sender().ID, state)
-		return editOrSend(c, teacherSearchPrompt(), keyboards.CancelButton(state.FlowNonce))
+		return editOrSend(c, teacherSearchPrompt(localization.Telegram(c)), keyboards.CancelButton(state.FlowNonce))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	restored, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте позже."))
 	}
 	if restored == nil {
 		h.StateManager.Delete(c.Sender().ID)
 	} else {
 		h.StateManager.Set(c.Sender().ID, restored)
 	}
-	if err = retireInlineMessage(c, "Поиск отменён."); err != nil {
+	if err = retireInlineMessage(c, localization.Telegram(c).Text("Поиск отменён.")); err != nil {
 		return err
 	}
 	return h.HandleMenu(c)
@@ -119,11 +120,11 @@ func (h *Handler) HandleSearchTeacherAgain(c tele.Context) error {
 	if isGroupChat(c) {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, err := h.readyState(ctx, c.Sender().ID)
 	if err != nil || state == nil {
-		return c.Respond(&tele.CallbackResponse{Text: "Не удалось загрузить профиль", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Не удалось загрузить профиль"), ShowAlert: true})
 	}
 	state.Step = "awaiting_search_query"
 	state.SearchType = dto.SearchTypeTeacher
@@ -137,9 +138,9 @@ func (h *Handler) HandleSearchTeacherAgain(c tele.Context) error {
 		if err = h.deleteTrackedScheduleMessages(c); err != nil {
 			return err
 		}
-		return c.Send(teacherSearchPrompt(), keyboards.CancelButton(state.FlowNonce))
+		return c.Send(teacherSearchPrompt(localization.Telegram(c)), keyboards.CancelButton(state.FlowNonce))
 	}
-	return editOrSend(c, teacherSearchPrompt(), keyboards.CancelButton(state.FlowNonce))
+	return editOrSend(c, teacherSearchPrompt(localization.Telegram(c)), keyboards.CancelButton(state.FlowNonce))
 }
 
 func (h *Handler) openTeacherSchedule(
@@ -150,7 +151,7 @@ func (h *Handler) openTeacherSchedule(
 ) error {
 	target, err := h.teacherScheduleTarget(ctx, c, state.UniversityID, teacher)
 	if err != nil {
-		return c.Send("Не удалось загрузить настройки расписания. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить настройки расписания. Попробуйте позже."))
 	}
 	state.Step = "done"
 	state.SearchQuery = teacher
@@ -200,6 +201,6 @@ func (h *Handler) teacherScheduleTarget(
 	}, nil
 }
 
-func teacherSearchPrompt() string {
-	return "Введите преподавателя: можно указать только фамилию, часть фамилии, имя и отчество или фамилию с инициалами."
+func teacherSearchPrompt(languages ...localization.Language) string {
+	return localization.First(languages).Text("Введите преподавателя: можно указать только фамилию, часть фамилии, имя и отчество или фамилию с инициалами.")
 }

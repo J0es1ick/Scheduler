@@ -12,6 +12,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -45,9 +46,9 @@ func (target *scheduleTarget) showGroupNames() bool {
 	return target.TeacherName != ""
 }
 
-func (target *scheduleTarget) displayName() string {
+func (target *scheduleTarget) displayName(languages ...localization.Language) string {
 	if target.TeacherName != "" {
-		return "Преподаватель: " + target.TeacherName
+		return localization.First(languages).Text("Преподаватель: ") + target.TeacherName
 	}
 	return target.GroupName
 }
@@ -76,35 +77,35 @@ func (h *Handler) HandleChatSettings(c tele.Context) error {
 
 func (h *Handler) showChatSettings(c tele.Context, edit bool) error {
 	if !isGroupChat(c) {
-		return c.Send("Эта команда предназначена для групповых чатов.")
+		return c.Send(localization.Telegram(c).Text("Эта команда предназначена для групповых чатов."))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	profile, err := h.ChatProfileService.Get(ctx, strconv.FormatInt(c.Chat().ID, 10))
 	if err != nil {
 		slog.Error("load chat schedule profile failed", "chat_id", c.Chat().ID, "err", err)
-		return c.Send("Не удалось загрузить настройки этого чата.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить настройки этого чата."))
 	}
 	isAdmin, adminErr := chatAdministrator(c)
 	if adminErr != nil {
 		slog.Debug("check chat administrator for settings panel failed", "chat_id", c.Chat().ID, "err", adminErr)
 	}
 	if profile == nil {
-		text := "Группа расписания для этого чата ещё не выбрана.\n\n" + h.chatGroupSetupHint(ctx)
+		text := localization.Telegram(c).Text("Группа расписания для этого чата ещё не выбрана.\n\n") + h.chatGroupSetupHint(ctx)
 		if edit {
 			return editOrSend(c, text, keyboards.EmptyChatSettings(isAdmin))
 		}
 		return c.Send(text, keyboards.EmptyChatSettings(isAdmin))
 	}
 	text := fmt.Sprintf(
-		"Расписание группового чата\n\nВуз: %s\nГруппа: %s\nФормат: %s\n\n"+
-			"Доступны /today, /tomorrow, /week, /twoweeks и /date.",
+		localization.Telegram(c).Text("Расписание группового чата\n\nВуз: %s\nГруппа: %s\nФормат: %s\n\n")+
+			localization.Telegram(c).Text("Доступны /today, /tomorrow, /week, /twoweeks и /date."),
 		profile.UniversityName,
 		profile.GroupName,
-		chatViewLabel(profile.ViewFormat),
+		chatViewLabel(profile.ViewFormat, localization.Telegram(c)),
 	)
 	if profile.Unavailable {
-		text += "\n\nГруппа временно недоступна. Привязка сохранена; её можно изменить или удалить."
+		text += localization.Telegram(c).Text("\n\nГруппа временно недоступна. Привязка сохранена; её можно изменить или удалить.")
 	}
 	if edit {
 		return editOrSend(c, text, keyboards.ChatSettings(profile.GroupName, isAdmin, profile.ViewFormat))
@@ -118,10 +119,10 @@ func (h *Handler) HandleChatChangeGroup(c tele.Context) error {
 	}
 	isAdmin, err := chatAdministrator(c)
 	if err != nil || !isAdmin {
-		return c.Respond(&tele.CallbackResponse{Text: "Изменять группу может только администратор чата", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Изменять группу может только администратор чата"), ShowAlert: true})
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	return editOrSend(c, h.chatGroupSetupHint(ctx), keyboards.BackButton("open_schedule_group"))
 }
@@ -133,9 +134,9 @@ func (h *Handler) HandleRequestUnsetChatGroup(c tele.Context) error {
 	isAdmin, err := chatAdministrator(c)
 	if err != nil || !isAdmin {
 		if c.Callback() == nil {
-			return c.Send("Удалить привязку может только администратор чата.")
+			return c.Send(localization.Telegram(c).Text("Удалить привязку может только администратор чата."))
 		}
-		return c.Respond(&tele.CallbackResponse{Text: "Удалить привязку может только администратор чата", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Удалить привязку может только администратор чата"), ShowAlert: true})
 	}
 	state := h.StateManager.Get(c.Sender().ID)
 	if state == nil {
@@ -146,12 +147,12 @@ func (h *Handler) HandleRequestUnsetChatGroup(c tele.Context) error {
 	state.PendingChatUnlinkExpiresAt = time.Now().Add(10 * time.Minute)
 	h.StateManager.Set(c.Sender().ID, state)
 	if c.Callback() == nil {
-		return c.Send("Удалить привязку расписания к этому чату?", keyboards.UnsetChatConfirmation(state.PendingChatUnlinkToken))
+		return c.Send(localization.Telegram(c).Text("Удалить привязку расписания к этому чату?"), keyboards.UnsetChatConfirmation(state.PendingChatUnlinkToken))
 	}
 	_ = c.Respond()
 	return editOrSend(
 		c,
-		"Удалить привязку расписания к этому чату?",
+		localization.Telegram(c).Text("Удалить привязку расписания к этому чату?"),
 		keyboards.UnsetChatConfirmation(state.PendingChatUnlinkToken),
 	)
 }
@@ -162,27 +163,27 @@ func (h *Handler) HandleConfirmUnsetChatGroup(c tele.Context) error {
 	}
 	isAdmin, err := chatAdministrator(c)
 	if err != nil || !isAdmin {
-		return c.Respond(&tele.CallbackResponse{Text: "Недостаточно прав", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Недостаточно прав"), ShowAlert: true})
 	}
 	token, ok := callbackArgument(c)
 	state := h.StateManager.Get(c.Sender().ID)
 	chatID := strconv.FormatInt(c.Chat().ID, 10)
 	if !ok || !consumeChatUnlinkIntent(state, token, chatID, time.Now()) {
-		return c.Respond(&tele.CallbackResponse{Text: "Подтверждение устарело", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подтверждение устарело"), ShowAlert: true})
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	err = h.ChatProfileService.Delete(ctx, chatID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return editOrSend(c, "Привязка уже удалена.", keyboards.EmptyChatSettings(true))
+		return editOrSend(c, localization.Telegram(c).Text("Привязка уже удалена."), keyboards.EmptyChatSettings(true))
 	}
 	if err != nil {
 		slog.Error("delete chat schedule profile failed", "chat_id", c.Chat().ID, "err", err)
-		return c.Send("Не удалось удалить настройку чата.")
+		return c.Send(localization.Telegram(c).Text("Не удалось удалить настройку чата."))
 	}
-	return editOrSend(c, "Привязка расписания удалена.", keyboards.EmptyChatSettings(true))
+	return editOrSend(c, localization.Telegram(c).Text("Привязка расписания удалена."), keyboards.EmptyChatSettings(true))
 }
 
 func (h *Handler) HandleCancelUnsetChatGroup(c tele.Context) error {
@@ -197,7 +198,7 @@ func (h *Handler) HandleCancelUnsetChatGroup(c tele.Context) error {
 		strconv.FormatInt(c.Chat().ID, 10),
 		time.Now(),
 	) {
-		return c.Respond(&tele.CallbackResponse{Text: "Подтверждение уже недействительно"})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Подтверждение уже недействительно")})
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	_ = c.Respond()
@@ -217,32 +218,32 @@ func consumeChatUnlinkIntent(state *dto.UserState, token, chatID string, now tim
 
 func (h *Handler) HandleSetChatGroup(c tele.Context) error {
 	if !isGroupChat(c) {
-		return c.Send("Настроить расписание группового чата можно только внутри него.")
+		return c.Send(localization.Telegram(c).Text("Настроить расписание группового чата можно только внутри него."))
 	}
 	isAdmin, err := chatAdministrator(c)
 	if err != nil {
 		slog.Error("check Telegram chat administrator failed", "chat_id", c.Chat().ID, "err", err)
-		return c.Send("Не удалось проверить права администратора чата. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось проверить права администратора чата. Попробуйте позже."))
 	}
 	if !isAdmin {
-		return c.Send("Изменять группу расписания может только администратор этого чата.")
+		return c.Send(localization.Telegram(c).Text("Изменять группу расписания может только администратор этого чата."))
 	}
 
 	universityID, groupName, ok := chatGroupArguments(c.Args())
 	if !ok {
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		return c.Send(h.chatGroupSetupHint(ctx))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	if universityID != "" {
 		university, loadErr := h.UniversityService.GetByID(ctx, universityID)
 		if loadErr != nil {
-			return c.Send("Не удалось проверить вуз. Попробуйте позже.")
+			return c.Send(localization.Telegram(c).Text("Не удалось проверить вуз. Попробуйте позже."))
 		}
 		if university == nil || !university.IsActive {
-			return c.Send("Такого активного вуза нет.\n\n" + h.chatGroupSetupHint(ctx))
+			return c.Send(localization.Telegram(c).Text("Такого активного вуза нет.\n\n") + h.chatGroupSetupHint(ctx))
 		}
 	}
 	groups, err := h.GroupService.FindActiveByName(ctx, universityID, groupName)
@@ -253,30 +254,30 @@ func (h *Handler) HandleSetChatGroup(c tele.Context) error {
 			"group_name", groupName,
 			"err", err,
 		)
-		return c.Send("Не удалось найти группу. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось найти группу. Попробуйте позже."))
 	}
 	if len(groups) == 0 {
-		return c.Send("Группа не найдена в актуальном расписании. Проверьте вуз и написание.")
+		return c.Send(localization.Telegram(c).Text("Группа не найдена в актуальном расписании. Проверьте вуз и написание."))
 	}
 	if groups[0].Suggested {
 		var names []string
 		for _, group := range groups {
 			names = append(names, group.Name)
 		}
-		return c.Send("Возможно, вы имели в виду: " + strings.Join(names, ", ") + ". Повторите /set_chat_group с точным названием; настройка чата не изменена.")
+		return c.Send(localization.Telegram(c).Text("Возможно, вы имели в виду: ") + strings.Join(names, ", ") + localization.Telegram(c).Text(". Повторите /set_chat_group с точным названием; настройка чата не изменена."))
 	}
 	if len(groups) > 1 {
 		return c.Send(
-			"Найдено несколько похожих групп. Укажите полное название и ID вуза.\n\n" + h.chatGroupSetupHint(ctx),
+			localization.Telegram(c).Text("Найдено несколько похожих групп. Укажите полное название и ID вуза.\n\n") + h.chatGroupSetupHint(ctx),
 		)
 	}
 	group := groups[0]
 	university, err := h.UniversityService.GetByID(ctx, group.UniversityID)
 	if err != nil || university == nil {
-		return c.Send("Не удалось загрузить сведения о вузе.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить сведения о вузе."))
 	}
 	if !university.IsActive {
-		return c.Send("Вуз этой группы временно недоступен. Выберите другой источник расписания.")
+		return c.Send(localization.Telegram(c).Text("Вуз этой группы временно недоступен. Выберите другой источник расписания."))
 	}
 	if err = h.ChatProfileService.Set(
 		ctx,
@@ -286,11 +287,11 @@ func (h *Handler) HandleSetChatGroup(c tele.Context) error {
 		strconv.FormatInt(c.Sender().ID, 10),
 	); err != nil {
 		slog.Error("save chat schedule profile failed", "chat_id", c.Chat().ID, "err", err)
-		return c.Send("Не удалось сохранить группу этого чата.")
+		return c.Send(localization.Telegram(c).Text("Не удалось сохранить группу этого чата."))
 	}
 	return c.Send(fmt.Sprintf(
-		"Расписание чата настроено.\n\nВуз: %s\nГруппа: %s\n\n"+
-			"Теперь участники могут использовать /today, /tomorrow, /week и /date.",
+		localization.Telegram(c).Text("Расписание чата настроено.\n\nВуз: %s\nГруппа: %s\n\n")+
+			localization.Telegram(c).Text("Теперь участники могут использовать /today, /tomorrow, /week и /date."),
 		university.Name,
 		group.Name,
 	), keyboards.ChatSettings(group.Name, true, domain.ScheduleViewCompact))
@@ -302,7 +303,7 @@ func (h *Handler) HandleSetChatScheduleView(c tele.Context) error {
 	}
 	isAdmin, err := chatAdministrator(c)
 	if err != nil || !isAdmin {
-		return c.Respond(&tele.CallbackResponse{Text: "Изменять формат может только администратор чата", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Изменять формат может только администратор чата"), ShowAlert: true})
 	}
 	value, ok := callbackArgument(c)
 	if !ok {
@@ -312,26 +313,26 @@ func (h *Handler) HandleSetChatScheduleView(c tele.Context) error {
 	if format != domain.ScheduleViewCompact && format != domain.ScheduleViewVisual {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	if err = h.ChatProfileService.SetScheduleView(ctx, strconv.FormatInt(c.Chat().ID, 10), format); err != nil {
 		slog.Error("set chat schedule view failed", "chat_id", c.Chat().ID, "err", err)
-		return c.Respond(&tele.CallbackResponse{Text: "Не удалось сохранить формат", ShowAlert: true})
+		return c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Не удалось сохранить формат"), ShowAlert: true})
 	}
-	_ = c.Respond(&tele.CallbackResponse{Text: "Формат сохранён"})
+	_ = c.Respond(&tele.CallbackResponse{Text: localization.Telegram(c).Text("Формат сохранён")})
 	return h.HandleChatSettings(c)
 }
 
-func chatViewLabel(format domain.ScheduleViewFormat) string {
+func chatViewLabel(format domain.ScheduleViewFormat, languages ...localization.Language) string {
 	if format == domain.ScheduleViewVisual {
-		return "визуальная таблица"
+		return localization.First(languages).Text("визуальная таблица")
 	}
-	return "компактный текст"
+	return localization.First(languages).Text("компактный текст")
 }
 
 func (h *Handler) HandleUnsetChatGroup(c tele.Context) error {
 	if !isGroupChat(c) {
-		return c.Send("Эта команда предназначена для групповых чатов.")
+		return c.Send(localization.Telegram(c).Text("Эта команда предназначена для групповых чатов."))
 	}
 	return h.HandleRequestUnsetChatGroup(c)
 }
@@ -351,18 +352,18 @@ func (h *Handler) scheduleTarget(
 				"chat_id", telegramContext.Chat().ID,
 				"err", err,
 			)
-			_ = telegramContext.Send("Не удалось загрузить группу этого чата.")
+			_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Не удалось загрузить группу этого чата."))
 			return nil
 		}
 		if profile == nil {
 			_ = telegramContext.Send(
-				"Для этого чата расписание ещё не настроено. " +
-					"Администратор может использовать /set_chat_group.",
+				localization.Telegram(telegramContext).Text("Для этого чата расписание ещё не настроено. ") +
+					localization.Telegram(telegramContext).Text("Администратор может использовать /set_chat_group."),
 			)
 			return nil
 		}
 		if profile.Unavailable {
-			_ = telegramContext.Send("Группа " + profile.GroupName + " временно недоступна. Привязка чата сохранена; администратор может выбрать другую группу через /chat_settings.")
+			_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Группа ") + profile.GroupName + localization.Telegram(telegramContext).Text(" временно недоступна. Привязка чата сохранена; администратор может выбрать другую группу через /chat_settings."))
 			return nil
 		}
 		return &scheduleTarget{
@@ -381,21 +382,21 @@ func (h *Handler) scheduleTarget(
 			"user_id", telegramContext.Sender().ID,
 			"err", err,
 		)
-		_ = telegramContext.Send("Не удалось загрузить сохранённую группу. Попробуйте позже.")
+		_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Не удалось загрузить сохранённую группу. Попробуйте позже."))
 		return nil
 	}
 	if state == nil {
-		_ = telegramContext.Send("Для начала работы используйте /start")
+		_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Для начала работы используйте /start"))
 		return nil
 	}
 	if !state.GroupActive {
-		_ = telegramContext.Send("Ваше расписание временно недоступно. Привязка сохранена; её можно заменить в настройках.")
+		_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Ваше расписание временно недоступно. Привязка сохранена; её можно заменить в настройках."))
 		return nil
 	}
 	if state.Role == domain.RoleTeacher {
 		user, loadErr := h.UserService.GetUser(requestContext, fmt.Sprint(telegramContext.Sender().ID))
 		if loadErr != nil || user == nil {
-			_ = telegramContext.Send("Не удалось загрузить профиль.")
+			_ = telegramContext.Send(localization.Telegram(telegramContext).Text("Не удалось загрузить профиль."))
 			return nil
 		}
 		return &scheduleTarget{UserID: fmt.Sprint(telegramContext.Sender().ID), TeacherName: state.TeacherName, GroupName: state.TeacherName, UniversityID: state.UniversityID, University: state.University, ViewFormat: user.TeacherScheduleView}
@@ -454,7 +455,7 @@ func chatGroupArguments(args []string) (string, string, bool) {
 }
 
 func (h *Handler) chatGroupSetupHint(ctx context.Context) string {
-	text := "Администратор чата может выбрать расписание командой:\n/set_chat_group <ID вуза> <название группы>"
+	text := localization.From(ctx).Text("Администратор чата может выбрать расписание командой:\n/set_chat_group <ID вуза> <название группы>")
 	universities, err := h.UniversityService.GetAll(ctx)
 	if err != nil || len(universities) == 0 {
 		return text
@@ -468,5 +469,5 @@ func (h *Handler) chatGroupSetupHint(ctx context.Context) string {
 	if len(ids) == 0 {
 		return text
 	}
-	return text + "\n\nДоступные ID вузов: " + strings.Join(ids, ", ")
+	return text + localization.From(ctx).Text("\n\nДоступные ID вузов: ") + strings.Join(ids, ", ")
 }

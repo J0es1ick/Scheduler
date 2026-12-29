@@ -5,28 +5,18 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/state"
 )
 
-var interruptingTextActions = map[string]struct{}{
-	"моё расписание":  {},
-	"сегодня":         {},
-	"завтра":          {},
-	"неделя":          {},
-	"две недели":      {},
-	"выбрать дату":    {},
-	"по дню недели":   {},
-	"поиск":           {},
-	"мои группы":      {},
-	"ещё":             {},
-	"на сегодня":      {},
-	"на завтра":       {},
-	"на неделю":       {},
-	"сменить группу":  {},
-	"добавить группу": {},
-	"настройки":       {},
-	"горячая линия":   {},
-}
+var interruptingTextActions = func() map[string]struct{} {
+	result := map[string]struct{}{}
+	for _, action := range []string{"Моё расписание", "Сегодня", "Завтра", "Неделя", "Две недели", "Выбрать дату", "По дню недели", "Поиск", "Мои группы", "Ещё", "На сегодня", "На завтра", "На неделю", "Сменить группу", "Добавить группу", "Настройки", "Горячая линия"} {
+		result[strings.ToLower(action)] = struct{}{}
+		result[strings.ToLower(localization.English.Text(action))] = struct{}{}
+	}
+	return result
+}()
 
 func CommandStatePolicy(manager *state.Manager, preservedCommands ...string) tele.MiddlewareFunc {
 	preserved := make(map[string]struct{}, len(preservedCommands))

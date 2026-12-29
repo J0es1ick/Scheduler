@@ -10,6 +10,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -125,7 +126,7 @@ func looksLikeTeacherQuery(value string) bool {
 
 func (h *Handler) handleQuickTextInput(c tele.Context, input string, previous *dto.UserState) (bool, error) {
 	request := parseQuickInput(input)
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	var parsed dialogue.DayRequest
 	var followUp bool
@@ -143,10 +144,10 @@ func (h *Handler) handleQuickTextInput(c tele.Context, input string, previous *d
 	}
 	state, err := h.readyState(ctx, c.Sender().ID)
 	if err != nil {
-		return true, c.Send("Не удалось загрузить профиль. Попробуйте позже.")
+		return true, c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Попробуйте позже."))
 	}
 	if state == nil {
-		return true, c.Send("Сначала настройте расписание: /start")
+		return true, c.Send(localization.Telegram(c).Text("Сначала настройте расписание: /start"))
 	}
 	if previous != nil && (previous.UniversityID != state.UniversityID || previous.Role != state.Role ||
 		previous.GroupID != state.GroupID || previous.TeacherID != state.TeacherID) {
@@ -182,7 +183,7 @@ func (h *Handler) handleQuickTextInput(c tele.Context, input string, previous *d
 		return true, h.beginTeacherSearch(ctx, c, state, request.value, "quick")
 	}
 	if !state.GroupActive {
-		return true, c.Send("Расписание временно недоступно. Привязка сохранена; её можно заменить в настройках.")
+		return true, c.Send(localization.Telegram(c).Text("Расписание временно недоступно. Привязка сохранена; её можно заменить в настройках."))
 	}
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -194,7 +195,7 @@ func (h *Handler) handleQuickTextInput(c tele.Context, input string, previous *d
 	case quickInputDate:
 		date, parseErr := parseScheduleDate(request.value, location)
 		if parseErr != nil {
-			return true, c.Send("Не удалось распознать дату. Пример: 08.01.2002")
+			return true, c.Send(localization.Telegram(c).Text("Не удалось распознать дату. Пример: 08.01.2002"))
 		}
 		return true, h.sendTargetDateWithHistory(ctx, c, target, date, memory)
 	case quickInputOffset:

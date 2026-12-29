@@ -6,6 +6,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -16,11 +17,11 @@ func (h *Handler) HandleChange(c tele.Context) error {
 }
 
 func (h *Handler) HandleChangeUniversity(c tele.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {
-		return c.Send("Не удалось загрузить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Попробуйте ещё раз позже."))
 	}
 	if state == nil {
 		return h.HandleRole(c)
@@ -35,10 +36,10 @@ func (h *Handler) HandleChangeUniversity(c tele.Context) error {
 	universities, err := h.UniversityService.GetAll(ctx)
 	if err != nil {
 		slog.Error("load universities failed", "err", err)
-		return c.Send("Не удалось загрузить список вузов. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить список вузов. Попробуйте ещё раз позже."))
 	}
-	_ = c.Send("Выберите новый вуз. Текущие подписки сохранятся.")
-	return c.Send("Доступные вузы:", keyboards.UniversitySelector(universities, state.FlowNonce))
+	_ = c.Send(localization.Telegram(c).Text("Выберите новый вуз. Текущие подписки сохранятся."))
+	return c.Send(localization.Telegram(c).Text("Доступные вузы:"), keyboards.UniversitySelector(universities, state.FlowNonce))
 }
 
 func (h *Handler) HandleChangeGroup(c tele.Context) error {
@@ -56,16 +57,16 @@ func (h *Handler) beginGroupChange(c tele.Context, destination string, page int)
 	} else if teacher {
 		return h.showTeacherSettings(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, err := h.readyState(ctx, c.Sender().ID)
 	if err != nil {
 		slog.Error("restore profile before group change failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось загрузить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Попробуйте ещё раз позже."))
 	}
 	if state == nil {
 		if destination != "subscriptions" {
-			return c.Send("Сначала выберите вуз: /change_university")
+			return c.Send(localization.Telegram(c).Text("Сначала выберите вуз: /change_university"))
 		}
 		state = &dto.UserState{}
 	}
@@ -82,21 +83,21 @@ func (h *Handler) beginGroupChange(c tele.Context, destination string, page int)
 		backArguments = append(backArguments, fmt.Sprint(page))
 	}
 	backArguments = append(backArguments, state.FlowNonce)
-	prompt := groupInputPrompt(state.UniversityID)
+	prompt := groupInputPrompt(state.UniversityID, localization.Telegram(c))
 	if destination == "subscriptions" {
-		prompt = "Добавление группы. Основная подписка не изменится.\n\n" + qualifiedGroupPrompt()
+		prompt = localization.Telegram(c).Text("Добавление группы. Основная подписка не изменится.\n\n") + qualifiedGroupPrompt(localization.Telegram(c))
 		if state.GroupID == "" {
-			prompt = "Добавление первой группы. Она станет основной.\n\n" + qualifiedGroupPrompt()
+			prompt = localization.Telegram(c).Text("Добавление первой группы. Она станет основной.\n\n") + qualifiedGroupPrompt(localization.Telegram(c))
 		}
 	} else {
-		prompt = "Смена основной группы. Прежняя останется в подписках.\n\n" + prompt
+		prompt = localization.Telegram(c).Text("Смена основной группы. Прежняя останется в подписках.\n\n") + prompt
 	}
 	markup := keyboards.BackButton("cancel_group_change", backArguments...)
 	if c.Callback() != nil {
 		_ = c.Respond()
 		return editOrSend(c, prompt, markup)
 	}
-	notice, err := h.sendTelegram(ctx, c, c.Recipient(), "Открываю выбор группы…", &tele.ReplyMarkup{RemoveKeyboard: true}, tele.Silent)
+	notice, err := h.sendTelegram(ctx, c, c.Recipient(), localization.Telegram(c).Text("Открываю выбор группы…"), &tele.ReplyMarkup{RemoveKeyboard: true}, tele.Silent)
 	if err != nil {
 		return err
 	}

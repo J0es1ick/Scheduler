@@ -11,6 +11,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/miniapp"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -23,22 +24,22 @@ func (h *Handler) HandleNotificationCenter(c tele.Context) error {
 	}
 	app, err := miniapp.AppURL(h.AdminPublicURL)
 	if err != nil {
-		return c.Send("Настройки: /daily — расписание, /reminders — напоминания, /quiet_hours — тихие часы, /updates — новости.")
+		return c.Send(localization.Telegram(c).Text("Настройки: /daily — расписание, /reminders — напоминания, /quiet_hours — тихие часы, /updates — новости."))
 	}
 	menu := &tele.ReplyMarkup{}
-	menu.Inline(menu.Row(tele.Btn{Text: "Что будет приходить", WebApp: &tele.WebApp{URL: app + "?section=notifications"}}))
-	return c.Send("Все уведомления, пауза и ближайшие сообщения — на одной странице.", menu)
+	menu.Inline(menu.Row(tele.Btn{Text: localization.Telegram(c).Text("Что будет приходить"), WebApp: &tele.WebApp{URL: app + "?section=notifications"}}))
+	return c.Send(localization.Telegram(c).Text("Все уведомления, пауза и ближайшие сообщения — на одной странице."), menu)
 }
 
 func (h *Handler) HandleShareGroup(c tele.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, err := h.readyState(ctx, c.Sender().ID)
 	if err != nil {
 		return err
 	}
 	if state == nil || state.Role == domain.RoleTeacher {
-		return c.Send("Поделиться можно учебной группой из студенческих подписок.")
+		return c.Send(localization.Telegram(c).Text("Поделиться можно учебной группой из студенческих подписок."))
 	}
 	groupID := state.GroupID
 	if value, ok := callbackArgument(c); ok && value != "" {
@@ -58,36 +59,36 @@ func (h *Handler) HandleShareGroup(c tele.Context) error {
 		return err
 	}
 	if group == nil || !group.IsActive {
-		return c.Send("Группа сейчас не публикуется. Поделиться ей можно после восстановления расписания.")
+		return c.Send(localization.Telegram(c).Text("Группа сейчас не публикуется. Поделиться ей можно после восстановления расписания."))
 	}
 	if c.Bot().Me == nil || c.Bot().Me.Username == "" {
-		return c.Send("Не удалось сформировать ссылку. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось сформировать ссылку. Попробуйте позже."))
 	}
 	link := "https://t.me/" + c.Bot().Me.Username + "?start=group_" + scheduleid.GroupToken(group.ID)
 	menu := &tele.ReplyMarkup{}
-	menu.Inline(menu.Row(menu.URL("Поделиться группой", "https://t.me/share/url?"+url.Values{"url": {link}, "text": {"Расписание группы " + group.Name}}.Encode())))
+	menu.Inline(menu.Row(menu.URL(localization.Telegram(c).Text("Поделиться группой"), "https://t.me/share/url?"+url.Values{"url": {link}, "text": {localization.Telegram(c).Text("Расписание группы ") + group.Name}}.Encode())))
 	if c.Callback() != nil {
 		_ = c.Respond()
 	}
-	return c.Send("Ссылка на группу "+group.Name+":\n"+link+"\n\nПолучатель сам подтвердит группу и выберет подгруппу. Ваши личные правки и заметки не передаются.", menu)
+	return c.Send(localization.Telegram(c).Text("Ссылка на группу ")+group.Name+":\n"+link+localization.Telegram(c).Text("\n\nПолучатель сам подтвердит группу и выберет подгруппу. Ваши личные правки и заметки не передаются."), menu)
 }
 
 func (h *Handler) handleGroupInvitation(c tele.Context, payload string) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	group, err := h.GroupService.GetActiveGroupByToken(ctx, strings.TrimPrefix(payload, "group_"))
 	if err != nil {
 		return err
 	}
 	if group == nil {
-		return c.Send("Эта группа сейчас недоступна или ссылка устарела. Выберите расписание через /start.")
+		return c.Send(localization.Telegram(c).Text("Эта группа сейчас недоступна или ссылка устарела. Выберите расписание через /start."))
 	}
 	uni, err := h.UniversityService.GetByID(ctx, group.UniversityID)
 	if err != nil {
 		return err
 	}
 	if uni == nil || !uni.IsActive {
-		return c.Send("Вуз временно недоступен.")
+		return c.Send(localization.Telegram(c).Text("Вуз временно недоступен."))
 	}
 	userID := fmt.Sprint(c.Sender().ID)
 	previous, err := h.UserService.GetUser(ctx, userID)
@@ -107,18 +108,18 @@ func (h *Handler) handleGroupInvitation(c tele.Context, payload string) error {
 		_ = h.UserService.MarkTelegramMenuConfigured(ctx, user.ID, miniapp.MenuFingerprint(h.AdminPublicURL, user.IsAdmin))
 	}
 	if user.Role == domain.RoleTeacher {
-		return c.Send(uni.Name + " · " + group.Name + "\nЭто приглашение для студента. Чтобы подключить группу, сначала выберите роль студента через /role и снова откройте ссылку.")
+		return c.Send(uni.Name + " · " + group.Name + localization.Telegram(c).Text("\nЭто приглашение для студента. Чтобы подключить группу, сначала выберите роль студента через /role и снова откройте ссылку."))
 	}
 	state := &dto.UserState{Role: domain.RoleStudent, UniversityID: uni.ID, University: uni.Name, GroupID: group.ID, Query: group.Name, Step: "invite_confirm", FlowNonce: newFlowNonce()}
 	h.StateManager.Set(c.Sender().ID, state)
 	menu := &tele.ReplyMarkup{}
-	rows := []tele.Row{menu.Row(menu.Data("Подключить как основную", "invite_confirm", "primary", state.FlowNonce))}
+	rows := []tele.Row{menu.Row(menu.Data(localization.Telegram(c).Text("Подключить как основную"), "invite_confirm", "primary", state.FlowNonce))}
 	if user.DefaultGroupID != "" {
-		rows = append(rows, menu.Row(menu.Data("Добавить, сохранив основную", "invite_confirm", "additional", state.FlowNonce)))
+		rows = append(rows, menu.Row(menu.Data(localization.Telegram(c).Text("Добавить, сохранив основную"), "invite_confirm", "additional", state.FlowNonce)))
 	}
-	rows = append(rows, menu.Row(menu.Data("Отмена", "invite_confirm", "cancel", state.FlowNonce)))
+	rows = append(rows, menu.Row(menu.Data(localization.Telegram(c).Text("Отмена"), "invite_confirm", "cancel", state.FlowNonce)))
 	menu.Inline(rows...)
-	return c.Send(uni.Name+" · группа "+group.Name+"\n\nПодключить это расписание? Настройки уведомлений выбираются отдельно.", menu)
+	return c.Send(uni.Name+localization.Telegram(c).Text(" · группа ")+group.Name+localization.Telegram(c).Text("\n\nПодключить это расписание? Настройки уведомлений выбираются отдельно."), menu)
 }
 
 func (h *Handler) HandleInvitationConfirm(c tele.Context) error {
@@ -130,17 +131,17 @@ func (h *Handler) HandleInvitationConfirm(c tele.Context) error {
 	_ = c.Respond()
 	if args[0] == "cancel" {
 		h.StateManager.Delete(c.Sender().ID)
-		return c.Send("Подключение отменено. Ваши настройки сохранены.")
+		return c.Send(localization.Telegram(c).Text("Подключение отменено. Ваши настройки сохранены."))
 	}
 	if args[0] != "primary" && args[0] != "additional" {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	from := time.Now().In(h.universityLocation(ctx, state.UniversityID))
 	data, err := h.ScheduleService.GetScheduleForGroupRange(ctx, state.GroupID, from, from.AddDate(0, 0, 30))
 	if err != nil {
-		return c.Send("Группа временно недоступна. Откройте ссылку позже.")
+		return c.Send(localization.Telegram(c).Text("Группа временно недоступна. Откройте ссылку позже."))
 	}
 	seen := map[int]bool{}
 	for _, lessons := range data {
@@ -168,9 +169,9 @@ func showInvitationSubgroups(c tele.Context, state *dto.UserState, page int) err
 		return respondStaleCallback(c)
 	}
 	menu := &tele.ReplyMarkup{}
-	rows := []tele.Row{menu.Row(menu.Data("Все подгруппы", "invite_subgroup", "0", state.FlowNonce))}
+	rows := []tele.Row{menu.Row(menu.Data(localization.Telegram(c).Text("Все подгруппы"), "invite_subgroup", "0", state.FlowNonce))}
 	for _, value := range state.InviteSubgroups[page*10 : min((page+1)*10, len(state.InviteSubgroups))] {
-		rows = append(rows, menu.Row(menu.Data(fmt.Sprintf("Подгруппа %d", value), "invite_subgroup", strconv.Itoa(value), state.FlowNonce)))
+		rows = append(rows, menu.Row(menu.Data(fmt.Sprintf(localization.Telegram(c).Text("Подгруппа %d"), value), "invite_subgroup", strconv.Itoa(value), state.FlowNonce)))
 	}
 	navigation := []tele.Btn{}
 	if page > 0 {
@@ -182,9 +183,9 @@ func showInvitationSubgroups(c tele.Context, state *dto.UserState, page int) err
 	if len(navigation) > 0 {
 		rows = append(rows, menu.Row(navigation...))
 	}
-	rows = append(rows, menu.Row(menu.Data("Отмена", "invite_subgroup", "cancel", state.FlowNonce)))
+	rows = append(rows, menu.Row(menu.Data(localization.Telegram(c).Text("Отмена"), "invite_subgroup", "cancel", state.FlowNonce)))
 	menu.Inline(rows...)
-	return editOrSend(c, "Выберите подгруппу. Изменить её можно позже в настройках.", menu)
+	return editOrSend(c, localization.Telegram(c).Text("Выберите подгруппу. Изменить её можно позже в настройках."), menu)
 }
 
 func (h *Handler) HandleInvitationSubgroup(c tele.Context) error {
@@ -196,7 +197,7 @@ func (h *Handler) HandleInvitationSubgroup(c tele.Context) error {
 	_ = c.Respond()
 	if args[0] == "cancel" {
 		h.StateManager.Delete(c.Sender().ID)
-		return c.Send("Подключение отменено.")
+		return c.Send(localization.Telegram(c).Text("Подключение отменено."))
 	}
 	if pageText, ok := strings.CutPrefix(args[0], "page:"); ok {
 		page, err := strconv.Atoi(pageText)
@@ -213,12 +214,12 @@ func (h *Handler) HandleInvitationSubgroup(c tele.Context) error {
 		AcceptGroupInvitation(context.Context, string, string, int, bool) error
 	})
 	if !ok {
-		return c.Send("Подключение недоступно. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Подключение недоступно. Попробуйте позже."))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	if err = service.AcceptGroupInvitation(ctx, fmt.Sprint(c.Sender().ID), state.GroupID, subgroup, state.SetSelectedGroupDefault); err != nil {
-		return c.Send("Не удалось подключить группу. Она могла стать неактивной; откройте приглашение заново.")
+		return c.Send(localization.Telegram(c).Text("Не удалось подключить группу. Она могла стать неактивной; откройте приглашение заново."))
 	}
 	h.StateManager.Delete(c.Sender().ID)
 	target, err := h.downloadTarget(ctx, c, scheduleid.GroupToken(state.GroupID))
@@ -234,6 +235,6 @@ func (h *Handler) HandleInvitationSubgroup(c tele.Context) error {
 		return err
 	}
 	menu := &tele.ReplyMarkup{}
-	menu.Inline(menu.Row(menu.Data("Настроить уведомления", "notification_center")), menu.Row(menu.Data("Новости Scheduler", "updates_settings")))
-	return c.Send("Группа подключена. При желании настройте сообщения — новые рассылки автоматически не включались.", menu)
+	menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Настроить уведомления"), "notification_center")), menu.Row(menu.Data(localization.Telegram(c).Text("Новости Scheduler"), "updates_settings")))
+	return c.Send(localization.Telegram(c).Text("Группа подключена. При желании настройте сообщения — новые рассылки автоматически не включались."), menu)
 }

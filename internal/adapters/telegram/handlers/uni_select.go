@@ -7,6 +7,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -16,7 +17,7 @@ import (
 func (h *Handler) HandleUniversitySelect(c tgbotapi.Context) error {
 	args := callbackArguments(c)
 	if len(args) < 2 {
-		return c.Respond(&tgbotapi.CallbackResponse{Text: "Некорректный запрос"})
+		return c.Respond(&tgbotapi.CallbackResponse{Text: localization.Telegram(c).Text("Некорректный запрос")})
 	}
 	universityID := args[0]
 	userID := c.Sender().ID
@@ -25,16 +26,16 @@ func (h *Handler) HandleUniversitySelect(c tgbotapi.Context) error {
 		return respondStaleCallback(c)
 	}
 
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 
 	selected, err := h.resolveUniversitySelection(ctx, universityID)
 	if err != nil {
 		slog.Error("get university failed", "id", universityID, "err", err)
-		return c.Respond(&tgbotapi.CallbackResponse{Text: "Ошибка сервера"})
+		return c.Respond(&tgbotapi.CallbackResponse{Text: localization.Telegram(c).Text("Ошибка сервера")})
 	}
 	if selected == nil || !selected.IsActive {
-		return c.Respond(&tgbotapi.CallbackResponse{Text: "Университет недоступен"})
+		return c.Respond(&tgbotapi.CallbackResponse{Text: localization.Telegram(c).Text("Университет недоступен")})
 	}
 
 	_ = c.Respond()
@@ -54,7 +55,7 @@ func (h *Handler) HandleUniversitySelect(c tgbotapi.Context) error {
 
 	return editOrSend(
 		c,
-		groupInputPrompt(selected.ID),
+		groupInputPrompt(selected.ID, localization.Telegram(c)),
 		keyboards.BackButton("back_university_selection", state.FlowNonce),
 	)
 }

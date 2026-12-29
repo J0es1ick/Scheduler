@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	telegram "gopkg.in/telebot.v3"
+
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 )
 
 func EditorURL(publicURL string) (string, error) {
@@ -32,7 +34,7 @@ func AppURL(publicURL string) (string, error) {
 	return parsed.String(), nil
 }
 
-func ConfigureMenu(bot *telegram.Bot, user *telegram.User, publicURL string, isAdmin bool) error {
+func ConfigureMenu(bot *telegram.Bot, user *telegram.User, publicURL string, isAdmin bool, languages ...localization.Language) error {
 	miniAppURL, err := AppURL(publicURL)
 	if err != nil {
 		if !isAdmin {
@@ -40,7 +42,11 @@ func ConfigureMenu(bot *telegram.Bot, user *telegram.User, publicURL string, isA
 		}
 		return err
 	}
-	return bot.SetMenuButton(user, &telegram.MenuButton{Type: telegram.MenuButtonWebApp, Text: "Расписание", WebApp: &telegram.WebApp{URL: miniAppURL}})
+	language := localization.First(languages)
+	if language == localization.English {
+		miniAppURL += "?defaultLang=en"
+	}
+	return bot.SetMenuButton(user, &telegram.MenuButton{Type: telegram.MenuButtonWebApp, Text: language.Text("Расписание"), WebApp: &telegram.WebApp{URL: miniAppURL}})
 }
 
 func MenuFingerprint(publicURL string, isAdmin bool) string {

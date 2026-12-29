@@ -7,20 +7,21 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/message"
 )
 
 func (h *Handler) HandleHelp(c tgbotapi.Context) error {
 	if isGroupChat(c) {
-		return c.Send(groupHelpText())
+		return c.Send(groupHelpText(localization.Telegram(c)))
 	}
 	if err := h.finishTransientFlow(c); err != nil {
 		slog.Error("finish dialog before help failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось восстановить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте ещё раз позже."))
 	}
 
-	return c.Send(compactHelpText, helpCategories(h.helpAdmin(c)))
+	return c.Send(localization.Telegram(c).Text(compactHelpText), helpCategories(h.helpAdmin(c)))
 }
 
 type helpTopic struct {
@@ -35,38 +36,38 @@ var helpTopics = []helpTopic{
 	{"feedback", "Источники и обратная связь", "/hotline — ошибка расписания, новый вуз или свободное пожелание о работе бота\n/report — сообщить об ошибке; команду можно нажать под «Опубликовано». В обращении укажите вуз, группу или преподавателя и дату\n/sources — официальные источники и свежесть данных\n/connect_source — предложить парсер, JSON по HTTPS или внешний сервер\n\nОбращение отправляется после отправки вами текста, ответ администратора придёт в этот чат.", false},
 	{"privacy", "Личные данные", "/privacy — какие данные хранит сервис\n/my_data — скачать копию своих данных\n/delete_me — удалить профиль и связанные данные после подтверждения", false},
 	{"chats", "Групповые чаты и обмен", "/share — приглашение в свою группу по ссылке; подключение только после подтверждения\n/chat_settings — группа расписания чата и формат\n/set_chat_group <ID вуза> <название группы> — настроить группу чата\n/unset_chat_group — удалить привязку\n\nНастройки изменяют администраторы чата. Всем участникам доступны /today, /tomorrow, /date, /week, /twoweeks и /sources.\nВ любом чате: @имя_бота сегодня — поделиться своим расписанием через inline-поиск.", false},
-	{"navigation", "Меню и начало работы", "/start — начать работу или открыть сохранённый профиль\n/menu — главное меню\n/help — разделы помощи и все команды\n\nПервый запуск: роль → вуз → группа или своё ФИО → подтверждение → предложение ежедневной отправки. Кнопка «Расписание» открывает личный редактор: преподаватель, аудитория, время и отмена пары на дату или до конца семестра. Правки действуют только для вас в боте, экспорте и автоматических сообщениях. В Mini App также доступны сводка «Сейчас и дальше», заметки к занятиям со сроком и отметкой «готово». Заметки видны только вам и сохраняются после отмены пары; в общий экспорт они не попадают. Администратору сначала предлагается выбор сервиса.\n\nГлавное меню: периоды расписания, поиск, «Мои группы» или «Моё расписание» и «Ещё». «Ещё»: формат поиска, источники, подключение расписания, обратная связь, данные и помощь.", false},
+	{"navigation", "Меню и начало работы", "/start — начать работу или открыть сохранённый профиль\n/language — язык интерфейса (ru, en)\n/menu — главное меню\n/help — разделы помощи и все команды\n\nПервый запуск: роль → вуз → группа или своё ФИО → подтверждение → предложение ежедневной отправки. Кнопка «Расписание» открывает личный редактор: преподаватель, аудитория, время и отмена пары на дату или до конца семестра. Правки действуют только для вас в боте, экспорте и автоматических сообщениях. В Mini App также доступны сводка «Сейчас и дальше», заметки к занятиям со сроком и отметкой «готово». Заметки видны только вам и сохраняются после отмены пары; в общий экспорт они не попадают. Администратору сначала предлагается выбор сервиса.\n\nГлавное меню: периоды расписания, поиск, «Мои группы» или «Моё расписание» и «Ещё». «Ещё»: формат поиска, источники, подключение расписания, обратная связь, данные и помощь.", false},
 	{"admin", "Команды администратора сервиса:", "/admin — административная панель\n/metrics — состояние источников, очередей и сервиса", true},
 }
 
-func helpText(isAdmin bool) string {
+func helpText(isAdmin bool, languages ...localization.Language) string {
 	var sections []string
 	for _, topic := range helpTopics {
 		if !topic.admin || isAdmin {
-			sections = append(sections, topic.title+"\n\n"+topic.text)
+			sections = append(sections, localization.First(languages).Text(topic.title)+"\n\n"+localization.First(languages).Text(topic.text))
 		}
 	}
 	return strings.Join(sections, "\n\n")
 }
 
-func groupHelpText() string {
-	return "Команды расписания этого чата:\n\n" +
-		"/start — возможности бота и начало настройки чата\n" +
-		"/today — расписание на сегодня\n" +
-		"/tomorrow — расписание на завтра\n" +
-		"/date — выбрать произвольную дату\n" +
-		"/week — расписание на текущую неделю\n" +
-		"/twoweeks — расписание на две недели\n" +
-		"/chat_settings — выбранная учебная группа\n" +
-		"/sources — источники расписания\n" +
-		"/privacy — информация о данных и конфиденциальности\n" +
-		"/help — помощь для группового чата\n\n" +
-		"Кнопки расписания листают даты, открывают календарь, день, неделю или две недели. «Скачать расписание» — PNG, JSON, CSV и ICS (разовый импорт). В /chat_settings администратор выбирает формат: текст или таблица.\n\n" +
-		"/connect_source — предложить парсер или другой способ подключения расписания\n\n" +
-		"Только для администраторов чата:\n\n" +
-		"/set_chat_group <ID вуза> <название группы> — выбрать группу\n" +
-		"/unset_chat_group — удалить настройку\n\n" +
-		"Личные подписки, напоминания, поиск, экспорт своих данных и горячая линия доступны в личном чате с ботом: /help."
+func groupHelpText(languages ...localization.Language) string {
+	return localization.First(languages).Text("Команды расписания этого чата:\n\n") +
+		localization.First(languages).Text("/start — возможности бота и начало настройки чата\n") +
+		localization.First(languages).Text("/today — расписание на сегодня\n") +
+		localization.First(languages).Text("/tomorrow — расписание на завтра\n") +
+		localization.First(languages).Text("/date — выбрать произвольную дату\n") +
+		localization.First(languages).Text("/week — расписание на текущую неделю\n") +
+		localization.First(languages).Text("/twoweeks — расписание на две недели\n") +
+		localization.First(languages).Text("/chat_settings — выбранная учебная группа\n") +
+		localization.First(languages).Text("/sources — источники расписания\n") +
+		localization.First(languages).Text("/privacy — информация о данных и конфиденциальности\n") +
+		localization.First(languages).Text("/help — помощь для группового чата\n\n") +
+		localization.First(languages).Text("Кнопки расписания листают даты, открывают календарь, день, неделю или две недели. «Скачать расписание» — PNG, JSON, CSV и ICS (разовый импорт). В /chat_settings администратор выбирает формат: текст или таблица.\n\n") +
+		localization.First(languages).Text("/connect_source — предложить парсер или другой способ подключения расписания\n\n") +
+		localization.First(languages).Text("Только для администраторов чата:\n\n") +
+		localization.First(languages).Text("/set_chat_group <ID вуза> <название группы> — выбрать группу\n") +
+		localization.First(languages).Text("/unset_chat_group — удалить настройку\n\n") +
+		localization.First(languages).Text("Личные подписки, напоминания, поиск, экспорт своих данных и горячая линия доступны в личном чате с ботом: /help.")
 }
 
 const compactHelpText = "Помощь Scheduler\n\nВыберите раздел. Основную группу студента или единственную привязку преподавателя можно сменить в настройках; подписки на изменения и личные напоминания настраиваются отдельно."
@@ -86,7 +87,7 @@ func helpCategories(isAdmin ...bool) *tgbotapi.ReplyMarkup {
 }
 
 func (h *Handler) helpAdmin(c tgbotapi.Context) bool {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	isAdmin, err := h.UserService.IsAdmin(ctx, fmt.Sprint(c.Sender().ID))
 	return err == nil && isAdmin
@@ -95,7 +96,7 @@ func (h *Handler) helpAdmin(c tgbotapi.Context) bool {
 func (h *Handler) HandleHelpTopic(c tgbotapi.Context) error {
 	_ = c.Respond()
 	if err := h.finishTransientFlow(c); err != nil {
-		return c.Send("Не удалось восстановить профиль. Повторите /help позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Повторите /help позже."))
 	}
 	args := callbackArguments(c)
 	if len(args) != 1 {
@@ -103,7 +104,7 @@ func (h *Handler) HandleHelpTopic(c tgbotapi.Context) error {
 	}
 	admin := h.helpAdmin(c)
 	if args[0] == "all" {
-		parts := message.Split(helpText(admin), tgMaxLen)
+		parts := message.Split(helpText(admin, localization.Telegram(c)), tgMaxLen)
 		if len(parts) == 1 {
 			return editOrSend(c, parts[0], keyboards.BackToHelpMenu())
 		}
@@ -123,9 +124,9 @@ func (h *Handler) HandleHelpTopic(c tgbotapi.Context) error {
 	}
 	for _, topic := range helpTopics {
 		if topic.id == args[0] && (!topic.admin || admin) {
-			text := topic.title + "\n\n" + topic.text
+			text := localization.Telegram(c).Text(topic.title) + "\n\n" + localization.Telegram(c).Text(topic.text)
 			if topic.id == "search" && h.Assistant != nil {
-				text += "\n\nScheduler AI\nСпросите «Сколько пар завтра?», «Какая следующая пара?» или «Успею ли я пообедать между парами?». Когда бот спросит про время на обед, ответьте числом минут. В течение 30 минут можно уточнить «А на пятницу?» или «А у 4/148?». Сброс диалога — /new. Управление доступом и резервным кодом — /account. Для выбора участия в обучении напишите «Конфиденциальность»."
+				text += localization.Telegram(c).Text("\n\nScheduler AI\nСпросите «Сколько пар завтра?», «Какая следующая пара?» или «Успею ли я пообедать между парами?». Когда бот спросит про время на обед, ответьте числом минут. В течение 30 минут можно уточнить «А на пятницу?» или «А у 4/148?». Сброс диалога — /new. Управление доступом и резервным кодом — /account. Для выбора участия в обучении напишите «Конфиденциальность».")
 			}
 			return editOrSend(c, text, keyboards.BackToHelpMenu())
 		}

@@ -52,6 +52,7 @@ func newTelegramRuntime(db *sqlx.DB, cfg *config.Config, manager *state.Manager,
 		AdminPublicURL: cfg.Admin.PublicURL,
 		ProjectURL:     cfg.ProjectURL,
 	})
+	handler.Languages = users
 	handler.Assistant = assistant.Connect(cfg.AssistantPort, cfg.AssistantSocket)
 	handler.AI = &assistant.Engine{Store: aistore.New(db), Parser: handler.Assistant, PublicURL: cfg.Admin.PublicURL}
 	return telegramRuntime{users: users, schedule: schedule, scope: scope, handler: handler}

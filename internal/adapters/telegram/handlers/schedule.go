@@ -9,6 +9,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/academicdate"
@@ -17,7 +18,7 @@ import (
 const tgMaxLen = 4096
 
 func (h *Handler) HandleToday(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -36,7 +37,7 @@ func (h *Handler) HandleToday(c tgbotapi.Context) error {
 }
 
 func (h *Handler) HandleTomorrow(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -55,7 +56,7 @@ func (h *Handler) HandleTomorrow(c tgbotapi.Context) error {
 }
 
 func (h *Handler) HandleWeek(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -66,7 +67,7 @@ func (h *Handler) HandleWeek(c tgbotapi.Context) error {
 }
 
 func (h *Handler) HandleTwoWeeks(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -81,12 +82,12 @@ func (h *Handler) HandleScheduleWeekSelect(c tgbotapi.Context) error {
 	if len(args) == 0 {
 		return respondStaleCallback(c)
 	}
-	if detachedScheduleMenu(c, "Выберите формат файла:") {
+	if detachedScheduleMenu(c, localization.Telegram(c).Text("Выберите формат файла:")) {
 		_ = c.Respond()
 		return c.Delete()
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleCallbackTarget(ctx, c, args, 2)
 	if target == nil {
@@ -130,17 +131,17 @@ func (h *Handler) sendTargetWeek(
 	if err != nil {
 		return sendScheduleLoadError(c, err)
 	}
-	return h.sendScheduleView(ctx, c, days, target, from, daysCount, markup, scheduletext.PeriodHTML(from, daysCount))
+	return h.sendScheduleView(ctx, c, days, target, from, daysCount, markup, scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)))
 }
 
 func (h *Handler) HandleWeekDay(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
 		return nil
 	}
-	return c.Send("Выберите день недели:", keyboards.WeekDaySelector(h.targetNow(ctx, target), 7, target.navigationReference()))
+	return c.Send(localization.Telegram(c).Text("Выберите день недели:"), keyboards.WeekDaySelector(h.targetNow(ctx, target), 7, target.navigationReference()))
 }
 
 func (h *Handler) HandleWeekDaySelect(c tgbotapi.Context) error {
@@ -156,7 +157,7 @@ func (h *Handler) HandleWeekDaySelect(c tgbotapi.Context) error {
 	}
 	_ = c.Respond()
 
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleTarget(ctx, c)
 	if target == nil {
@@ -197,7 +198,7 @@ func (h *Handler) HandleSchedulePeriodDateSelect(c tgbotapi.Context) error {
 		return respondStaleCallback(c)
 	}
 	_ = c.Respond()
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	target := h.scheduleCallbackTarget(ctx, c, args, 3)
 	if target == nil {
@@ -222,6 +223,6 @@ func (h *Handler) HandleSchedulePeriodDateSelect(c tgbotapi.Context) error {
 	return h.sendScheduleView(
 		ctx, c, days, target, date, 1,
 		markup,
-		scheduletext.PeriodHTML(date, 1),
+		scheduletext.PeriodHTML(date, 1, localization.Telegram(c)),
 	)
 }

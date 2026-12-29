@@ -9,6 +9,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
@@ -23,7 +24,7 @@ func (h *Handler) showGroupSearch(ctx context.Context, c tele.Context, state *dt
 	}
 	universities, err := h.UniversityService.GetAll(ctx)
 	if err != nil {
-		return c.Send("Не удалось загрузить вузы.", back)
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить вузы."), back)
 	}
 	university, query, err := resolveGroupInput(input, state.UniversityID, false, universities)
 	if err != nil {
@@ -32,16 +33,16 @@ func (h *Handler) showGroupSearch(ctx context.Context, c tele.Context, state *dt
 	group, groups, err := catalog.LookupGroup(ctx, h.GroupService, university.ID, query)
 	if err != nil {
 		slog.Error("find group failed", "err", err)
-		return c.Send("Не удалось выполнить поиск. Попробуйте позже.", back)
+		return c.Send(localization.Telegram(c).Text("Не удалось выполнить поиск. Попробуйте позже."), back)
 	}
 	if group == nil {
-		return c.Send(qualifiedGroupSuggestionsText(university.Name, groups), back)
+		return c.Send(qualifiedGroupSuggestionsText(university.Name, groups, localization.Telegram(c)), back)
 	}
 	target, err := h.groupSearchTarget(ctx, c, state.Role, domain.PersonalTarget{
 		ID: group.ID, Name: group.Name, UniversityID: university.ID, UniversityName: university.Name,
 	})
 	if err != nil {
-		return c.Send("Не удалось загрузить настройки расписания.", back)
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить настройки расписания."), back)
 	}
 	state.Step = "done"
 	state.FlowNonce = ""
@@ -101,10 +102,10 @@ func (h *Handler) sendGroupPreview(ctx context.Context, c tele.Context, state *d
 		state.FlowNonce = newFlowNonce()
 		row := menu.Row()
 		if target.Public {
-			row = append(row, menu.Data("Подписаться", "quick_group", "subscribe", state.FlowNonce))
+			row = append(row, menu.Data(localization.Telegram(c).Text("Подписаться"), "quick_group", "subscribe", state.FlowNonce))
 		}
-		row = append(row, menu.Data("Сделать основной", "quick_group", "primary", state.FlowNonce))
-		menu.Inline(row, menu.Row(menu.Data("Подробнее", "schedule_date", date.Format(time.DateOnly), target.navigationReference())))
+		row = append(row, menu.Data(localization.Telegram(c).Text("Сделать основной"), "quick_group", "primary", state.FlowNonce))
+		menu.Inline(row, menu.Row(menu.Data(localization.Telegram(c).Text("Подробнее"), "schedule_date", date.Format(time.DateOnly), target.navigationReference())))
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	header := "<b>" + html.EscapeString(target.University+" · "+target.GroupName) + "</b>"
@@ -152,27 +153,27 @@ func (h *Handler) HandleQuickGroup(c tele.Context) error {
 	state.FlowNonce = ""
 	h.StateManager.Set(id, state)
 	if action == "cancel" {
-		return editOrSend(c, "Основная группа осталась прежней.", h.mainMenu(c))
+		return editOrSend(c, localization.Telegram(c).Text("Основная группа осталась прежней."), h.mainMenu(c))
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	current, err := h.readyState(ctx, id)
 	if err != nil {
-		return c.Send("Не удалось проверить профиль. Повторите поиск позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось проверить профиль. Повторите поиск позже."))
 	}
 	if current == nil || current.Role != domain.RoleStudent || current.GroupID != state.GroupID {
-		return c.Send("Профиль изменился. Откройте расписание группы ещё раз.")
+		return c.Send(localization.Telegram(c).Text("Профиль изменился. Откройте расписание группы ещё раз."))
 	}
 	group, err := h.GroupService.GetGroupByName(ctx, preview.UniversityID, preview.Name)
 	if err != nil {
-		return c.Send("Не удалось проверить группу. Повторите поиск позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось проверить группу. Повторите поиск позже."))
 	}
 	if group == nil || !group.IsActive || group.ID != preview.GroupID || group.UniversityID != preview.UniversityID {
-		return c.Send("Группа больше недоступна. Повторите поиск.")
+		return c.Send(localization.Telegram(c).Text("Группа больше недоступна. Повторите поиск."))
 	}
 	university, err := h.UniversityService.GetByID(ctx, group.UniversityID)
 	if err != nil || university == nil || !university.IsActive {
-		return c.Send("Вуз сейчас недоступен. Повторите поиск позже.")
+		return c.Send(localization.Telegram(c).Text("Вуз сейчас недоступен. Повторите поиск позже."))
 	}
 	name := university.Name + " · " + group.Name
 	switch action {
@@ -182,21 +183,21 @@ func (h *Handler) HandleQuickGroup(c tele.Context) error {
 		current.FlowNonce = newFlowNonce()
 		h.StateManager.Set(id, current)
 		menu := &tele.ReplyMarkup{}
-		menu.Inline(menu.Row(menu.Data("Подтвердить", "quick_group", "save", current.FlowNonce), menu.Data("Отмена", "quick_group", "cancel", current.FlowNonce)))
-		return c.Send(fmt.Sprintf("Сменить основную группу?\nСейчас — %s · %s\nПосле смены — %s", current.University, current.Query, name), menu)
+		menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Подтвердить"), "quick_group", "save", current.FlowNonce), menu.Data(localization.Telegram(c).Text("Отмена"), "quick_group", "cancel", current.FlowNonce)))
+		return c.Send(fmt.Sprintf(localization.Telegram(c).Text("Сменить основную группу?\nСейчас — %s · %s\nПосле смены — %s"), current.University, current.Query, name), menu)
 	case "subscribe":
 		if err = h.SubscriptionService.Subscribe(ctx, fmt.Sprint(id), group.ID, "group"); err != nil {
-			return c.Send("Не удалось оформить подписку. Повторите поиск позже.")
+			return c.Send(localization.Telegram(c).Text("Не удалось оформить подписку. Повторите поиск позже."))
 		}
-		return c.Send("Подписка добавлена. "+name, h.mainMenu(c))
+		return c.Send(localization.Telegram(c).Text("Подписка добавлена. ")+name, h.mainMenu(c))
 	case "save":
 		if err = h.SubscriptionService.SubscribeAndSetDefault(ctx, fmt.Sprint(id), group.ID); err != nil {
-			return c.Send("Не удалось сменить основную группу. Повторите поиск позже.")
+			return c.Send(localization.Telegram(c).Text("Не удалось сменить основную группу. Повторите поиск позже."))
 		}
 		if _, _, err = h.restoreProfile(ctx, id); err != nil {
-			return c.Send("Группа сохранена. Откройте /start для обновления профиля.")
+			return c.Send(localization.Telegram(c).Text("Группа сохранена. Откройте /start для обновления профиля."))
 		}
-		return editOrSend(c, "Основная группа изменена. "+name, h.mainMenu(c))
+		return editOrSend(c, localization.Telegram(c).Text("Основная группа изменена. ")+name, h.mainMenu(c))
 	}
 	return respondStaleCallback(c)
 }

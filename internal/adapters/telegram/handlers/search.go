@@ -8,6 +8,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
@@ -16,18 +17,18 @@ import (
 )
 
 func (h *Handler) HandleSearch(c tgbotapi.Context) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, err := h.readyState(ctx, c.Sender().ID)
 	if err != nil {
 		slog.Error("restore profile before search failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось загрузить профиль. Попробуйте ещё раз позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось загрузить профиль. Попробуйте ещё раз позже."))
 	}
 	if state == nil || state.Step != "done" {
-		return c.Send("Сначала настройте профиль: /start")
+		return c.Send(localization.Telegram(c).Text("Сначала настройте профиль: /start"))
 	}
 	if !state.GroupActive && state.Role != domain.RoleTeacher {
-		return c.Send("Основная группа временно недоступна. Выберите другую группу в «Мои группы» и запустите поиск снова.", h.mainMenu(c))
+		return c.Send(localization.Telegram(c).Text("Основная группа временно недоступна. Выберите другую группу в «Мои группы» и запустите поиск снова."), h.mainMenu(c))
 	}
 	state.Step = "choosing_search_type"
 	state.SearchQuery = ""
@@ -35,7 +36,7 @@ func (h *Handler) HandleSearch(c tgbotapi.Context) error {
 	state.TeacherSearchOrigin = ""
 	state.FlowNonce = newFlowNonce()
 	h.StateManager.Set(c.Sender().ID, state)
-	return c.Send("Выберите критерий поиска:", keyboards.SearchTypeSelector(state.FlowNonce))
+	return c.Send(localization.Telegram(c).Text("Выберите критерий поиска:"), keyboards.SearchTypeSelector(state.FlowNonce))
 }
 
 func (h *Handler) HandleCancelSearch(c tgbotapi.Context) error {
@@ -45,36 +46,36 @@ func (h *Handler) HandleCancelSearch(c tgbotapi.Context) error {
 	if len(args) < 1 || !validFlow(current, "awaiting_search_query", args[0]) {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, userID)
 	if err != nil {
-		return c.Send("Не удалось восстановить профиль. Попробуйте позже.")
+		return c.Send(localization.Telegram(c).Text("Не удалось восстановить профиль. Попробуйте позже."))
 	}
 	if state == nil {
-		return c.Send("Сначала настройте профиль: /start")
+		return c.Send(localization.Telegram(c).Text("Сначала настройте профиль: /start"))
 	}
 	state.Step = "choosing_search_type"
 	state.SearchQuery = ""
 	state.FlowNonce = newFlowNonce()
 	h.StateManager.Set(userID, state)
 	_ = c.Respond()
-	return editOrSend(c, "Выберите критерий поиска:", keyboards.SearchTypeSelector(state.FlowNonce))
+	return editOrSend(c, localization.Telegram(c).Text("Выберите критерий поиска:"), keyboards.SearchTypeSelector(state.FlowNonce))
 }
 
 func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) error {
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	if state == nil {
-		return c.Send("Поиск устарел. Откройте его снова.", h.mainMenu(c))
+		return c.Send(localization.Telegram(c).Text("Поиск устарел. Откройте его снова."), h.mainMenu(c))
 	}
 	available, err := h.ensureActiveSearchContext(ctx, c.Sender().ID, state)
 	if err != nil {
 		slog.Error("refresh profile before search execution failed", "user_id", c.Sender().ID, "err", err)
-		return c.Send("Не удалось проверить профиль. Попробуйте позже.", h.mainMenu(c))
+		return c.Send(localization.Telegram(c).Text("Не удалось проверить профиль. Попробуйте позже."), h.mainMenu(c))
 	}
 	if !available {
-		return c.Send("Профиль изменился или расписание стало недоступно. Запустите поиск снова.", h.mainMenu(c))
+		return c.Send(localization.Telegram(c).Text("Профиль изменился или расписание стало недоступно. Запустите поиск снова."), h.mainMenu(c))
 	}
 
 	now := time.Now().In(h.universityLocation(ctx, state.UniversityID))
@@ -98,7 +99,7 @@ func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) e
 		showGroupNames = true
 		data, err := h.ScheduleService.GetScheduleForRoomRange(ctx, state.UniversityID, state.SearchQuery, now, to)
 		if err != nil {
-			return c.Send("Ошибка получения расписания.")
+			return c.Send(localization.Telegram(c).Text("Ошибка получения расписания."))
 		}
 		days = scheduletext.OrderedDays(data)
 
@@ -112,7 +113,7 @@ func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) e
 			data, err = h.ScheduleService.GetScheduleForGroupRange(ctx, state.GroupID, now, to)
 		}
 		if err != nil {
-			return c.Send("Ошибка получения расписания.")
+			return c.Send(localization.Telegram(c).Text("Ошибка получения расписания."))
 		}
 		if personal, ok := h.ScheduleService.(interface {
 			PersonalizeSchedule(context.Context, string, string, string, string, map[time.Time][]domain.Lesson) (map[time.Time][]domain.Lesson, error)
@@ -123,14 +124,14 @@ func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) e
 			}
 			data, err = personal.PersonalizeSchedule(ctx, fmt.Sprint(c.Sender().ID), state.GroupID, state.UniversityID, teacher, data)
 			if err != nil {
-				return c.Send("Не удалось загрузить личное расписание.")
+				return c.Send(localization.Telegram(c).Text("Не удалось загрузить личное расписание."))
 			}
 		}
 		subgroup := 0
 		if h.SubscriptionService != nil && state.Role != domain.RoleTeacher {
 			subscriptions, subscriptionErr := h.SubscriptionService.GetGroupSubscriptions(ctx, fmt.Sprint(c.Sender().ID))
 			if subscriptionErr != nil {
-				return c.Send("Не удалось загрузить настройки расписания.")
+				return c.Send(localization.Telegram(c).Text("Не удалось загрузить настройки расписания."))
 			}
 			for _, subscription := range subscriptions {
 				if subscription.GroupID == state.GroupID {
@@ -146,7 +147,7 @@ func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) e
 		state.Step = "awaiting_search_query"
 		h.StateManager.Set(c.Sender().ID, state)
 		return c.Send(
-			"По вашему запросу ничего не найдено.\nПопробуйте ввести снова или вернитесь назад:",
+			localization.Telegram(c).Text("По вашему запросу ничего не найдено.\nПопробуйте ввести снова или вернитесь назад:"),
 			keyboards.CancelButton(state.FlowNonce),
 		)
 	}
@@ -156,7 +157,7 @@ func (h *Handler) HandleSearchResult(c tgbotapi.Context, state *dto.UserState) e
 
 	slog.Info("search completed", "type", state.SearchType, "days", len(days))
 
-	header := fmt.Sprintf("Результаты поиска: %s", state.SearchQuery)
+	header := fmt.Sprintf(localization.Telegram(c).Text("Результаты поиска: %s"), state.SearchQuery)
 	if err := c.Send(header); err != nil {
 		return err
 	}

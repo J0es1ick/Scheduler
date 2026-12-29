@@ -104,7 +104,7 @@ func main() {
 		botpkg.SerializeBySender(cfg.BotMaxPendingPerSender),
 		botpkg.LimitConcurrent(cfg.BotMaxConcurrentHandlers),
 		botpkg.EnforceUserRestrictions(ctx, app.users, stateManager),
-		botpkg.CommandStatePolicy(stateManager),
+		botpkg.CommandStatePolicy(stateManager, "language"),
 		botpkg.LimitOutboundByRecipient(ctx, telegramLimiter, app.users),
 	)
 	commandsReady := botpkg.Register(ctx, bot, app.handler)

@@ -8,6 +8,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/handlers"
 )
 
@@ -62,6 +63,8 @@ func Register(ctx context.Context, bot *tele.Bot, handler *handlers.Handler) <-c
 	go configureCommands(ctx, bot, privateCommands(), groupCommands(), groupAdminCommands(), commandsReady)
 
 	bot.Handle("/start", refreshPrivateCommandScope(bot, handler, handler.HandleStart))
+	bot.Handle("/language", refreshPrivateCommandScope(bot, handler, handler.PrivateOnly(handler.HandleLanguage)))
+	bot.Handle(&tele.Btn{Unique: "set_language"}, refreshPrivateCommandScope(bot, handler, handler.PrivateOnly(handler.HandleLanguage)))
 	bot.Handle("/menu", handler.PrivateOnly(handler.HandleMenu))
 	bot.Handle("/help", refreshPrivateCommandScope(bot, handler, handler.HandleHelp))
 	bot.Handle("/today", handler.HandleToday)
@@ -87,6 +90,7 @@ func Register(ctx context.Context, bot *tele.Bot, handler *handlers.Handler) <-c
 	bot.Handle(&tele.Btn{Unique: "invite_subgroup"}, handler.PrivateOnly(handler.HandleInvitationSubgroup))
 	bot.Handle("/role", handler.PrivateOnly(handler.HandleRole))
 	bot.Handle("Моё расписание", handler.PrivateOnly(handler.HandleSettings))
+	bot.Handle(localization.English.Text("Моё расписание"), handler.PrivateOnly(handler.HandleSettings))
 	bot.Handle("/reminders", handler.PrivateOnly(handler.HandleReminders))
 	bot.Handle("/quiet_hours", handler.PrivateOnly(handler.HandleQuietHours))
 	bot.Handle("/hotline", handler.PrivateOnly(handler.HandleHotline))
@@ -180,21 +184,37 @@ func Register(ctx context.Context, bot *tele.Bot, handler *handlers.Handler) <-c
 	bot.Handle(&tele.Btn{Unique: "cancel_delete_profile"}, handler.HandleCancelDeleteProfile)
 
 	bot.Handle("Сегодня", handler.HandleToday)
+	bot.Handle(localization.English.Text("Сегодня"), handler.HandleToday)
 	bot.Handle("Завтра", handler.HandleTomorrow)
+	bot.Handle(localization.English.Text("Завтра"), handler.HandleTomorrow)
 	bot.Handle("Неделя", handler.HandleWeek)
+	bot.Handle(localization.English.Text("Неделя"), handler.HandleWeek)
 	bot.Handle("Две недели", handler.HandleTwoWeeks)
+	bot.Handle(localization.English.Text("Две недели"), handler.HandleTwoWeeks)
 	bot.Handle("Выбрать дату", handler.HandleDate)
+	bot.Handle(localization.English.Text("Выбрать дату"), handler.HandleDate)
 	bot.Handle("По дню недели", handler.HandleWeekDay)
+	bot.Handle(localization.English.Text("По дню недели"), handler.HandleWeekDay)
 	bot.Handle("Поиск", handler.PrivateOnly(handler.HandleSearch))
+	bot.Handle(localization.English.Text("Поиск"), handler.PrivateOnly(handler.HandleSearch))
 	bot.Handle("Мои группы", handler.PrivateOnly(handler.HandleSettings))
+	bot.Handle(localization.English.Text("Мои группы"), handler.PrivateOnly(handler.HandleSettings))
 	bot.Handle("Ещё", handler.PrivateOnly(handler.HandleMore))
+	bot.Handle(localization.English.Text("Ещё"), handler.PrivateOnly(handler.HandleMore))
 	bot.Handle("На сегодня", handler.HandleToday)
+	bot.Handle(localization.English.Text("На сегодня"), handler.HandleToday)
 	bot.Handle("На завтра", handler.HandleTomorrow)
+	bot.Handle(localization.English.Text("На завтра"), handler.HandleTomorrow)
 	bot.Handle("На неделю", handler.HandleWeek)
+	bot.Handle(localization.English.Text("На неделю"), handler.HandleWeek)
 	bot.Handle("Сменить группу", handler.PrivateOnly(handler.HandleChange))
+	bot.Handle(localization.English.Text("Сменить группу"), handler.PrivateOnly(handler.HandleChange))
 	bot.Handle("Добавить группу", handler.PrivateOnly(handler.HandleChange))
+	bot.Handle(localization.English.Text("Добавить группу"), handler.PrivateOnly(handler.HandleChange))
 	bot.Handle("Настройки", handler.PrivateOnly(handler.HandleSettings))
+	bot.Handle(localization.English.Text("Настройки"), handler.PrivateOnly(handler.HandleSettings))
 	bot.Handle("Горячая линия", handler.PrivateOnly(handler.HandleHotline))
+	bot.Handle(localization.English.Text("Горячая линия"), handler.PrivateOnly(handler.HandleHotline))
 
 	bot.Handle("/ai", handler.PrivateOnly(handler.HandleAI))
 	bot.Handle("/account", handler.PrivateOnly(handler.HandleAccount))
@@ -226,6 +246,9 @@ func refreshPrivateCommandScope(
 		commands := privateCommands()
 		if isAdmin {
 			commands = adminPrivateCommands()
+		}
+		for i := range commands {
+			commands[i].Description = localization.Telegram(c).Text(commands[i].Description)
 		}
 		if err = bot.SetCommands(commands, tele.CommandScope{
 			Type:   tele.CommandScopeChat,

@@ -9,32 +9,33 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
-func (h *Handler) sourceFreshnessText(universityID string) string {
+func (h *Handler) sourceFreshnessText(universityID string, languages ...localization.Language) string {
 	ctx, cancel := reqCtx()
 	defer cancel()
 	freshness, err := h.UniversityService.GetSourceFreshness(ctx, universityID)
 	if err != nil || freshness == nil {
-		return "\nИсточник: данные сервиса; время обновления недоступно."
+		return localization.First(languages).Text("\nИсточник: данные сервиса; время обновления недоступно.")
 	}
-	result := "\nИсточник: " + html.EscapeString(freshness.ScheduleURL)
+	result := localization.First(languages).Text("\nИсточник: ") + html.EscapeString(freshness.ScheduleURL)
 	if freshness.LastSuccess == nil {
-		return result + "\nПоследнее успешное обновление ещё не зафиксировано."
+		return result + localization.First(languages).Text("\nПоследнее успешное обновление ещё не зафиксировано.")
 	}
-	label := "Опубликовано: "
+	label := localization.First(languages).Text("Опубликовано: ")
 	if freshness.State == "stale" {
-		result += "\nОбновление задерживается. Данные могут быть устаревшими."
+		result += localization.First(languages).Text("\nОбновление задерживается. Данные могут быть устаревшими.")
 	}
 	if freshness.State == "error" {
-		result += "\nИсточник временно недоступен; показана последняя публикация."
+		result += localization.First(languages).Text("\nИсточник временно недоступен; показана последняя публикация.")
 	}
 	if freshness.State == "disabled" {
-		result += "\nАвтообновление приостановлено."
+		result += localization.First(languages).Text("\nАвтообновление приостановлено.")
 	}
 	return result + "\n" + label + freshness.LastSuccess.In(h.universityLocation(ctx, universityID)).Format("02.01.2006 15:04 MST")
 }
@@ -85,7 +86,7 @@ func scheduleWeekNavigationForTarget(
 }
 
 func (h *Handler) hideScheduleKeyboard(ctx context.Context, c tgbotapi.Context) (*tgbotapi.Message, error) {
-	return h.sendTelegram(ctx, c, c.Recipient(), "Открываю расписание…", &tgbotapi.ReplyMarkup{RemoveKeyboard: true}, tgbotapi.Silent)
+	return h.sendTelegram(ctx, c, c.Recipient(), localization.Telegram(c).Text("Открываю расписание…"), &tgbotapi.ReplyMarkup{RemoveKeyboard: true}, tgbotapi.Silent)
 }
 
 func (h *Handler) sendScheduleMessage(
@@ -97,7 +98,7 @@ func (h *Handler) sendScheduleMessage(
 		return c.Send(content, markup, tgbotapi.ModeHTML)
 	}
 
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	keyboardNotice, err := h.hideScheduleKeyboard(ctx, c)
 	if err != nil {
@@ -155,7 +156,7 @@ func (h *Handler) getScheduleForTarget(
 
 func sendScheduleLoadError(c tgbotapi.Context, err error) error {
 	slog.Error("schedule is temporarily unavailable", "err", err)
-	const message = "Не удалось загрузить расписание. Попробуйте ещё раз через несколько минут."
+	message := localization.Telegram(c).Text("Не удалось загрузить расписание. Попробуйте ещё раз через несколько минут.")
 	if c.Callback() != nil {
 		if respondErr := c.Respond(&tgbotapi.CallbackResponse{Text: message, ShowAlert: true}); respondErr != nil {
 			return errors.Join(err, respondErr)

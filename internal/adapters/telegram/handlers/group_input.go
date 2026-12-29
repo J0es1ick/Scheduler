@@ -7,17 +7,18 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
 )
 
-func qualifiedGroupPrompt() string {
-	return "Отправьте аббревиатуру вуза и группу одним сообщением.\n\n" +
-		"Например:\nИГХТУ 4/147\nИГХТУ 4 147\nИГХТУ 4 курс 147 группа\n\n" +
-		"Для ИГЭУ: ИГЭУ 1-ЭЭ-В.\nРегистр не важен. Названия подключённых вузов — /sources. " +
-		"Вместо аббревиатуры можно указать код вуза, например isuct."
+func qualifiedGroupPrompt(languages ...localization.Language) string {
+	return localization.First(languages).Text("Отправьте аббревиатуру вуза и группу одним сообщением.\n\n") +
+		localization.First(languages).Text("Например:\nИГХТУ 4/147\nИГХТУ 4 147\nИГХТУ 4 курс 147 группа\n\n") +
+		localization.First(languages).Text("Для ИГЭУ: ИГЭУ 1-ЭЭ-В.\nРегистр не важен. Названия подключённых вузов — /sources. ") +
+		localization.First(languages).Text("Вместо аббревиатуры можно указать код вуза, например isuct.")
 }
 
 func resolveGroupInput(input, defaultUniversityID string, requireUniversity bool, universities []domain.University) (*domain.University, string, error) {

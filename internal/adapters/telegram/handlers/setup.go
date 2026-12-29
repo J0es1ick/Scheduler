@@ -7,6 +7,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
@@ -18,7 +19,7 @@ func (h *Handler) HandleSearchTypeSelect(c tgbotapi.Context) error {
 
 	args := callbackArguments(c)
 	if len(args) < 2 {
-		return c.Respond(&tgbotapi.CallbackResponse{Text: "Некорректный запрос"})
+		return c.Respond(&tgbotapi.CallbackResponse{Text: localization.Telegram(c).Text("Некорректный запрос")})
 	}
 	searchType := dto.SearchType(args[0])
 
@@ -31,16 +32,16 @@ func (h *Handler) HandleSearchTypeSelect(c tgbotapi.Context) error {
 	switch searchType {
 	case dto.SearchTypeGroup:
 		state.TeacherSearchOrigin = ""
-		prompt = groupInputPrompt(state.UniversityID)
+		prompt = groupInputPrompt(state.UniversityID, localization.Telegram(c))
 	case dto.SearchTypeTeacher:
-		prompt = teacherSearchPrompt()
+		prompt = teacherSearchPrompt(localization.Telegram(c))
 		state.TeacherSearchOrigin = "search"
 	case dto.SearchTypeRoom:
 		state.TeacherSearchOrigin = ""
-		prompt = "Введите аудиторию (пример: А206):"
+		prompt = localization.Telegram(c).Text("Введите аудиторию (пример: А206):")
 	case dto.SearchTypeDiscipline:
 		state.TeacherSearchOrigin = ""
-		prompt = "Введите дисциплину (пример: Большие данные):"
+		prompt = localization.Telegram(c).Text("Введите дисциплину (пример: Большие данные):")
 	default:
 		return respondStaleCallback(c)
 	}
@@ -60,7 +61,7 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 	userID := c.Sender().ID
 	state := h.StateManager.Get(userID)
 	input := strings.TrimSpace(c.Text())
-	if h.AI != nil && (state == nil || state.Step == "done" || state.Step == "choosing_role") && (h.AI.Parser != nil || isAssistantControl(input)) {
+	if h.AI != nil && (state == nil || state.Step == "done" || state.Step == "choosing_role") && (h.AI.Parser != nil || isAssistantControl(localization.Telegram(c).AssistantInput(input))) {
 		if sent, err := h.assistantMessage(c, input, ""); sent {
 			return err
 		}
@@ -72,14 +73,14 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 		}
 	}
 	if state == nil {
-		return c.Send("Неизвестная команда.\n\nСписок команд: /help")
+		return c.Send(localization.Telegram(c).Text("Неизвестная команда.\n\nСписок команд: /help"))
 	}
 
 	switch state.Step {
 	case "daily_time":
 		return h.saveDaily(c, state, input)
 	case "awaiting_own_teacher":
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		return h.beginTeacherSearch(ctx, c, state, input, "profile")
 
@@ -88,15 +89,15 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 
 	case "awaiting_query":
 		if input == "" {
-			return c.Send(qualifiedGroupPrompt(), groupInputBack(state))
+			return c.Send(qualifiedGroupPrompt(localization.Telegram(c)), groupInputBack(state))
 		}
 
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 
 		universities, err := h.UniversityService.GetAll(ctx)
 		if err != nil {
-			return c.Send("Не удалось загрузить вузы. Попробуйте позже.", groupInputBack(state))
+			return c.Send(localization.Telegram(c).Text("Не удалось загрузить вузы. Попробуйте позже."), groupInputBack(state))
 		}
 		university, query, err := resolveGroupInput(input, state.UniversityID, state.GroupChangeDestination == "subscriptions", universities)
 		if err != nil {
@@ -105,10 +106,10 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 		group, groups, err := catalog.LookupGroup(ctx, h.GroupService, university.ID, query)
 		if err != nil {
 			slog.Error("find group failed", "err", err)
-			return c.Send("Не удалось выполнить поиск. Попробуйте позже.", groupInputBack(state))
+			return c.Send(localization.Telegram(c).Text("Не удалось выполнить поиск. Попробуйте позже."), groupInputBack(state))
 		}
 		if group == nil {
-			return c.Send(qualifiedGroupSuggestionsText(university.Name, groups), groupInputBack(state))
+			return c.Send(qualifiedGroupSuggestionsText(university.Name, groups, localization.Telegram(c)), groupInputBack(state))
 		}
 
 		state.GroupID = group.ID
@@ -122,16 +123,16 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 			state.GroupActive = group.IsActive
 			h.StateManager.Set(userID, state)
 			menu := &tgbotapi.ReplyMarkup{}
-			menu.Inline(menu.Row(menu.Data("Подтвердить основную группу", "confirm_primary_group", "save", state.FlowNonce)), menu.Row(menu.Data("Выбрать другую", "confirm_primary_group", "back", state.FlowNonce)))
-			return c.Send(fmt.Sprintf("Основная группа: %s · %s\n\nПодтвердите выбор. Напоминания можно настроить отдельно после просмотра расписания.", state.University, state.Query), menu)
+			menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Подтвердить основную группу"), "confirm_primary_group", "save", state.FlowNonce)), menu.Row(menu.Data(localization.Telegram(c).Text("Выбрать другую"), "confirm_primary_group", "back", state.FlowNonce)))
+			return c.Send(fmt.Sprintf(localization.Telegram(c).Text("Основная группа: %s · %s\n\nПодтвердите выбор. Напоминания можно настроить отдельно после просмотра расписания."), state.University, state.Query), menu)
 		}
 		if saveErr := h.SubscriptionService.Subscribe(ctx, fmt.Sprint(userID), state.GroupID, "group"); saveErr != nil {
 			slog.Error("subscribe failed", "user", userID, "group", state.GroupID, "err", saveErr)
-			return c.Send("Не удалось сохранить подписку. Попробуйте ещё раз позже.", groupInputBack(state))
+			return c.Send(localization.Telegram(c).Text("Не удалось сохранить подписку. Попробуйте ещё раз позже."), groupInputBack(state))
 		}
 		if state.GroupChangeDestination == "subscriptions" {
 			if _, _, err = h.restoreProfile(ctx, userID); err != nil {
-				return c.Send("Группа добавлена, но не удалось восстановить основную группу. Откройте /settings.")
+				return c.Send(localization.Telegram(c).Text("Группа добавлена, но не удалось восстановить основную группу. Откройте /settings."))
 			}
 			return h.showSubscriptionSettingsPage(c, false, 0)
 		}
@@ -141,7 +142,7 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 		h.StateManager.Set(userID, state)
 
 		text := fmt.Sprintf(
-			"Настройка завершена.\nУниверситет: %s\nГруппа: %s\n\nТеперь выберите действие:",
+			localization.Telegram(c).Text("Настройка завершена.\nУниверситет: %s\nГруппа: %s\n\nТеперь выберите действие:"),
 			state.University,
 			group.Name,
 		)
@@ -153,26 +154,26 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 		return h.HandleSearchResult(c, state)
 
 	case "choosing_teacher":
-		ctx, cancel := reqCtx()
+		ctx, cancel := reqCtx(c)
 		defer cancel()
 		return h.beginTeacherSearch(ctx, c, state, input, state.TeacherSearchOrigin)
 
 	default:
-		return c.Send("Неизвестная команда.\n\nСписок команд: /help")
+		return c.Send(localization.Telegram(c).Text("Неизвестная команда.\n\nСписок команд: /help"))
 	}
 }
 
-func groupInputPrompt(universityID string) string {
-	return "Введите группу выбранного вуза, например 4/147 или 4 курс 147 группа. " +
-		"Можно указать другой вуз: ИГХТУ 4/147 или ИГЭУ 1-ЭЭ-В. Регистр не важен."
+func groupInputPrompt(universityID string, languages ...localization.Language) string {
+	return localization.First(languages).Text("Введите группу выбранного вуза, например 4/147 или 4 курс 147 группа. ") +
+		localization.First(languages).Text("Можно указать другой вуз: ИГХТУ 4/147 или ИГЭУ 1-ЭЭ-В. Регистр не важен.")
 }
 
-func qualifiedGroupSuggestionsText(university string, groups []domain.Group) string {
+func qualifiedGroupSuggestionsText(university string, groups []domain.Group, languages ...localization.Language) string {
 	if len(groups) == 0 {
-		return university + ": группа не найдена в актуальном расписании. Проверьте название и повторите запрос с аббревиатурой вуза."
+		return university + localization.First(languages).Text(": группа не найдена в актуальном расписании. Проверьте название и повторите запрос с аббревиатурой вуза.")
 	}
 	var result strings.Builder
-	result.WriteString("Точного совпадения нет. Отправьте один из вариантов целиком:\n")
+	result.WriteString(localization.First(languages).Text("Точного совпадения нет. Отправьте один из вариантов целиком:\n"))
 	for _, group := range groups {
 		fmt.Fprintf(&result, "\n%s %s", university, group.Name)
 	}
@@ -190,23 +191,23 @@ func (h *Handler) HandleConfirmPrimaryGroup(c tgbotapi.Context) error {
 		current.Step = "awaiting_query"
 		current.FlowNonce = newFlowNonce()
 		h.StateManager.Set(c.Sender().ID, current)
-		return editOrSend(c, groupInputPrompt(current.UniversityID), groupInputBack(current))
+		return editOrSend(c, groupInputPrompt(current.UniversityID, localization.Telegram(c)), groupInputBack(current))
 	}
 	if args[0] != "save" {
 		return respondStaleCallback(c)
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	group, err := h.GroupService.GetGroupByName(ctx, current.UniversityID, current.Query)
 	if err != nil {
-		return c.Send("Не удалось проверить группу. Попробуйте подтвердить выбор ещё раз.")
+		return c.Send(localization.Telegram(c).Text("Не удалось проверить группу. Попробуйте подтвердить выбор ещё раз."))
 	}
 	if group == nil || !group.IsActive || group.ID != current.GroupID {
-		return c.Send("Группа временно недоступна. Выберите другую группу или повторите /start позже.")
+		return c.Send(localization.Telegram(c).Text("Группа временно недоступна. Выберите другую группу или повторите /start позже."))
 	}
 	if err = h.SubscriptionService.SubscribeAndSetDefault(ctx, fmt.Sprint(c.Sender().ID), group.ID); err != nil {
 		slog.Error("save primary group failed", "group", group.ID, "err", err)
-		return c.Send("Не удалось сохранить группу. Попробуйте подтвердить выбор ещё раз.")
+		return c.Send(localization.Telegram(c).Text("Не удалось сохранить группу. Попробуйте подтвердить выбор ещё раз."))
 	}
 	if h.ProfileService != nil {
 		return h.finishProfileSetup(c)
@@ -219,6 +220,6 @@ func (h *Handler) HandleConfirmPrimaryGroup(c tgbotapi.Context) error {
 		return err
 	}
 	menu := &tgbotapi.ReplyMarkup{}
-	menu.Inline(menu.Row(menu.Data("Настроить напоминания", "show_reminder_settings", "0")), menu.Row(menu.Data("Главное меню", "open_main_menu")))
-	return c.Send("Основная группа сохранена. Личные напоминания включаются только в настройках по вашему выбору.", menu)
+	menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Настроить напоминания"), "show_reminder_settings", "0")), menu.Row(menu.Data(localization.Telegram(c).Text("Главное меню"), "open_main_menu")))
+	return c.Send(localization.Telegram(c).Text("Основная группа сохранена. Личные напоминания включаются только в настройках по вашему выбору."), menu)
 }

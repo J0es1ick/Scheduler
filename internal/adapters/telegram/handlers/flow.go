@@ -24,7 +24,7 @@ func (h *Handler) finishTransientFlow(c tele.Context) error {
 		h.UserService == nil || h.GroupService == nil || h.UniversityService == nil {
 		return nil
 	}
-	ctx, cancel := reqCtx()
+	ctx, cancel := reqCtx(c)
 	defer cancel()
 	state, _, err := h.restoreProfile(ctx, c.Sender().ID)
 	if err != nil {

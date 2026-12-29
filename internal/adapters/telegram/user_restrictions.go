@@ -8,6 +8,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/state"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
@@ -19,16 +20,27 @@ type UserRestrictionsReader interface {
 func EnforceUserRestrictions(parent context.Context, reader UserRestrictionsReader, manager *state.Manager) tele.MiddlewareFunc {
 	return func(next tele.HandlerFunc) tele.HandlerFunc {
 		return func(current tele.Context) error {
-			blocked, err := updateRestricted(parent, current, reader, manager)
+			var lang string
+			blocked, err := checkRestrictions(parent, current, reader, manager, &lang)
 			if err != nil || blocked {
 				return err
+			}
+			if lang == "en" {
+				current = &englishContext{Context: current}
 			}
 			return next(current)
 		}
 	}
 }
 
+type englishContext struct{ tele.Context }
+
+func (c *englishContext) UILanguage() localization.Language { return localization.English }
+
 func updateRestricted(parent context.Context, current tele.Context, reader UserRestrictionsReader, manager *state.Manager) (bool, error) {
+	return checkRestrictions(parent, current, reader, manager, nil)
+}
+func checkRestrictions(parent context.Context, current tele.Context, reader UserRestrictionsReader, manager *state.Manager, language *string) (bool, error) {
 	if reader == nil || current == nil || current.Sender() == nil {
 		return false, nil
 	}
@@ -37,7 +49,16 @@ func updateRestricted(parent context.Context, current tele.Context, reader UserR
 	}
 	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 	defer cancel()
-	restrictions, err := reader.Restrictions(ctx, strconv.FormatInt(current.Sender().ID, 10))
+	id := strconv.FormatInt(current.Sender().ID, 10)
+	var restrictions domain.UserRestrictions
+	var err error
+	if combined, ok := reader.(interface {
+		RestrictionsAndLanguage(context.Context, string) (domain.UserRestrictions, string, error)
+	}); ok && language != nil {
+		restrictions, *language, err = combined.RestrictionsAndLanguage(ctx, id)
+	} else {
+		restrictions, err = reader.Restrictions(ctx, id)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -61,7 +82,7 @@ func isSupportUpdate(current tele.Context, manager *state.Manager) bool {
 	}
 	text := strings.TrimSpace(current.Text())
 	command := normalizeCommand(text)
-	if command == "hotline" || command == "report" || strings.EqualFold(text, "Горячая линия") {
+	if command == "hotline" || command == "report" || strings.EqualFold(text, "Горячая линия") || strings.EqualFold(text, localization.English.Text("Горячая линия")) {
 		return true
 	}
 	if command == "start" {

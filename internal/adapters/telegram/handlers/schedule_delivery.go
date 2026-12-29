@@ -10,6 +10,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/message"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/scheduletext"
@@ -42,7 +43,7 @@ func (h *Handler) sendDaysWithOptions(
 	from time.Time,
 	daysCount int,
 ) error {
-	footer := h.sourceFreshnessText(universityID) + scheduleReportLink(c)
+	footer := h.sourceFreshnessText(universityID, localization.Telegram(c)) + scheduleReportLink(c)
 	header = strings.TrimSpace(header)
 	if header != "" {
 		header += "\n\n"
@@ -55,17 +56,17 @@ func (h *Handler) sendDaysWithOptions(
 		}
 	}
 	if !hasLessons {
-		emptySchedule := scheduletext.Days(days, showGroupNames, from, daysCount)
+		emptySchedule := scheduletext.Days(days, showGroupNames, from, daysCount, localization.Telegram(c))
 		if len(days) == 0 && daysCount != 14 {
-			emptySchedule = "Занятий нет."
+			emptySchedule = localization.Telegram(c).Text("Занятий нет.")
 		}
-		freshnessCtx, cancel := reqCtx()
+		freshnessCtx, cancel := reqCtx(c)
 		freshness, freshnessErr := h.UniversityService.GetSourceFreshness(freshnessCtx, universityID)
 		cancel()
 		if freshnessErr != nil {
-			emptySchedule = "Не удалось проверить наличие публикации. Повторите запрос позже."
+			emptySchedule = localization.Telegram(c).Text("Не удалось проверить наличие публикации. Повторите запрос позже.")
 		} else if freshness != nil && freshness.LastSuccess == nil {
-			emptySchedule = "Расписание пока не опубликовано. Попробуйте после обновления источника."
+			emptySchedule = localization.Telegram(c).Text("Расписание пока не опубликовано. Попробуйте после обновления источника.")
 		}
 		text := header + emptySchedule + footer
 		if c.Callback() != nil && markup != nil {
@@ -82,7 +83,7 @@ func (h *Handler) sendDaysWithOptions(
 
 	var full strings.Builder
 	full.WriteString(header)
-	full.WriteString(scheduletext.Days(days, showGroupNames, from, daysCount))
+	full.WriteString(scheduletext.Days(days, showGroupNames, from, daysCount, localization.Telegram(c)))
 	full.WriteString(footer)
 
 	parts := message.Split(full.String(), tgMaxLen)
@@ -145,7 +146,7 @@ func (h *Handler) replaceTrackedScheduleMessages(
 			remaining, cleanupErr := h.deleteScheduleMessages(c, sent)
 			h.rememberTrackedScheduleMessages(c, remaining)
 			if len(remaining) > 0 {
-				recoveryCtx, recoveryCancel := reqCtx()
+				recoveryCtx, recoveryCancel := reqCtx(c)
 				cleanupErr = errors.Join(cleanupErr, h.editTelegramMarkup(recoveryCtx, c, remaining[len(remaining)-1], markup))
 				recoveryCancel()
 			}
@@ -200,7 +201,7 @@ func (h *Handler) deleteTrackedScheduleMessages(c tgbotapi.Context) error {
 	tracked, ok := h.scheduleMessages[key]
 	h.scheduleMessagesMu.Unlock()
 	if !ok {
-		return retireInlineMessage(c, "Обновляю расписание…")
+		return retireInlineMessage(c, localization.Telegram(c).Text("Обновляю расписание…"))
 	}
 	messages := make([]*tgbotapi.Message, 0, len(tracked.IDs))
 	for _, id := range tracked.IDs {

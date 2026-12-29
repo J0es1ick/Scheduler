@@ -116,6 +116,7 @@ func HotlineTypeSelector(nonce ...string) *tgbotapi.ReplyMarkup {
 func MoreMenu() *tgbotapi.ReplyMarkup {
 	menu := &tgbotapi.ReplyMarkup{}
 	menu.Inline(
+		menu.Row(menu.Data("Язык / Language", "set_language", "choose")),
 		menu.Row(menu.Data("Ежедневное расписание", "daily_settings")),
 		menu.Row(menu.Data("Сменить роль", "role_settings")),
 		menu.Row(menu.Data("Формат расписания из поиска", "search_view_settings")),
