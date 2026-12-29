@@ -29,6 +29,10 @@ func (w *NotificationWorker) deliverScheduleBatch(
 		if err := context.Cause(ctx); err != nil {
 			return err
 		}
+		lang, languageErr := w.deliveryLanguage(ctx, userID)
+		if languageErr != nil {
+			return languageErr
+		}
 		group := byUser[userID]
 		for i := range group {
 			if w.describeChanges != nil && len(group[i].ChangeContext) > 2 {
@@ -47,7 +51,7 @@ func (w *NotificationWorker) deliverScheduleBatch(
 				return err
 			}
 		}
-		batches := notificationDigestBatches(group)
+		batches := notificationDigestBatches(group, lang)
 		telegramID, err := strconv.ParseInt(userID, 10, 64)
 		for batchIndex := 0; batchIndex < len(batches); batchIndex++ {
 			batch := batches[batchIndex]
@@ -97,7 +101,7 @@ func (w *NotificationWorker) deliverScheduleBatch(
 						return err
 					}
 				}
-				refreshed := notificationDigestBatches(activeItems)
+				refreshed := notificationDigestBatches(activeItems, lang)
 				message := refreshed[0]
 				batch.Items = message.Items
 				if len(refreshed) > 1 {
@@ -106,7 +110,7 @@ func (w *NotificationWorker) deliverScheduleBatch(
 					batches = append(batches, tail...)
 				}
 				if message.Text != "" {
-					_, err = w.bot.Send(&tele.User{ID: telegramID}, message.Text, changeNavigation(message.Items))
+					_, err = w.bot.Send(&tele.User{ID: telegramID}, message.Text, changeNavigation(message.Items, lang))
 				}
 				w.limiter.Observe(err)
 			}

@@ -1,12 +1,14 @@
 package worker
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
@@ -17,11 +19,11 @@ type notificationMessage struct {
 
 const notificationTelegramLimit = 4000
 
-func notificationDigestBatches(items []domain.NotificationDelivery) []notificationMessage {
+func notificationDigestBatches(items []domain.NotificationDelivery, languages ...localization.Language) []notificationMessage {
 	if len(items) == 0 {
 		return nil
 	}
-	const header = "🔔 Изменение расписания\n"
+	header := localization.First(languages).Text("🔔 Изменение расписания\n")
 	batches := make([]notificationMessage, 0, 1)
 	currentSections := make([]string, 0, len(items))
 	currentItems := make([]domain.NotificationDelivery, 0, len(items))
@@ -49,12 +51,12 @@ func notificationDigestBatches(items []domain.NotificationDelivery) []notificati
 		if len(summaryRunes) > 2800 {
 			summaryRunes = append(summaryRunes[:2800], '…')
 		}
-		hint := "Откройте /settings и выберите эту группу, чтобы посмотреть актуальное расписание."
+		hint := localization.First(languages).Text("Откройте /settings и выберите эту группу, чтобы посмотреть актуальное расписание.")
 		if item.IsDefault {
-			hint = "Откройте /week, чтобы посмотреть актуальное расписание."
+			hint = localization.First(languages).Text("Откройте /week, чтобы посмотреть актуальное расписание.")
 		}
 		if len(item.Dates) > 0 {
-			hint = "Откройте нужный день кнопкой под сообщением."
+			hint = localization.First(languages).Text("Откройте нужный день кнопкой под сообщением.")
 		}
 		section := fmt.Sprintf("\n%s · %s\n%s\n\n%s\n", item.UniversityName, item.GroupName, string(summaryRunes), hint)
 		sectionLength := len([]rune(section))
@@ -80,7 +82,7 @@ func notificationSections(header string, sections []string) string {
 	return header + strings.Join(sections, "")
 }
 
-func changeNavigation(items []domain.NotificationDelivery) *tele.ReplyMarkup {
+func changeNavigation(items []domain.NotificationDelivery, languages ...localization.Language) *tele.ReplyMarkup {
 	menu := &tele.ReplyMarkup{}
 	rows := []tele.Row{}
 	seen := map[string]bool{}
@@ -95,7 +97,7 @@ func changeNavigation(items []domain.NotificationDelivery) *tele.ReplyMarkup {
 			if err != nil {
 				continue
 			}
-			label := "Открыть " + parsed.Format("02.01")
+			label := localization.First(languages).Text("Открыть ") + parsed.Format("02.01")
 			if item.GroupName != "" {
 				label += " · " + item.GroupName
 			}
@@ -107,4 +109,15 @@ func changeNavigation(items []domain.NotificationDelivery) *tele.ReplyMarkup {
 	}
 	menu.Inline(rows...)
 	return menu
+}
+
+func (w *NotificationWorker) deliveryLanguage(ctx context.Context, userID string) (localization.Language, error) {
+	reader, ok := w.repository.(interface {
+		Language(context.Context, string) (string, error)
+	})
+	if !ok {
+		return localization.Russian, nil
+	}
+	value, err := reader.Language(ctx, userID)
+	return localization.Language(value), err
 }

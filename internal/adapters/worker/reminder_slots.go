@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
 )
 
@@ -87,7 +88,7 @@ func reminderText(
 	var text strings.Builder
 	fmt.Fprintf(
 		&text,
-		"⏰ Пара начнётся через %d мин.\n\n%s · %s\n%s, %s–%s\n",
+		localization.Language(recipient.Language).Text("⏰ Пара начнётся через %d мин.\n\n%s · %s\n%s, %s–%s\n"),
 		minutes,
 		recipient.UniversityName,
 		recipient.GroupName,
@@ -98,10 +99,10 @@ func reminderText(
 	for _, lesson := range slot.Lessons {
 		fmt.Fprintf(&text, "\n• %s", lesson.Subject)
 		if recipient.TeacherID != "" && lesson.GroupName != "" {
-			fmt.Fprintf(&text, " · группа %s", lesson.GroupName)
+			fmt.Fprintf(&text, localization.Language(recipient.Language).Text(" · группа %s"), lesson.GroupName)
 		}
 		if lesson.Subgroup > 0 {
-			fmt.Fprintf(&text, ", подгруппа %d", lesson.Subgroup)
+			fmt.Fprintf(&text, localization.Language(recipient.Language).Text(", подгруппа %d"), lesson.Subgroup)
 		}
 		if lesson.Room != "" {
 			text.WriteString(" · ")
@@ -112,6 +113,6 @@ func reminderText(
 			text.WriteString(lesson.Teacher)
 		}
 	}
-	text.WriteString("\n\nНастроить напоминания: /reminders")
+	text.WriteString(localization.Language(recipient.Language).Text("\n\nНастроить напоминания: /reminders"))
 	return text.String()
 }

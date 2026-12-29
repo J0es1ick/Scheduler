@@ -8,6 +8,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/telegramlimit"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -51,6 +52,15 @@ func (w *NotificationWorker) deliverBotOutbox(ctx context.Context, item domain.B
 		item.Body = body
 	}
 	var changeButtons *tele.ReplyMarkup
+	lang := localization.Russian
+	if item.Kind == "teacher_change" || item.Kind == "service_updates_prompt" {
+		var languageErr error
+		lang, languageErr = w.deliveryLanguage(ctx, item.UserID)
+		if languageErr != nil {
+			return languageErr
+		}
+	}
+
 	if item.Kind == "teacher_change" && w.describeChanges != nil && len(item.ScheduleContext) > 2 {
 		described, describeErr := w.describeChanges(ctx, item.UserID, []domain.NotificationDelivery{{Summary: item.Body, ChangeContext: item.ScheduleContext}})
 		if describeErr != nil {
@@ -60,7 +70,7 @@ func (w *NotificationWorker) deliverBotOutbox(ctx context.Context, item domain.B
 		if body := []rune(item.Body); len(body) > 3800 {
 			item.Body = string(body[:3800]) + "…\nОткройте расписание для подробностей."
 		}
-		changeButtons = changeNavigation(described)
+		changeButtons = changeNavigation(described, lang)
 		if item.Body == "" {
 			return guard.finish(item.ID, func(markCtx context.Context) error {
 				return w.repository.MarkBotOutboxDelivered(markCtx, item.ID, item.ClaimToken)
@@ -85,10 +95,10 @@ func (w *NotificationWorker) deliverBotOutbox(ctx context.Context, item domain.B
 		}
 		body := item.Body
 		if item.Kind == "service_updates_prompt" {
-			body = domain.ServiceUpdatesPrompt
+			body = lang.Text(domain.ServiceUpdatesPrompt)
 			options = []any{keyboards.ServiceUpdatesPrompt(item.Body)}
 		}
-		_, err = w.bot.Send(&tele.User{ID: telegramID}, body, options...)
+		_, err = w.bot.Send(&tele.User{ID: telegramID}, body, lang.Options(options)...)
 		w.limiter.Observe(err)
 	}
 	rateLimited := false
