@@ -164,7 +164,7 @@ func TestMaxDialogAndChannelIsolation(t *testing.T) {
 	defer server.Close()
 	b.endpoint = server.URL
 	for i, test := range []struct{ input, expected string }{
-		{"/start", "beta"}, {"1", "роль"}, {"1", "группы"}, {"ABC-1", "ABC-1"}, {"1", "Лекция"}, {"/tomorrow", "Семёнов"},
+		{"/start", "beta"}, {"/language en", "English"}, {"/change", "Choose a university"}, {"1", "Teacher"}, {"/language ru", "Язык изменён"}, {"/change", "Выберите вуз"}, {"1", "роль"}, {"1", "группы"}, {"ABC-1", "ABC-1"}, {"1", "Лекция"}, {"/tomorrow", "Семёнов"},
 		{"/change", "beta"}, {"1", "роль"}, {"2", "фамилию"}, {"семенов", "Семёнов"}, {"1", "ABC-1"}, {"/reset", "Аккаунт Scheduler"},
 	} {
 		payload := fmt.Sprintf(`{"update_type":"message_created","message":{"sender":{"user_id":42},"recipient":{"chat_type":"dialog"},"body":{"mid":"m%d","text":"%s"}}}`, i, test.input)

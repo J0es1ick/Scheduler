@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 )
 
@@ -24,24 +25,37 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 	if err != nil {
 		return "", err
 	}
+	u, err := b.store.Profile(ctx, owner)
+	if err != nil {
+		return "", err
+	}
+	if u.Blocked {
+		return localization.From(ctx).Text("Доступ ограничен."), nil
+	}
+
+	ctx = localization.WithLanguage(ctx, u.Language)
+	input = localization.From(ctx).AssistantInput(input)
+	if input == "/language" || strings.HasPrefix(input, "/language ") {
+		value := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(input, "/language")))
+		if value != "ru" && value != "en" {
+			return localization.From(ctx).Text("Русский — /language ru\nEnglish — /language en"), nil
+		}
+		if err = b.store.SetLanguage(ctx, owner, value); err != nil {
+			return "", err
+		}
+		return localization.Language(value).Text("Язык изменён. Продолжить — /start"), nil
+	}
 	uid := strconv.FormatInt(user, 10)
 	if input == "/reset" || input == "/account" {
 		link, err := engine.AccessURL(ctx, "max", uid)
 		if err != nil {
 			return "", err
 		}
-		return "Аккаунт Scheduler. Можно отключить мессенджер, восстановить доступ или удалить аккаунт. Личная ссылка на 10 минут, не пересылайте её.\n" + link, nil
+		return localization.From(ctx).Text("Аккаунт Scheduler. Можно отключить мессенджер, восстановить доступ или удалить аккаунт. Личная ссылка на 10 минут, не пересылайте её.\n") + link, nil
 	}
 	if input == "/cancel" {
 		*state = profile{}
 		input = "/start"
-	}
-	u, err := b.store.Profile(ctx, owner)
-	if err != nil {
-		return "", err
-	}
-	if u.Blocked {
-		return "Доступ ограничен.", nil
 	}
 	ready := u.HasSchedule
 	if state.Stage == "ready" && !ready {
@@ -78,13 +92,13 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 			input = "/today"
 		} else {
 			if state.Stage == "university" && engine.Enabled(ctx, "max") {
-				reply += "\nМожно также написать роль, вуз и группу или ФИО. Доступ и восстановление — /account. Отмена — /cancel."
+				reply += localization.From(ctx).Text("\nМожно также написать роль, вуз и группу или ФИО. Доступ и восстановление — /account. Отмена — /cancel.")
 			}
 			return reply, nil
 		}
 	}
 	if len([]rune(input)) > 1024 {
-		return "Сократите запрос до 1024 символов.", nil
+		return localization.From(ctx).Text("Сократите запрос до 1024 символов."), nil
 	}
 	result, err := engine.Talk(ctx, assistant.Input{User: uid, Surface: "max", ID: fmt.Sprintf("%x", []byte(id))[:min(len(id)*2, 128)], Text: input})
 	if err != nil {
@@ -103,14 +117,14 @@ func (b *Bot) interact(ctx context.Context, id string, user int64, state *profil
 			if err = b.sendFile(upload, user, file); err != nil {
 				link, fallbackErr := engine.DownloadURL(ctx, uid, result.University, result.Files[i:])
 				if fallbackErr != nil {
-					return "Не удалось передать файл в MAX. Попробуйте ещё раз.", nil
+					return localization.From(ctx).Text("Не удалось передать файл в MAX. Попробуйте ещё раз."), nil
 				}
-				return "Вложение недоступно в MAX. Скачайте оставшиеся файлы по личной ссылке в течение 10 минут. Никому её не пересылайте.\n" + link, nil
+				return localization.From(ctx).Text("Вложение недоступно в MAX. Скачайте оставшиеся файлы по личной ссылке в течение 10 минут. Никому её не пересылайте.\n") + link, nil
 			}
 		}
 	}
 	if result.Text == "" {
-		return "Попробуйте /today, /tomorrow, /week или /change.", nil
+		return localization.From(ctx).Text("Попробуйте /today, /tomorrow, /week или /change."), nil
 	}
 	if len(result.Choices) > 0 && result.Ticket == "" && !strings.Contains(result.Text, "\n1. ") {
 		result.Text += "\n\n" + strings.Join(result.Choices, "\n")

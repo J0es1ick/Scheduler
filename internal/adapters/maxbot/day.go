@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/domain/searchtext"
@@ -41,13 +42,13 @@ func groupView(ctx context.Context, groups catalog.GroupLookup, view profile, qu
 	}
 	if group == nil {
 		if len(similar) == 0 {
-			return view, "Не нашёл группу в выбранном вузе. Уточните номер.", nil
+			return view, localization.From(ctx).Text("Не нашёл группу в выбранном вузе. Уточните номер."), nil
 		}
 		names := make([]string, 0, len(similar))
 		for _, candidate := range similar {
 			names = append(names, candidate.Name)
 		}
-		return view, "Уточните группу. Похожие варианты — " + strings.Join(names, ", "), nil
+		return view, localization.From(ctx).Text("Уточните группу. Похожие варианты — ") + strings.Join(names, ", "), nil
 	}
 	view.Role = "student"
 	view.Target = option{group.ID, group.Name}

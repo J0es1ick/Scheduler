@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/catalog"
 	"github.com/SchedulerTeam/Scheduler/internal/application/conversation"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
@@ -49,7 +50,7 @@ func (p *profile) pick(input string) option {
 func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, error) {
 	input = strings.TrimSpace(input)
 	if input == "/reset" {
-		return "Управление аккаунтом — /account", nil
+		return localization.From(ctx).Text("Управление аккаунтом — /account"), nil
 	}
 	universities := b.services.Universities
 	list, err := universities.GetAll(ctx)
@@ -57,7 +58,7 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 		return "", err
 	}
 	if len(list) == 0 {
-		return "Пока нет доступных вузов. Попробуйте позже — /start", nil
+		return localization.From(ctx).Text("Пока нет доступных вузов. Попробуйте позже — /start"), nil
 	}
 	selection := p.pick(input)
 	if p.Stage == "university" {
@@ -73,22 +74,22 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 	}
 	if u.ID == "" || input == "/change" || (input == "/start" && p.Stage != "ready") {
 		*p = profile{}
-		return p.menu("university", "Выберите вуз. Пришлите его номер.", choices), nil
+		return p.menu("university", localization.From(ctx).Text("Выберите вуз. Пришлите его номер.")+"\n/language en · /language ru", choices), nil
 	}
 	if p.Stage == "university" {
-		return p.menu("role", u.Name+" · Выберите роль по номеру.", []option{{"student", "Студент"}, {"teacher", "Преподаватель"}}), nil
+		return p.menu("role", u.Name+localization.From(ctx).Text(" · Выберите роль по номеру."), []option{{"student", localization.From(ctx).Text("Студент")}, {"teacher", localization.From(ctx).Text("Преподаватель")}}), nil
 	}
 	if p.Stage == "role" {
 		if selection.ID == "" {
-			return "Пришлите 1 для студента или 2 для преподавателя.", nil
+			return localization.From(ctx).Text("Пришлите 1 для студента или 2 для преподавателя."), nil
 		}
 		p.Role = selection.ID
 		p.Stage = "search"
 		p.Choices = nil
 		if p.Role == "teacher" {
-			return "Введите фамилию или ФИО преподавателя.", nil
+			return localization.From(ctx).Text("Введите фамилию или ФИО преподавателя."), nil
 		}
-		return "Введите название группы.", nil
+		return localization.From(ctx).Text("Введите название группы."), nil
 	}
 	groups := b.services.Groups
 	schedule := b.services.Schedule
@@ -123,13 +124,13 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 		if len(choices) == 0 {
 			p.Stage = "search"
 			p.Choices = nil
-			return "Совпадений нет. Уточните запрос или выберите другой вуз — /change", nil
+			return localization.From(ctx).Text("Совпадений нет. Уточните запрос или выберите другой вуз — /change"), nil
 		}
-		return p.menu("choice", "Подтвердите выбор номером или уточните запрос.", choices), nil
+		return p.menu("choice", localization.From(ctx).Text("Подтвердите выбор номером или уточните запрос."), choices), nil
 	}
 	zone, err := time.LoadLocation(u.Timezone)
 	if err != nil {
-		return "У вуза не настроен часовой пояс. Сменить вуз — /change", nil
+		return localization.From(ctx).Text("У вуза не настроен часовой пояс. Сменить вуз — /change"), nil
 	}
 	now := time.Now().In(zone)
 	previous := p.LastDay
@@ -160,7 +161,7 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 		return "", err
 	}
 	if days == nil {
-		return "Расписание недоступно. Выберите другое — /change", nil
+		return localization.From(ctx).Text("Расписание недоступно. Выберите другое — /change"), nil
 	}
 	previous = previous.Repaired(day, now)
 	group := ""
@@ -170,12 +171,12 @@ func (b *Bot) reply(ctx context.Context, p *profile, input string) (string, erro
 	if day.Question.Specific() {
 		answer := day.Question.Answer(days, date, now, view.Role == "teacher")
 		p.LastDay = previous.Continue(answer, group, day.Question, now).Observe(input, now)
-		return u.Name + " · " + view.Target.Name + " · " + answer.Date.Format("02.01.2006") + "\n" + answer.Text + "\n\n/today — сегодня\n/tomorrow — завтра", nil
+		return u.Name + " · " + view.Target.Name + " · " + answer.Date.Format("02.01.2006") + "\n" + answer.Text + localization.From(ctx).Text("\n\n/today — сегодня\n/tomorrow — завтра"), nil
 	}
 	if b.Assistant != nil {
 		p.LastDay = previous.Continue(dialogue.Answer{Date: date}, group, day.Question, now).Observe(input, now)
 	}
-	return dayText(u.Name, &view, date, days[academicdate.NormalizeDate(date)]), nil
+	return dayText(u.Name, &view, date, days[academicdate.NormalizeDate(date)], localization.From(ctx)), nil
 }
 
 func dayLessons(ctx context.Context, schedule *scheduling.ScheduleService, groups conversation.Groups, view profile, from, to time.Time) (map[time.Time][]domain.Lesson, error) {
@@ -189,10 +190,10 @@ func dayLessons(ctx context.Context, schedule *scheduling.ScheduleService, group
 	return schedule.GetScheduleForGroupRange(ctx, view.Target.ID, from, to)
 }
 
-func dayText(university string, p *profile, date time.Time, lessons []domain.Lesson) string {
+func dayText(university string, p *profile, date time.Time, lessons []domain.Lesson, languages ...localization.Language) string {
 	text := university + " · " + p.Target.Name + " · " + date.Format("02.01.2006")
 	if len(lessons) == 0 {
-		text += "\nЗанятий нет."
+		text += localization.First(languages).Text("\nЗанятий нет.")
 	}
 	for _, l := range lessons {
 		who := l.Teacher
@@ -206,7 +207,7 @@ func dayText(university string, p *profile, date time.Time, lessons []domain.Les
 			}
 		}
 		if l.Subgroup > 0 {
-			line += fmt.Sprintf(" · подгруппа %d", l.Subgroup)
+			line += fmt.Sprintf(localization.First(languages).Text(" · подгруппа %d"), l.Subgroup)
 		}
 		if len([]rune(text+line)) > 3900 {
 			text += "\n…"
@@ -214,5 +215,5 @@ func dayText(university string, p *profile, date time.Time, lessons []domain.Les
 		}
 		text += line
 	}
-	return text + "\n\n/today — сегодня\n/tomorrow — завтра\n/change — сменить расписание\n/account — управление аккаунтом"
+	return text + localization.First(languages).Text("\n\n/today — сегодня\n/tomorrow — завтра\n/change — сменить расписание\n/account — управление аккаунтом")
 }

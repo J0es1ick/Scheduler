@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/application/dialogue"
 	"github.com/SchedulerTeam/Scheduler/internal/application/maxchannel"
 	"github.com/SchedulerTeam/Scheduler/internal/domain"
@@ -31,6 +32,7 @@ func (b *Bot) tick(ctx context.Context, now time.Time) error {
 	}
 	s := b.services.Schedule
 	for _, r := range rows {
+		ctx := localization.WithLanguage(ctx, r.Language)
 		loc, err := time.LoadLocation(r.Timezone)
 		if err != nil {
 			continue
@@ -68,17 +70,17 @@ func (b *Bot) tick(ctx context.Context, now time.Time) error {
 				start := at(d.Date, l.TimeStart[:min(5, len(l.TimeStart))])
 				send := start.Add(-time.Duration(r.Minutes) * time.Minute)
 				if r.Minutes > 0 && send.After(r.Since) && !now.Before(send) && now.Before(start) {
-					if err = b.dispatch(ctx, r, now, start, "lesson:"+d.Date+":"+r.Target+":"+l.ID, "Скоро занятие\n"+line); err != nil {
+					if err = b.dispatch(ctx, r, now, start, "lesson:"+d.Date+":"+r.Target+":"+l.ID, localization.From(ctx).Text("Скоро занятие\n")+line); err != nil {
 						return err
 					}
 				}
 			}
 			if due && d.Date == today {
 				if n == 0 {
-					text += "\nСегодня занятий нет."
+					text += localization.From(ctx).Text("\nСегодня занятий нет.")
 				}
 				if agenda.Freshness != nil && strings.Contains(agenda.Freshness.State, "unavailable") {
-					text = "Публикация расписания временно недоступна."
+					text = localization.From(ctx).Text("Публикация расписания временно недоступна.")
 				}
 				if err = b.dispatch(ctx, r, now, at(today, "00:00").AddDate(0, 0, 1), "daily:"+today, text); err != nil {
 					return err
