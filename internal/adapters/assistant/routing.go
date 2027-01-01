@@ -68,13 +68,7 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 	if strings.HasPrefix(lower, "/") && lower != "/today" && lower != "/tomorrow" && lower != "/week" {
 		return Result{}, nil
 	}
-	if looksSensitive(lower) {
-		return say(t.language.Text("Не отправляйте коды и контактные данные в чат. Для управления доступом откройте настройки аккаунта.")), nil
-	}
-	if dialogue.OutsideTimetable(t.Text) {
-		return say(t.language.Text("Могу проверить расписание, найти перерыв или подсказать, когда закончатся занятия.")), nil
-	}
-	if t.acct.Enabled && choice != nil && choice.Surface == t.Surface && t.Lesson == "" && (t.Target == "" || choice.Subject != nil && choice.Subject.Target == t.Target) {
+	if t.acct.Enabled && t.acceptsChoice(choice) {
 		n, err := strconv.Atoi(lower)
 		if err != nil {
 			for i, name := range choice.Options {
@@ -87,6 +81,12 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		if n > 0 && n <= len(choice.Options) {
 			return t.choose(ctx, *choice, n-1)
 		}
+	}
+	if looksSensitive(lower) {
+		return say(t.language.Text("Не отправляйте коды и контактные данные в чат. Для управления доступом откройте настройки аккаунта.")), nil
+	}
+	if dialogue.OutsideTimetable(t.Text) {
+		return say(t.language.Text("Могу проверить расписание, найти перерыв или подсказать, когда закончатся занятия.")), nil
 	}
 	if t.pending != nil && t.pending.Support != "" && strings.HasPrefix(lower, "исправь описание ") {
 		if ok, err := t.services.Scope.Allows(ctx, t.pending.University); err != nil {
@@ -113,6 +113,9 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 	}
 	var u domain.University
 	uid := t.acct.University
+	if t.ChoiceID != "" && choice != nil && choice.Actions && choice.University != "" {
+		uid = choice.University
+	}
 	if uid == "" && len(list) == 1 {
 		uid = list[0].ID
 	}
@@ -318,47 +321,8 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		if u.ID != t.acct.University && !binding && !subscribe {
 			return say(t.language.Text("Выберите вуз основной привязки.")), nil
 		}
-		p := &proposal{University: u.ID}
+		p := &proposal{University: u.ID, Primary: binding}
 		var lines []string
-		if binding || subscribe {
-			if t.acct.Role == "teacher" && !dialogue.ContainsAny(lower, "студент") {
-				if subscribe || fields["group"] != "" {
-					return say(t.language.Text("В роли преподавателя группы доступны только для просмотра.")), nil
-				}
-			}
-			if query := fields["group"]; query != "" {
-				group, choices, err := t.group(ctx, u.ID, query)
-				if err != nil || group == nil {
-					if !daily && !remind {
-						t.offer(u.ID, choices, false, binding, subscribe)
-					}
-					return choices, err
-				}
-				p.Group = group.ID
-				p.Primary = binding
-				action := t.language.Text("Подписка на группу ")
-				if binding {
-					action = t.language.Text("Основная группа студента ")
-				}
-				lines = append(lines, action+group.Name+" · "+u.Name)
-			} else if teacher := fields["teacher"]; teacher != "" && binding {
-				name, choices, err := t.teacher(ctx, u.ID, teacher)
-				if err != nil || name == "" {
-					if !daily && !remind {
-						t.offer(u.ID, choices, true, binding, false)
-					}
-					return choices, err
-				}
-				p.Teacher = name
-				p.Publication, err = t.Store.PublicationRevision(ctx, u.ID)
-				if err != nil {
-					return Result{}, err
-				}
-				lines = append(lines, t.language.Text("Преподаватель · ")+name+" · "+u.Name)
-			} else {
-				return say(t.language.Text("Укажите группу студента или ФИО преподавателя и вуз.")), nil
-			}
-		}
 		if daily {
 			v := ""
 			if !dialogue.ContainsAny(lower, "отключ", "выключ") {
@@ -404,11 +368,45 @@ func (t *turn) respond(ctx context.Context) (Result, error) {
 		}
 		if m := subgroupPattern.FindStringSubmatch(lower); m != nil {
 			n, _ := strconv.Atoi(m[1])
-			if n > 10 || binding || t.acct.Role != "student" {
+			if n > 10 || binding || subscribe || t.acct.Role != "student" {
 				return say(t.language.Text("Выберите подгруппу основной группы отдельно.")), nil
 			}
 			p.Subgroup = &n
 			lines = append(lines, t.language.Text("Подгруппа ")+m[1])
+		}
+		if binding || subscribe {
+			if t.acct.Role == "teacher" && !dialogue.ContainsAny(lower, "студент") {
+				if subscribe || fields["group"] != "" {
+					return say(t.language.Text("В роли преподавателя группы доступны только для просмотра.")), nil
+				}
+			}
+			if query := fields["group"]; query != "" {
+				group, choices, err := t.group(ctx, u.ID, query)
+				if err != nil || group == nil {
+					t.offerBinding(choices, p, false, subscribe, lines)
+					return choices, err
+				}
+				p.Group = group.ID
+				action := t.language.Text("Подписка на группу ")
+				if binding {
+					action = t.language.Text("Основная группа студента ")
+				}
+				lines = append([]string{action + group.Name + " · " + u.Name}, lines...)
+			} else if teacher := fields["teacher"]; teacher != "" && binding {
+				name, choices, err := t.teacher(ctx, u.ID, teacher)
+				if err != nil || name == "" {
+					t.offerBinding(choices, p, true, false, lines)
+					return choices, err
+				}
+				p.Teacher = name
+				p.Publication, err = t.Store.PublicationRevision(ctx, u.ID)
+				if err != nil {
+					return Result{}, err
+				}
+				lines = append([]string{t.language.Text("Преподаватель · ") + name + " · " + u.Name}, lines...)
+			} else {
+				return say(t.language.Text("Укажите группу студента или ФИО преподавателя и вуз.")), nil
+			}
 		}
 		p.Summary = strings.Join(lines, "\n")
 		return t.propose(p, binding || subscribe || p.Subgroup != nil), nil
@@ -463,9 +461,20 @@ func requestDate(text string, now time.Time) (time.Time, bool) {
 	if offset, ok := dialogue.DateOffset(text, now); ok {
 		return academicdate.NormalizeDate(now.AddDate(0, 0, offset)), true
 	}
-	for _, word := range strings.Fields(text) {
-		if offset, ok := dialogue.DateOffset(strings.Trim(word, "?!,."), now); ok {
-			return academicdate.NormalizeDate(now.AddDate(0, 0, offset)), true
+	words := strings.Fields(text)
+	for i, word := range words {
+		width := 1
+		switch strings.Trim(word, "?!,.") {
+		case "через", "на", "в", "во", "за", "по", "для":
+			width = 3
+		case "следующий", "следующую", "следующее", "этот", "эту", "это", "прошлый", "прошлую", "прошлое":
+			width = 2
+		}
+		for size := min(width, len(words)-i); size > 0; size-- {
+			part := strings.Trim(strings.Join(words[i:i+size], " "), "?!,.")
+			if offset, ok := dialogue.DateOffset(part, now); ok {
+				return academicdate.NormalizeDate(now.AddDate(0, 0, offset)), true
+			}
 		}
 	}
 	return academicdate.NormalizeDate(now), false

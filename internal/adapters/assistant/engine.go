@@ -28,14 +28,15 @@ type Engine struct {
 }
 
 type Input struct {
-	ID      string `json:"id"`
-	Text    string `json:"text"`
-	Ticket  string `json:"ticket,omitempty"`
-	Target  string `json:"target,omitempty"`
-	Date    string `json:"date,omitempty"`
-	Lesson  string `json:"lesson,omitempty"`
-	Surface string `json:"-"`
-	User    string `json:"-"`
+	ChoiceID string `json:"choice_id,omitempty"`
+	ID       string `json:"id"`
+	Text     string `json:"text"`
+	Ticket   string `json:"ticket,omitempty"`
+	Target   string `json:"target,omitempty"`
+	Date     string `json:"date,omitempty"`
+	Lesson   string `json:"lesson,omitempty"`
+	Surface  string `json:"-"`
+	User     string `json:"-"`
 }
 
 type File struct {
@@ -44,6 +45,7 @@ type File struct {
 }
 
 type Result struct {
+	ChoiceID   string           `json:"choice_id,omitempty"`
 	Schedule   *SchedulePreview `json:"-"`
 	Text       string           `json:"text"`
 	Ticket     string           `json:"ticket,omitempty"`
@@ -73,7 +75,7 @@ type turn struct {
 	prepared       *scheduling.PreparedChange
 	note           *domain.PersonalNote
 	analysis       dialogue.Analysis
-	selected       *subjectChoice
+	selected       *scheduleChoice
 	execute, reset bool
 }
 
@@ -109,17 +111,19 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 		local := *e
 		local.Parser = nil
 		t.Engine = &local
-		switch strings.ToLower(strings.Trim(in.Text, "!?. ")) {
-		case "/ai":
-			return say(t.language.Text(DisabledMessage)), nil
-		case "/today", "/tomorrow", "/week", "/new", "/cancel", "начать заново", "сбросить контекст",
-			"конфиденциальность", "/privacy", "отключить обучение", "помогать улучшать scheduler ai",
-			"да", "подтверждаю", "подтвердить", "нет", "отмена", "отменить":
-		default:
-			if in.Surface == "mini" {
+		if in.ChoiceID == "" {
+			switch strings.ToLower(strings.Trim(in.Text, "!?. ")) {
+			case "/ai":
 				return say(t.language.Text(DisabledMessage)), nil
+			case "/today", "/tomorrow", "/week", "/new", "/cancel", "начать заново", "сбросить контекст",
+				"конфиденциальность", "/privacy", "отключить обучение", "помогать улучшать scheduler ai",
+				"да", "подтверждаю", "подтвердить", "нет", "отмена", "отменить":
+			default:
+				if in.Surface == "mini" {
+					return say(t.language.Text(DisabledMessage)), nil
+				}
+				return Result{}, nil
 			}
-			return Result{}, nil
 		}
 	}
 	state, err := e.Store.LoadState(ctx, t.acct.ID, in.Surface, t.now)
@@ -149,6 +153,9 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 	if in.Ticket != "" && (t.pending == nil || in.Ticket != t.ticket) {
 		return say(t.language.Text("Нет действующего подтверждения в этом чате.")), nil
 	}
+	if in.ChoiceID != "" && !t.resolveChoice() {
+		return say(t.language.Text("Этот список устарел. Повторите запрос.")), nil
+	}
 	out, err := t.respond(ctx)
 	if err != nil || out.Text == "" {
 		return out, err
@@ -157,6 +164,8 @@ func (e *Engine) Talk(ctx context.Context, in Input) (Result, error) {
 		out.Ticket = uuid.NewString()
 		out.Choices = []string{"Подтвердить", "Отмена"}
 		t.next.Stamp = t.acct.Stamp
+	} else if len(out.Choices) > 0 && out.Schedule == nil && in.Surface != "max" {
+		t.bindChoices(&out)
 	}
 	if t.execute {
 		if err = t.prepare(ctx); err != nil {

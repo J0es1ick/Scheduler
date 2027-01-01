@@ -1,6 +1,7 @@
 package localization
 
 var english = map[string]string{
+	"Этот список устарел. Повторите запрос.": "These options have expired. Ask again.",
 
 	"%.1f ГиБ": "%.1f GiB",
 	"%.1f КиБ": "%.1f KiB",

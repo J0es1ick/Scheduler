@@ -19,7 +19,28 @@ import (
 
 var ordinals = regexp.MustCompile(`(?:^|\s)(перв|втор|трет|четв[её]рт|пят|шест|седьм|восьм|[1-8])(?:[а-яё-]*)\s+(?:пар|занят)`)
 var roomQuery = regexp.MustCompile(`(?i)(?:аудитори[ияю]|ауд\.?|кабинет[еа]?)\s*([а-яa-z]?-?\d{2,4}[а-яa-z]?)`)
-var fioQuery = regexp.MustCompile(`(?i)(?:расписание\s+(?:преподавателя\s+)?|(?:пары|занятия)\s+у\s+)([а-яё]{3,}(?:\s+[а-яё]\.?\s*[а-яё]\.?)?)$`)
+var fioQuery = regexp.MustCompile(`(?i)(?:расписание\s+(?:преподавателя\s+)?|(?:пары|занятия)\s+у\s+)([а-яё]{3,}(?:-[а-яё]+)?(?:\s+[а-яё](?:\.\s*|\s+)[а-яё]\.?)?)(?:\s+(.+))?$`)
+
+func teacherInRequest(text string, now time.Time) string {
+	match := fioQuery.FindStringSubmatch(strings.Trim(strings.ToLower(text), " ?!."))
+	if match == nil {
+		return ""
+	}
+	name, tail := match[1], match[2]
+	if _, isDate := dialogue.DateOffset(name, now); isDate || dialogue.ContainsAny(name, "недел", "месяц") {
+		return ""
+	}
+	switch name {
+	case "меня", "нас", "группы", "моей", "всех", "мое", "моё", "моих", "пар", "занятий", "преподавателя", "через", "для":
+		return ""
+	}
+	if tail != "" {
+		if _, ok := dialogue.DateOffset(tail, now); !ok && !dialogue.ContainsAny(tail, "недел", "месяц") {
+			return ""
+		}
+	}
+	return name
+}
 
 func ordinal(lower string) int {
 	m := ordinals.FindStringSubmatch(lower)
@@ -135,10 +156,8 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		}
 		group = ""
 	}
-	if !personal && !support && f["teacher"] == "" && group == "" && !explicit && f["subject"] == "" && query.Question.Subject == "" {
-		if match := fioQuery.FindStringSubmatch(strings.Trim(lower, "?!.")); match != nil && !dialogue.ContainsAny(match[1], "сегодня", "завтра", "моей", "недел") {
-			f["teacher"] = match[1]
-		}
+	if !personal && !support && f["teacher"] == "" && group == "" && f["subject"] == "" && query.Question.Subject == "" {
+		f["teacher"] = teacherInRequest(lower, t.now)
 	}
 	targets, err := t.services.Schedule.PersonalTargets(ctx, t.acct.Owner)
 	if err != nil {
@@ -151,6 +170,46 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 			targetID = t.memory.Target
 		}
 	}
+	format := ""
+	for _, v := range []string{"png", "ics", "csv", "json"} {
+		if dialogue.ContainsAny(lower, v) {
+			format = v
+		}
+	}
+	if dialogue.ContainsAny(lower, "для календар", "в календар", "для импорт") {
+		format = "ics"
+	}
+	if format == "" && dialogue.ContainsAny(lower, "экспорт", "файлом", "скачат") {
+		return say(t.language.Text("Выберите формат файла — PNG, ICS, CSV или JSON.")), nil
+	}
+	days := 1
+	if dialogue.ContainsAny(lower, "недел", "/week") {
+		days = 7
+		if dialogue.ContainsAny(lower, "две", "2 недел") {
+			days = 14
+		}
+		if dialogue.ContainsAny(lower, "следующ", "эту недел") {
+			d := (int(t.now.Weekday()) + 6) % 7
+			if dialogue.ContainsAny(lower, "следующ") {
+				d -= 7
+			}
+			date = academicdate.NormalizeDate(t.now.AddDate(0, 0, -d))
+		}
+	}
+	if dialogue.ContainsAny(lower, "месяц") {
+		date = time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, time.UTC)
+		if dialogue.ContainsAny(lower, "следующ") {
+			date = date.AddDate(0, 1, 0)
+		}
+		days = date.AddDate(0, 1, -1).Day()
+	}
+	pick := scheduleChoice{Question: query.Question, Target: t.Target, Days: days, Format: format}
+	if f["subject"] != "" && pick.Question.Subject == "" {
+		pick.Question.Subject = f["subject"]
+	}
+	if t.selected != nil {
+		days, format = t.selected.Days, t.selected.Format
+	}
 	var target domain.PersonalTarget
 	if group != "" {
 		g, choices, err := t.group(ctx, u.ID, group)
@@ -159,7 +218,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 				return say(t.language.Text("Это номер группы или аудитории? Уточните запрос.")), nil
 			}
 			if !personal && !support {
-				t.offer(u.ID, choices, false, false, false)
+				t.offerSchedule(u.ID, choices, false, date, pick)
 			}
 			return choices, err
 		}
@@ -181,7 +240,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	if teacher != "" && !personal && !support {
 		name, choices, err := t.teacher(ctx, u.ID, teacher)
 		if err != nil || name == "" {
-			t.offer(u.ID, choices, true, false, false)
+			t.offerSchedule(u.ID, choices, true, date, pick)
 			return choices, err
 		}
 		if target.Role != domain.RoleTeacher || target.Name != name {
@@ -227,39 +286,6 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		}
 		return say(text), nil
 	}
-	format := ""
-	for _, v := range []string{"png", "ics", "csv", "json"} {
-		if dialogue.ContainsAny(lower, v) {
-			format = v
-		}
-	}
-	if dialogue.ContainsAny(lower, "для календар", "в календар", "для импорт") {
-		format = "ics"
-	}
-	if format == "" && dialogue.ContainsAny(lower, "экспорт", "файлом", "скачат") {
-		return say(t.language.Text("Выберите формат файла — PNG, ICS, CSV или JSON.")), nil
-	}
-	days := 1
-	if dialogue.ContainsAny(lower, "недел", "/week") {
-		days = 7
-		if dialogue.ContainsAny(lower, "две", "2 недел") {
-			days = 14
-		}
-		if dialogue.ContainsAny(lower, "следующ", "эту недел") {
-			d := (int(t.now.Weekday()) + 6) % 7
-			if dialogue.ContainsAny(lower, "следующ") {
-				d -= 7
-			}
-			date = academicdate.NormalizeDate(t.now.AddDate(0, 0, -d))
-		}
-	}
-	if dialogue.ContainsAny(lower, "месяц") {
-		date = time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, time.UTC)
-		if dialogue.ContainsAny(lower, "следующ") {
-			date = date.AddDate(0, 1, 0)
-		}
-		days = date.AddDate(0, 1, -1).Day()
-	}
 	lesson := t.Lesson
 	if lesson == "" && (follow || personal || support) && !explicit && t.memory.Target == target.ID {
 		lesson = t.memory.Lesson
@@ -291,7 +317,6 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 	}
 	q := query.Question
 	if t.selected != nil {
-		days, format = t.selected.Days, t.selected.Format
 		m.AwaitSubject = false
 	} else if f["subject"] != "" && teacher == "" && f["subject"] != q.Subject {
 		q.Subject, q.Catalog = f["subject"], false
@@ -348,7 +373,7 @@ func (t *turn) scheduleReply(ctx context.Context, u domain.University, f map[str
 		if prompt.Text != "" {
 			t.memory.Day.AwaitSubject = m.AwaitSubject
 			if len(prompt.Choices) > 0 {
-				pick := &subjectChoice{Question: q, Target: target.ID, Group: group, Teacher: teacher, Room: room, Days: days, Format: format}
+				pick := &scheduleChoice{Question: q, Target: target.ID, Group: group, Teacher: teacher, Room: room, Days: days, Format: format}
 				pick.Question.Subject = ""
 				t.memory.Choice = &choiceList{Subject: pick, University: u.ID, Surface: t.Surface, Options: prompt.Choices, Date: date.Format(time.DateOnly), Stamp: t.acct.Stamp}
 			}

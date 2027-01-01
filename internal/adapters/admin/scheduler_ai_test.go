@@ -458,3 +458,50 @@ func TestSchedulerAIAccountRollback(t *testing.T) {
 		t.Fatalf("receipt persisted on rollback: %s, %v", result, err)
 	}
 }
+
+func TestAssistantChoicesPreserveCombinedRegistration(t *testing.T) {
+	db := schedulerDB(t)
+	db.MustExec("INSERT INTO users(id) VALUES ('42')")
+	ctx := t.Context()
+	if _, err := postgres.NewUniversityRepository(db).CreateUniversity(ctx, "chem", "ИГХТУ", "Хим", "", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"4/147", "4/148"} {
+		if _, err := postgres.NewGroupRepository(db).CreateGroup(ctx, name, "chem", name, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	engine := assistant.Engine{Store: aistore.New(db)}
+	turn := func(surface, text, choice, ticket string) assistant.Result {
+		t.Helper()
+		r, err := engine.Talk(ctx, assistant.Input{Surface: surface, User: "42", ID: uuid.NewString(), Text: text, ChoiceID: choice, Ticket: ticket})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	lookup := turn("mini", "Я студент ИГХТУ группа 4/14, присылай каждый день в 07:30", "", "")
+	if lookup.ChoiceID == "" || len(lookup.Choices) < 2 {
+		t.Fatalf("expected similar groups: %+v", lookup)
+	}
+	if wrong := turn("telegram", "1", lookup.ChoiceID, ""); !strings.Contains(wrong.Text, "устарел") {
+		t.Fatalf("cross-surface choice: %+v", wrong)
+	}
+	preview := turn("mini", "2", lookup.ChoiceID, "")
+	if preview.Ticket == "" || !strings.Contains(preview.Text, lookup.Choices[1]) || !strings.Contains(preview.Text, "07:30") {
+		t.Fatalf("incomplete confirmation: %+v", preview)
+	}
+	check := func(expected bool) {
+		t.Helper()
+		var set bool
+		if err := db.Get(&set, "SELECT daily_enabled AND daily_time='07:30' AND default_group_id=$1 FROM users WHERE id='42'", lookup.Choices[1]); err != nil || set != expected {
+			t.Fatalf("settings saved=%v, expected=%v, err=%v", set, expected, err)
+		}
+	}
+	check(false)
+	confirmed := turn("mini", "Подтвердить", "", preview.Ticket)
+	if !strings.Contains(confirmed.Text, "Готово") {
+		t.Fatal(confirmed)
+	}
+	check(true)
+}
