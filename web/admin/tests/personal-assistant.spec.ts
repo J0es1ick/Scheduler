@@ -97,6 +97,34 @@ test("closing a changed note preserves the draft when cancellation is rejected",
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("unsaved notification preferences survive a cancelled navigation and version conflict", async ({ page }) => {
+  const state = await setup(page, true);
+  await page.goto("/app?section=notifications");
+  const daily = page.getByLabel("Присылать расписание по времени");
+  await daily.check();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Расписание", exact: true }).click();
+  await expect(daily).toBeChecked();
+  await expect(page).toHaveURL(/section=notifications/);
+  state.preferences.version = "2026-10-05T05:10:00Z";
+  state.preferences.changes = true;
+  await page.route("**/api/personal/notifications", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ status: 409, json: { error: "Конфликт версий" } })
+      : route.fallback(),
+  );
+  const save = page.getByRole("button", { name: "Сохранить настройки" });
+  await save.click();
+  await expect(page.getByText(/Настройки обновились/)).toBeVisible();
+  await expect(daily).toBeChecked();
+  await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: "Загрузить сохранённое", exact: true }).click();
+  await expect(daily).not.toBeChecked();
+  await expect(page.getByLabel("Сообщать об изменениях расписания")).toBeChecked();
+  await page.getByRole("button", { name: "Расписание", exact: true }).click();
+  await expect(page).toHaveURL(/section=schedule/);
+});
+
 test("calendar retains the chosen day across tabs and clears it when the period changes", async ({ page }) => {
   await setup(page, false, { week: true });
   await page.goto("/app");

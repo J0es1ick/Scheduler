@@ -40,6 +40,9 @@ export default function PersonalApp() {
   const [section, setSection] = useState(currentSection);
   const chosen = section !== undefined;
   function navigate(next?: Section) {
+    if (next !== currentSection() && !window.dispatchEvent(
+      new Event("scheduler:before-navigate", { cancelable: true }),
+    )) return;
     const url = new URL(window.location.href);
     if (next) url.searchParams.set("section", next);
     else url.searchParams.delete("section");

@@ -1,4 +1,5 @@
 import { translate, formatLocale } from "../../i18n";
+import { useUnsavedChanges } from "../../shared/hooks/useUnsavedChanges";
 import { useRefresh } from "../personal-shared/events";
 import { classNames } from "../../../../shared/classNames";
 import styles from "./NotificationCenter.module.css";
@@ -6,7 +7,7 @@ import buttonStyles from "../../ui/button/Button.module.css";
 import personalUIStyles from "../personal-shared/PersonalUI.module.css";
 import { useEffect, useRef, useState } from "react";
 import { Bell, Check, Moon, Send } from "lucide-react";
-import { request, dateLabel } from "../personal-shared/api";
+import { request, dateLabel, PersonalError } from "../personal-shared/api";
 
 interface Preferences {
   changes: boolean;
@@ -35,23 +36,62 @@ export function NotificationCenter() {
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
   const editing = useRef(false);
+  const saving = useRef(false);
+  const sequence = useRef(0);
+  const dirty = Boolean(draft && data && JSON.stringify(draft) !== JSON.stringify(data.preferences));
+  useUnsavedChanges(dirty);
   useRefresh("notifications", setRetry);
   useRefresh("schedule", setRetry);
+
   useEffect(() => {
+    const id = ++sequence.current;
+    if (saving.current) return;
     let active = true;
-    void request<Settings>("notifications").then((result) => { if (active) { setData(result); if (!editing.current) setDraft(result.preferences); setError(""); } }).catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : translate("Не удалось загрузить настройки")); });
+    void request<Settings>("notifications")
+      .then((result) => {
+        if (!active || id !== sequence.current) return;
+        setData(result);
+        if (!editing.current) setDraft(result.preferences);
+        setError("");
+      })
+      .catch((e: unknown) => {
+        if (active && id === sequence.current)
+          setError(e instanceof Error ? e.message : translate("Не удалось загрузить настройки"));
+      });
     return () => { active = false; };
   }, [retry]);
-  function update(fields: Partial<Preferences>) { editing.current = true; setDraft((value) => value ? { ...value, ...fields } : value); setSaved(false); }
+
+  function update(fields: Partial<Preferences>) {
+    if (!draft || !data) return;
+    const next = { ...draft, ...fields };
+    editing.current = JSON.stringify(next) !== JSON.stringify(data.preferences);
+    setDraft(next);
+    setSaved(false);
+  }
+
   async function save() {
-    setBusy(true); setError(""); setSaved(false);
-    try { const result = await request<Settings>("notifications", "PUT", draft); editing.current = false; setData(result); setDraft(result.preferences); setSaved(true); }
-    catch (e) { setError(e instanceof Error ? e.message : translate("Не удалось сохранить")); }
-    finally { setBusy(false); }
+    if (saving.current || !dirty || !draft?.daily_weekdays || draft.version !== data?.preferences.version) return;
+    saving.current = true;
+    sequence.current++;
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    try {
+      const result = await request<Settings>("notifications", "PUT", draft);
+      editing.current = false;
+      setData(result);
+      setDraft(result.preferences);
+      setSaved(true);
+    } catch (e) {
+      if (e instanceof PersonalError && e.status === 409) setRetry((value) => value + 1);
+      setError(e instanceof Error ? e.message : translate("Не удалось сохранить"));
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   }
   if (!data || !draft) return <section className={styles["personal-settings"]}><p>{error || translate("Загружаем настройки…")}</p>{error && <button className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])} onClick={() => setRetry((n) => n + 1)}>{translate("Повторить")}</button>}</section>;
   const p = data.preferences;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(p);
   return <section className={styles["personal-settings"]} aria-label={translate("Уведомления")}>
     <div className={styles["personal-settings-summary"]}><h2><Bell size={22} />{" " + translate("Что будет приходить")}</h2><ul>
       <li>{translate("Изменения вашего расписания и подгруппы —") + " "}{p.changes ? translate("сразу, с учётом тихих часов") : translate("выключены")}</li>
@@ -68,6 +108,7 @@ export function NotificationCenter() {
         <label className={personalUIStyles["personal-check"]}><input type="checkbox" checked={draft.daily_enabled} onChange={(e) => update({ daily_enabled: e.target.checked })} />{translate("Присылать расписание по времени")}</label>
         <div className={personalUIStyles["personal-form-grid"]}><label>{translate("Какое расписание")}<select value={draft.daily_day_offset} onChange={(e) => update({ daily_day_offset: Number(e.target.value) })}><option value={0}>{translate("На сегодня")}</option><option value={1}>{translate("На завтра")}</option></select></label><label>{translate("Время отправки")}<input type="time" required value={draft.daily_time} onChange={(e) => update({ daily_time: e.target.value })} /></label></div>
         <div className={styles["personal-weekdays"]} role="group" aria-label={translate("Дни отправки")}>{weekdays.map((day, i) => <button type="button" key={day} aria-pressed={!!(draft.daily_weekdays & (1 << i))} onClick={() => update({ daily_weekdays: draft.daily_weekdays ^ (1 << i) })}>{day}</button>)}</div>
+        {!draft.daily_weekdays && <p role="alert" className={personalUIStyles["personal-error"]}>{translate("Выберите хотя бы один день отправки.")}</p>}
         <p className={personalUIStyles["personal-note"]}>{translate("Выбраны дни отправки сообщения. Для режима «на завтра» расписание относится к следующему дню.")}</p>
         <label className={personalUIStyles["personal-check"]}><input type="checkbox" checked={draft.daily_skip_empty} onChange={(e) => update({ daily_skip_empty: e.target.checked })} />{translate("Пропускать дни без занятий")}</label>
         <label className={personalUIStyles["personal-check"]}><input type="checkbox" checked={draft.reminder_enabled} onChange={(e) => update({ reminder_enabled: e.target.checked })} />{translate("Напоминать перед парами")}</label>
@@ -82,7 +123,7 @@ export function NotificationCenter() {
         <p className={personalUIStyles["personal-note"]}>{translate("Пауза действует на изменения расписания, ежедневную отправку и напоминания. Ответы поддержки и важные сообщения сервиса могут приходить.")}</p>
       </fieldset>
       <fieldset disabled={busy}><legend>{translate("Новости")}</legend><label className={personalUIStyles["personal-check"]}><input type="checkbox" checked={draft.service_updates === true} onChange={(e) => update({ service_updates: e.target.checked })} />{translate("Получать новости об обновлениях Scheduler")}</label></fieldset>
-      {error && <p role="alert" className={personalUIStyles["personal-error"]}>{error} <button type="button" className={buttonStyles["text-button"]} onClick={() => { editing.current = false; setRetry((n) => n + 1); }}>{translate("Загрузить сохранённые настройки")}</button></p>}
+      {error && <p role="alert" className={personalUIStyles["personal-error"]}>{error} <button type="button" className={buttonStyles["text-button"]} onClick={() => setRetry((n) => n + 1)}>{translate("Загрузить сохранённые настройки")}</button></p>}
       {p.version !== draft.version && <p role="alert">{translate("Настройки обновились. Сверьте черновик со сводкой выше.") + " "}<button type="button" className={buttonStyles["text-button"]} onClick={() => { editing.current = false; setDraft(p); }}>{translate("Загрузить сохранённое")}</button> <button type="button" className={buttonStyles["text-button"]} onClick={() => setDraft({ ...draft, version: p.version })}>{translate("Оставить черновик")}</button></p>}
       <div className={styles["personal-save-bar"]}><button type="submit" className={classNames(buttonStyles["button"], buttonStyles["button-primary"])} disabled={busy || !dirty || p.version !== draft.version || !draft.daily_weekdays}>{busy ? translate("Сохраняем…") : translate("Сохранить настройки")}</button>{saved && <span role="status"><Check size={16} />{" " + translate("Сохранено")}</span>}</div>
     </form>
