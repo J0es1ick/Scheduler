@@ -195,7 +195,7 @@ func (m DayMemory) FollowUp(text string, now time.Time) (DayRequest, bool) {
 		case "у них", "в их группе", "у их группы":
 			r.other = true
 		default:
-			return DayRequest{}, false
+			return questionReply(value, r)
 		}
 		r.question.Kind = "current"
 		return r, true
@@ -243,9 +243,11 @@ func (m DayMemory) FollowUp(text string, now time.Time) (DayRequest, bool) {
 
 func questionReply(value string, r DayRequest) (DayRequest, bool) {
 	switch value {
-	case "текущая пара", "текущая", "сейчас", "текущую", "текущую пару":
+	case "текущая пара", "текущая", "сейчас", "текущую", "текущую пару",
+		"какая пара сейчас", "какая сейчас пара", "что за пара сейчас", "что сейчас за пара", "какое занятие сейчас", "какое сейчас занятие":
 		r.question.Kind = "current"
-	case "следующая пара", "следующая", "следующую", "следующую пару":
+	case "следующая пара", "следующая", "следующую", "следующую пару",
+		"какая следующая пара", "какая пара следующая", "какое следующее занятие", "какое занятие следующее":
 		r.question.Kind = "next"
 	case "начало", "первая", "первая пара", "первую", "первую пару", "первое занятие", "начало пар", "начало дня":
 		r.question.Kind = "first"

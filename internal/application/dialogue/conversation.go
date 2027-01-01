@@ -89,6 +89,10 @@ func (r DayRequest) Resolve(now time.Time, memory DayMemory) (DayQuery, bool) {
 			day.Group = memory.Group
 		}
 		if r.ellipsis {
+			if memory.Pending == "" && memory.Awaiting.Field == "" && r.question.Subject == "" && r.question.Minutes == 0 &&
+				(r.date != "" || r.group != "" || r.own || r.other) {
+				r.askKind = false
+			}
 			day.Question = memory.Question
 			day.Question.LookAhead = false
 			if r.question.Minutes != 0 {

@@ -60,7 +60,11 @@ func (m DayMemory) Parse(ctx context.Context, parser Parser, text string, now ti
 	if parser == nil || strings.HasPrefix(text, "/") || len(strings.Fields(text)) < 2 || OutsideTimetable(text) {
 		return DayRequest{}, false
 	}
-	if AsksAboutLesson(ReplyText(text)) {
+	value := ReplyText(text)
+	if live, ok := questionReply(value, DayRequest{follow: true}); ok && (live.question.Kind == "current" || live.question.Kind == "next") {
+		return live, true
+	}
+	if AsksAboutLesson(value) {
 		return DayRequest{askKind: true}, true
 	}
 	history := m.HistoryFor(now)

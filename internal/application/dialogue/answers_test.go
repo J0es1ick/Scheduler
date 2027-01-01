@@ -269,3 +269,49 @@ func TestQuestionClarification(t *testing.T) {
 		t.Fatal(query)
 	}
 }
+
+func TestShortContinuationUsesKnownQuestionOnlyWithActiveMemory(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	m := RememberDay("3/137", now.AddDate(0, 0, 1), now)
+	m.Question.Kind = "count"
+	text := "А на пятницу?"
+	a := analysis(phrase(text, "schedule", "date", "на пятницу"))
+	a.Question, a.QuestionConfidence = "day", .57
+	r, ok := ParseDay(t.Context(), stubParser{a}, text)
+	d, valid := r.Resolve(now, m)
+	if !ok || !valid || d.Group != m.Group || d.Offset != 4 || d.Question.Kind != "count" {
+		t.Fatal(d)
+	}
+	for _, prev := range []DayMemory{{}, {At: now, Date: m.Date, Pending: "kind"}} {
+		if d, valid := r.Resolve(now, prev); valid || d.Pending != "kind" {
+			t.Fatalf("unexpected continuation: %+v", d)
+		}
+	}
+}
+
+func TestExplicitLiveQuestionReturnsToToday(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	m := RememberDay("3/137", now.AddDate(0, 0, 1), now)
+	m.Question.Kind = "count"
+	for text, kind := range map[string]string{
+		"Какая пара сейчас?":      "current",
+		"А какое сейчас занятие?": "current",
+		"Какая следующая пара?":   "next",
+	} {
+		a := analysis(phrase(text, "next_lesson"))
+		a.Confidence = .02
+		r, ok := m.FollowUp(text, now)
+		d, valid := r.Resolve(now, m)
+		if !ok || !valid || d.Group != m.Group || d.Offset != 0 || d.Question.Kind != kind {
+			t.Fatalf("%s: %+v", text, d)
+		}
+		r, ok = ParseDay(t.Context(), stubParser{a}, text)
+		d, valid = r.Resolve(now, DayMemory{})
+		if !ok || !valid || d.Group != "" || d.Offset != 0 || d.Question.Kind != kind {
+			t.Fatalf("%s: %+v", text, d)
+		}
+	}
+	if _, ok := m.FollowUp("Какая пара сейчас или завтра?", now); ok {
+		t.Fatal("accepted conflicting dates")
+	}
+}
