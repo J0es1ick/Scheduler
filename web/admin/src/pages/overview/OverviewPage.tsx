@@ -43,9 +43,10 @@ export function OverviewPage({
   const { data, loading, error, reload } = useRemote(() => api.dashboard(), []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => void reload(), 15_000);
-    return () => window.clearInterval(timer);
-  }, [reload]);
+    if (loading) return;
+    const timer = window.setTimeout(() => void reload(), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [loading, reload]);
 
   if (loading && !data) return <LoadingBlock rows={6} />;
   if (error && !data) return <ErrorBlock message={error} retry={reload} />;

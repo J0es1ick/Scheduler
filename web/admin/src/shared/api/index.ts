@@ -1,3 +1,4 @@
+import { translate } from "../../i18n";
 import { request, session } from "./client";
 import { sources } from "./sources";
 import { logs } from "./logs";
@@ -14,6 +15,7 @@ export const api = {
   ...session,
   dashboard: async () => {
     const data = await request<Dashboard>("/api/dashboard");
+    if (!data?.operations || !data.stats) throw new Error(translate("Не удалось загрузить обзор"));
     return {
       ...data,
       sources: data.sources ?? [],

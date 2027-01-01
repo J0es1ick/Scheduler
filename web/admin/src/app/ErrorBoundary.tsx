@@ -2,7 +2,7 @@ import { translate } from "../i18n";
 import styles from "./ErrorBoundary.module.css";
 import layoutStyles from "../ui/layout/Layout.module.css";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { getCSRFToken } from "../shared/api";
+import { getCSRFToken } from "../shared/api/client";
 
 interface Props {
   children: ReactNode;
@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
       body: JSON.stringify({
         message: error.message,
         stack: `${error.stack ?? ""}\n${info.componentStack ?? ""}`,
-        url: window.location.href,
+        url: window.location.origin + window.location.pathname,
       }),
     }).catch(() => undefined);
   }
@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <section>
             <p className={layoutStyles["eyebrow"]}>{translate("Ошибка интерфейса")}</p>
             <h1>{translate("Страница не смогла продолжить работу")}</h1>
-            <p>{translate("Данные не изменены. Перезагрузите страницу; техническая информация уже записана в журнал сервера.")}</p>
+            <p>{translate("Перезагрузите страницу и проверьте, сохранились ли последние изменения.")}</p>
             <button type="button" onClick={() => window.location.reload()}>{translate("Перезагрузить")}</button>
           </section>
         </main>

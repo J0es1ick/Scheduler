@@ -305,7 +305,7 @@
   "Данные группы уже изменились. Обновите страницу": "Group data has changed. Refresh the list.",
   "Данные изменились или версия не прошла обязательные проверки": "The data has changed or the version failed validation.",
   "Данные изменились или действие недоступно. Проверьте текущее состояние.": "Data changed or is unavailable. Refresh and retry.",
-  "Данные не изменены. Перезагрузите страницу; техническая информация уже записана в журнал сервера.": "Your data is unchanged. Reload the page. Technical details have been logged.",
+  "Перезагрузите страницу и проверьте, сохранились ли последние изменения.": "Reload the page and check whether your latest changes were saved.",
   "Данные обновлены": "Data refreshed",
   "Данные устарели": "Stale data",
   "Дата": "Date",

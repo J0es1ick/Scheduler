@@ -1212,3 +1212,17 @@ test("group directory manages active and archived groups safely", async ({
   await expect.poll(() => deleted).toBe(true);
   await expect(page.getByText("Группа 2-ЭЭ-В удалена")).toBeVisible();
 });
+
+test("an incomplete dashboard can be retried without losing navigation", async ({ page }) => {
+  await mockAuthenticated(page);
+  let ready = false;
+  await page.route("**/api/dashboard", (route) =>
+    json(route, ready ? dashboard : { items: [] }),
+  );
+  await page.goto("/#/overview");
+  await expect(page.getByText("Не удалось загрузить обзор", { exact: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Тёмная тема" })).toBeVisible();
+  ready = true;
+  await page.getByRole("button", { name: "Повторить", exact: true }).click();
+  await expect(page.getByText("занятий в расписании", { exact: true })).toBeVisible();
+});
