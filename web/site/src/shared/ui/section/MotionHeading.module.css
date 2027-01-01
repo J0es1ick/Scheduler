@@ -1,0 +1,34 @@
+.line {
+  display: block;
+  --offset: max(0, var(--enter, 0) * 1.18 - .18);
+  --direction: 1;
+}
+em.line {
+  --offset: min(1, var(--enter, 0) * 1.18);
+  --direction: -1;
+}
+.line > span {
+  display: block;
+  transform-origin: left center;
+}
+.roll .line,
+.turn .line {
+  overflow: clip;
+  margin: -.12em;
+  padding: .12em;
+}
+.roll .line > span {
+  transform: translateY(calc(111% * var(--offset))) rotate(calc(5deg * var(--offset)));
+}
+.turn .line > span {
+  transform: perspective(580px) translateY(calc(74% * var(--offset))) rotateX(calc(-86deg * var(--offset)));
+  transform-origin: center bottom;
+}
+.split .line > span {
+  transform: translateX(calc(-19vw * var(--direction) * var(--offset))) scale(calc(1 + .38 * var(--offset)));
+  opacity: calc(1 - var(--offset));
+}
+.join .line > span {
+  transform: translateX(calc(14vw * var(--offset) * var(--direction))) skewX(calc(-10deg * var(--offset)));
+  opacity: calc(1 - var(--offset));
+}
