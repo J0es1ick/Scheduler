@@ -50,7 +50,7 @@ func (h *Handler) HandleAI(c tele.Context) error {
 	if text == "" {
 		text = "/ai"
 	}
-	sent, err := h.assistantMessage(c, text, "")
+	sent, err := h.assistantMessage(c, assistant.Input{Text: text})
 	if !sent && err == nil {
 		ctx, cancel := reqCtx(c)
 		defer cancel()
@@ -63,19 +63,53 @@ func (h *Handler) HandleAI(c tele.Context) error {
 }
 
 func (h *Handler) HandleAIAnswer(c tele.Context) error {
-	if h.AI == nil || isGroupChat(c) {
-		return nil
-	}
+	return h.assistantCallback(c, true)
+}
+
+func (h *Handler) HandleAIChoice(c tele.Context) error {
+	return h.assistantCallback(c, false)
+}
+
+func (h *Handler) assistantCallback(c tele.Context, confirmation bool) error {
 	args := callbackArguments(c)
-	if len(args) != 2 {
+	if h.AI == nil || isGroupChat(c) || len(args) != 2 || args[1] == "" || c.Sender() == nil {
 		return respondStaleCallback(c)
 	}
+	if h.StateManager != nil {
+		if state := h.StateManager.Get(c.Sender().ID); state != nil && state.Step != "done" && state.Step != "choosing_role" {
+			return respondStaleCallback(c)
+		}
+	}
+	input := assistant.Input{Text: args[0]}
+	if confirmation {
+		input.Ticket = args[1]
+	} else {
+		input.ChoiceID = args[1]
+	}
 	_ = c.Respond()
-	_, err := h.assistantMessage(c, args[0], args[1])
+	_, err := h.assistantMessage(c, input)
 	return err
 }
 
-func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, error) {
+func assistantKeyboard(r assistant.Result, lang localization.Language) *tele.ReplyMarkup {
+	menu := &tele.ReplyMarkup{}
+	if r.Ticket != "" {
+		menu.Inline(menu.Row(menu.Data(lang.Text("Подтвердить"), "ai_answer", "да", r.Ticket), menu.Data(lang.Text("Отмена"), "ai_answer", "нет", r.Ticket)))
+		return menu
+	}
+	if r.ChoiceID == "" || len(r.Choices) == 0 {
+		return nil
+	}
+	rows := make([]tele.Row, 0, len(r.Choices)+1)
+	for i, choice := range r.Choices {
+		rows = append(rows, menu.Row(menu.Data(choice, "ai_choice", fmt.Sprint(i+1), r.ChoiceID)))
+	}
+	rows = append(rows, menu.Row(menu.Data(lang.Text("Отмена"), "ai_choice", "/cancel", r.ChoiceID)))
+	menu.Inline(rows...)
+	return menu
+}
+
+func (h *Handler) assistantMessage(c tele.Context, input assistant.Input) (bool, error) {
 	ctx, cancel := reqCtx(c)
 	defer cancel()
 	id := fmt.Sprint(c.Sender().ID)
@@ -87,7 +121,8 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 	} else {
 		return false, nil
 	}
-	r, err := h.AI.Talk(ctx, assistant.Input{ID: key, Text: text, Ticket: ticket, User: id, Surface: "telegram"})
+	input.ID, input.User, input.Surface = key, id, "telegram"
+	r, err := h.AI.Talk(ctx, input)
 	if err != nil {
 		return true, c.Send(localization.Telegram(c).Text("Не удалось обработать запрос. Проверьте профиль через /start."))
 	}
@@ -106,19 +141,11 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 			}
 		}
 	}
-	opts := &tele.SendOptions{DisableWebPagePreview: true}
-	if r.Ticket != "" {
-		menu := &tele.ReplyMarkup{}
-		menu.Inline(menu.Row(menu.Data(localization.Telegram(c).Text("Подтвердить"), "ai_answer", localization.Telegram(c).Text("да"), r.Ticket), menu.Data(localization.Telegram(c).Text("Отмена"), "ai_answer", localization.Telegram(c).Text("нет"), r.Ticket)))
-		opts.ReplyMarkup = menu
-	} else if len(r.Choices) > 0 {
-		menu := &tele.ReplyMarkup{OneTimeKeyboard: true, ResizeKeyboard: true}
-		var rows []tele.Row
-		for _, choice := range r.Choices {
-			rows = append(rows, menu.Row(menu.Text(choice)))
+	opts := &tele.SendOptions{DisableWebPagePreview: true, ReplyMarkup: assistantKeyboard(r, localization.Telegram(c))}
+	if opts.ReplyMarkup == nil && (input.ChoiceID != "" || input.Ticket != "") {
+		if st := h.StateManager.Get(c.Sender().ID); st != nil && st.Step == "done" {
+			opts.ReplyMarkup = h.mainMenu(c)
 		}
-		menu.Reply(rows...)
-		opts.ReplyMarkup = menu
 	}
 	parts := dialogue.Parts(r.Text)
 	for i, part := range parts {
@@ -130,7 +157,7 @@ func (h *Handler) assistantMessage(c tele.Context, text, ticket string) (bool, e
 			return true, err
 		}
 	}
-	if ticket != "" && c.Callback() != nil && c.Message() != nil {
+	if (input.ChoiceID != "" || input.Ticket != "") && c.Callback() != nil && c.Message() != nil {
 		_ = h.editTelegramMarkup(ctx, c, c.Message(), &tele.ReplyMarkup{})
 	}
 	for _, file := range r.Files {

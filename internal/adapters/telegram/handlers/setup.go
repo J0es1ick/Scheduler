@@ -7,6 +7,7 @@ import (
 
 	tgbotapi "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/localization"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/dto"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/keyboards"
@@ -62,7 +63,7 @@ func (h *Handler) HandleTextInput(c tgbotapi.Context) error {
 	state := h.StateManager.Get(userID)
 	input := strings.TrimSpace(c.Text())
 	if h.AI != nil && (state == nil || state.Step == "done" || state.Step == "choosing_role") && (h.AI.Parser != nil || isAssistantControl(localization.Telegram(c).AssistantInput(input))) {
-		if sent, err := h.assistantMessage(c, input, ""); sent {
+		if sent, err := h.assistantMessage(c, assistant.Input{Text: input}); sent {
 			return err
 		}
 	}

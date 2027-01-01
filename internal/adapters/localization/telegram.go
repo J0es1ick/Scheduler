@@ -34,7 +34,7 @@ func (l Language) Markup(m *tele.ReplyMarkup) *tele.ReplyMarkup {
 		out.InlineKeyboard[i] = append([]tele.InlineButton(nil), row...)
 		for j, b := range row {
 			switch b.Unique {
-			case "select_university", "select_teacher", "select_group":
+			case "ai_choice", "select_university", "select_teacher", "select_group":
 				continue
 			}
 			out.InlineKeyboard[i][j].Text = l.buttonText(b.Unique, b.Text)

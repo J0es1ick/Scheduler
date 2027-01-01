@@ -220,6 +220,7 @@ func Register(ctx context.Context, bot *tele.Bot, handler *handlers.Handler) <-c
 	bot.Handle("/account", handler.PrivateOnly(handler.HandleAccount))
 	bot.Handle("/new", handler.PrivateOnly(handler.HandleAI))
 	bot.Handle(&tele.Btn{Unique: "ai_answer"}, handler.HandleAIAnswer)
+	bot.Handle(&tele.Btn{Unique: "ai_choice"}, handler.HandleAIChoice)
 	bot.Handle(tele.OnText, handler.HandleTextInput)
 	return commandsReady
 }

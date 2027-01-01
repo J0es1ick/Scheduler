@@ -17,6 +17,7 @@ import (
 	"github.com/jmoiron/sqlx"
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/SchedulerTeam/Scheduler/internal/adapters/assistant"
 	"github.com/SchedulerTeam/Scheduler/internal/adapters/telegram/state"
 	catalogservice "github.com/SchedulerTeam/Scheduler/internal/application/catalog"
 	"github.com/SchedulerTeam/Scheduler/internal/application/messenger"
@@ -27,6 +28,7 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/database"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres"
 	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/accounts"
+	"github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/aistore"
 	operationsrepo "github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/operations"
 	supportrepo "github.com/SchedulerTeam/Scheduler/internal/infrastructure/postgres/support"
 )
@@ -213,5 +215,53 @@ func TestLanguagePreference(t *testing.T) {
 		if err != nil || language != tc.expected {
 			t.Fatalf("language %q, err %v", language, err)
 		}
+	}
+}
+
+func TestTelegramAssistantTeacherNavigation(t *testing.T) {
+	j := newRuntimeJourney(t)
+	j.onboard(t)
+	j.db.MustExec("UPDATE lessons SET teacher='Иванов П.П.' WHERE group_id='journey-a' AND subgroup=1")
+	j.h.AI = &assistant.Engine{Store: aistore.New(j.botDB)}
+	ask := func(id, text string) assistant.Result {
+		t.Helper()
+		r, err := j.h.AI.Talk(j.ctx, assistant.Input{User: "42", Surface: "telegram", ID: uuid.NewString(), Text: text, ChoiceID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	query := "расписание Иванов на следующую неделю"
+	first := ask("", query)
+	second := ask("", query)
+	if first.ChoiceID == "" || second.ChoiceID == first.ChoiceID || len(second.Choices) != 2 {
+		t.Fatalf("missing choices: %+v %+v", first, second)
+	}
+	if stale := ask(first.ChoiceID, "1"); !strings.Contains(stale.Text, "устарел") {
+		t.Fatalf("accepted obsolete choice: %+v", stale)
+	}
+	chosen := ask(second.ChoiceID, "2")
+	if chosen.Schedule == nil || chosen.Schedule.Target.Name != second.Choices[1] || len(chosen.Schedule.Days) != 7 {
+		t.Fatalf("unexpected preview: %+v", chosen)
+	}
+	monday := j.date.AddDate(0, 0, 7-(int(j.date.Weekday())+6)%7)
+	if chosen.Schedule.Days[0].Date.Format(time.DateOnly) != monday.Format(time.DateOnly) {
+		t.Fatalf("lost week: %v", chosen.Schedule.Days[0].Date)
+	}
+	if replay := ask(second.ChoiceID, "1"); !strings.Contains(replay.Text, "устарел") {
+		t.Fatalf("second choice accepted: %+v", replay)
+	}
+	third := ask("", query)
+	if result := ask(third.ChoiceID, "/cancel"); !strings.Contains(result.Text, "Отменено") {
+		t.Fatalf("cancel: %+v", result)
+	}
+	j.message(t, j.h.HandleAI, "/ai расписание Иванов", "")
+	j.pressAction(t, "ai_choice", j.h.HandleAIChoice, func(data string) bool { return strings.HasPrefix(data, "2|") })
+	if !strings.Contains(j.telegram.text, "Иванов") {
+		t.Fatalf("expected teacher schedule: %q", j.telegram.text)
+	}
+	j.pressAction(t, "open_main_menu", j.h.HandleOpenMainMenu, nil)
+	if !j.telegram.markup.IsPersistent || len(j.telegram.markup.ReplyKeyboard) == 0 {
+		t.Fatal("missing main keyboard after teacher selection")
 	}
 }
