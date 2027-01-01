@@ -10,10 +10,12 @@ export function UniversitiesSection({
   botURL,
   universities,
   sources,
+  loading,
 }: {
   botURL: string;
   universities: string[];
   sources: PublicSourceStatus[];
+  loading: boolean;
 }) {
   return (
     <section
@@ -32,7 +34,11 @@ export function UniversitiesSection({
           </a>
         </div>
         <div className={styles["public-university-list"]}>
-          <StatusSection sources={sources} universities={universities} />
+          {loading ? (
+            <p role="status">{translate("Загружаем список вузов…")}</p>
+          ) : (
+            <StatusSection sources={sources} universities={universities} />
+          )}
           <p>{translate("Нет вашего вуза? Предложите его через раздел «Горячая линия» в боте.")}</p>
         </div>
       </div>

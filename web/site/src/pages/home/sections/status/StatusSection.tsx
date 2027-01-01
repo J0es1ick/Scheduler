@@ -12,6 +12,14 @@ const stateText: Record<PublicSourceStatus["state"], string> = {
   disabled: translate("обновление приостановлено"),
 };
 
+const dateFormat = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
+
+function lastUpdate(value: string | null) {
+  if (!value) return translate("успешных обновлений ещё не было");
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? dateFormat.format(time) : translate("время обновления неизвестно");
+}
+
 export function StatusSection({
   sources,
   universities,
@@ -42,14 +50,7 @@ export function StatusSection({
               <h3>{source.university_name}</h3>
               <p>{stateText[source.state]}</p>
             </div>
-            <time>
-              {source.last_success_at
-                ? new Intl.DateTimeFormat(formatLocale, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(source.last_success_at))
-                : translate("успешных обновлений ещё не было")}
-            </time>
+            <time>{lastUpdate(source.last_success_at)}</time>
             {source.schedule_url && (
               <a
                 href={source.schedule_url}

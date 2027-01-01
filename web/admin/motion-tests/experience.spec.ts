@@ -319,3 +319,28 @@ test("compact sidebar and chart switch remain usable", async ({page}) => {
   await page.getByRole("button", {name: "Развернуть меню"}).click();
   await expect.poll(async () => (await nav.boundingBox())!.width).toBeGreaterThan(150);
 });
+
+test("site recovers from an unavailable feed without resetting the role preview", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await mockSite(page);
+  await page.route("**/api/public-info", (route) => route.fulfill({ status: 503 }));
+  await page.goto("http://127.0.0.1:15174");
+  await page.getByRole("button", { name: "Открыть меню" }).click();
+  await page.getByRole("button", { name: "Преподаватель", exact: true }).focus();
+  await expect(page.getByRole("navigation")).toBeHidden();
+  await page.keyboard.press("Enter");
+  const retry = page.getByRole("button", { name: "Повторить загрузку" });
+  await expect(retry).toBeVisible();
+  await page.route("**/api/public-info", (route) => route.fulfill({
+    json: { universities: 1, users: 5, groups: 2, lessons: 4, sources: [null] },
+  }));
+  const response = page.waitForResponse("**/api/public-info");
+  await retry.click();
+  await response;
+  await expect(retry).toBeVisible();
+  await mockSite(page);
+  await retry.click();
+  await expect(page.locator("#status")).toContainText("ИГХТУ");
+  await expect(page.getByText("Павлова Елена Андреевна")).toBeVisible();
+  await expect(page.getByText("Статистика временно недоступна.")).toHaveCount(0);
+});

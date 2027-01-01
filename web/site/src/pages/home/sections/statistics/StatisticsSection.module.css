@@ -10,6 +10,14 @@
 .metrics > p {
   grid-column: 1 / -1;
 }
+.metrics > p button {
+  padding: 8px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media (max-width: 760px) {
   .metrics {
     padding-block: 28px;

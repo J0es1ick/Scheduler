@@ -35,6 +35,7 @@ export function Header({ projectURL }: HeaderProps) {
       group.style.setProperty("--current-width", current.offsetWidth + "px");
     };
     place();
+    if (!("ResizeObserver" in window)) return;
     const observer = new ResizeObserver(place);
     observer.observe(group);
     return () => observer.disconnect();
@@ -71,14 +72,26 @@ export function Header({ projectURL }: HeaderProps) {
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
   useEffect(() => {
+    if (!menuOpen) return;
+    const dismissOutside = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Node) || toggle.current?.contains(target)) return;
+      if (!document.getElementById("public-navigation")?.contains(target)) setMenuOpen(false);
+    };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && menuOpen) {
+      if (event.key === "Escape") {
         setMenuOpen(false);
         toggle.current?.focus();
       }
     };
     document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
   }, [menuOpen]);
   const closeMenu = () => setMenuOpen(false);
 

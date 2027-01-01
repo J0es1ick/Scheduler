@@ -20,7 +20,7 @@ export function HomePage() {
   useEffect(() => {
     if (reveal.current) return installSurfaceLight(reveal.current);
   }, [reveal]);
-  const { info, loading } = usePublicInfo();
+  const { info, loading, retry } = usePublicInfo();
   const botURL = info?.bot_url || projectLinks.bot;
   const projectURL = info?.project_url || projectLinks.source;
 
@@ -29,10 +29,11 @@ export function HomePage() {
       <Header projectURL={projectURL} />
       <main>
         <HeroSection botURL={botURL} />
-        <StatisticsSection info={info} loading={loading} />
         <WorkflowSection botURL={botURL} universities={info?.university_names ?? []} />
         <PersonalFeatureSection botURL={botURL} />
+        <StatisticsSection info={info} loading={loading} retry={retry} />
         <UniversitiesSection
+          loading={loading}
           botURL={botURL}
           sources={info?.sources ?? []}
           universities={info?.university_names ?? []}

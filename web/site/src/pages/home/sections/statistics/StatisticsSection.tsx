@@ -9,14 +9,18 @@ import { Metric } from "../../../../shared/ui/metric/Metric";
 interface StatisticsSectionProps {
   info: PublicInfo | null;
   loading: boolean;
+  retry: () => void;
 }
 
-export function StatisticsSection({ info, loading }: StatisticsSectionProps) {
+export function StatisticsSection({ info, loading, retry }: StatisticsSectionProps) {
   return (
     <section className={styles.stats} aria-label={translate("Статистика проекта")}>
       <div className={classNames(sectionStyles["public-container"], styles.metrics)} data-reveal>
         {!loading && !info ? (
-          <p>{translate("Статистика временно недоступна.")}</p>
+          <p role="status">
+            {translate("Статистика временно недоступна.")}{" "}
+            <button type="button" onClick={retry}>{translate("Повторить загрузку")}</button>
+          </p>
         ) : (
           <>
             <Metric
