@@ -1,6 +1,7 @@
 import styles from "./HomePage.module.css";
 import { useEffect } from "react";
 import { installSurfaceLight } from "../../../../shared/surfaceLight";
+import { useSceneMotion } from "./useSceneMotion";
 import { useReveal } from "../../shared/ui/useReveal";
 import { usePublicInfo } from "../../features/public-info/usePublicInfo";
 import { projectLinks } from "../../shared/config/project";
@@ -17,6 +18,7 @@ import { CallToActionSection } from "./sections/call-to-action/CallToActionSecti
 
 export function HomePage() {
   const reveal = useReveal();
+  useSceneMotion(reveal);
   useEffect(() => {
     if (reveal.current) return installSurfaceLight(reveal.current);
   }, [reveal]);

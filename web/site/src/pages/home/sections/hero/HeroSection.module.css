@@ -1,137 +1,218 @@
 .hero {
-  position: relative;
+  --stage: clamp(640px, 100svh - var(--bar), 1100px);
+  --card: min(25.5vw, var(--stage) * .465, 504px);
+  --fold: 0;
+  --sweep: 0;
+  --settle: 0;
+  --exit: 0;
+  --away: 0;
+  --travel: 0px;
+  --out: 0;
+  --cross: 0;
   isolation: isolate;
-  overflow: hidden;
+  position: relative;
 }
-.grid {
+.intro {
+  position: relative;
+  height: var(--stage);
+  background: radial-gradient(ellipse 66% 50% at 50% 50%, #271b407a, transparent);
+}
+.title {
+  position: absolute;
+  top: 16.4%;
+  transform: translateY(-50%);
+  text-align: center;
+  width: 100%;
+}
+.title h1 {
+  font-size: min(8.32vw, var(--stage) * .157, 164px);
+  font-weight: 725;
+  letter-spacing: -.022em;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(calc(var(--travel) + var(--stage) * .34 * var(--fold)));
+  opacity: calc(1 - var(--out));
+  animation: expand .98s var(--ease-out) backwards;
+}
+.title h1 > span,
+.title em {
+  display: inline-block;
+  transform: translate3d(calc(39vw * var(--cross)), calc(-.17 * var(--stage) * var(--sweep)), 0)
+    scale(calc(1 + .85 * var(--cross)));
+}
+.title em {
+  transform: translate3d(calc(-46vw * var(--cross)), calc(.22 * var(--stage) * var(--sweep)), 0)
+    scale(calc(1 + .85 * var(--cross)));
+}
+.title p {
+  opacity: max(0, 1 - 4 * var(--exit));
+  transform: translateY(var(--travel));
+  font-size: clamp(16px, 1.32vw, 23px);
+  letter-spacing: -.022em;
+  margin: clamp(12px, 2svh, 24px) auto 0;
+  animation: headline .8s .14s var(--ease-out) backwards;
+}
+.controls {
+  position: absolute;
+  inset: auto 0 8%;
   display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 5%;
-  padding-block: clamp(56px, 8vh, 105px);
-  min-height: min(740px, 77vh);
+  z-index: 4;
+  opacity: calc(1 - var(--exit));
+  animation: headline .75s .21s var(--ease-out) backwards;
 }
-.copy > * {
-  animation: rise 0.75s var(--ease-out) backwards;
+.controls:has(:focus-visible) {
+  opacity: 1;
 }
-.audience {
-  color: #d3bfff;
-  display: inline-flex;
+.hero[data-intro-hidden] .controls:not(:has(:focus-visible)) {
+  pointer-events: none;
+}
+.controls .start {
+  border-radius: 100px;
+  min-height: clamp(56px, 4.25vw, 70px);
+  padding-inline: clamp(28px, 2.45vw, 42px);
+  gap: 12px;
+  letter-spacing: -.025em;
+  font-size: clamp(16px, 1.32vw, 21px);
+}
+.scroll,
+.pager,
+.pager > span {
+  display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
+}
+.scroll {
+  justify-self: start;
   font-size: 14px;
-  font-weight: 480;
+  color: #d7d4e0;
 }
-.copy h1 {
-  font-size: clamp(58px, 7.35vw, 104px);
-  line-height: 1.015;
-  letter-spacing: -0.056em;
-  font-weight: 570;
-  margin: 24px 0 25px -0.045em;
-  animation-delay: 80ms;
+.pager { justify-self: end; gap: 8px; }
+.pager > span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: 14px;
+  color: var(--muted);
 }
-.copy h1 span {
-  color: var(--accent);
-  background: linear-gradient(110deg, #d6c6ff 20%, #ac84ff 39%, #f9f2ff 51%, #c1a8ff 65%, #a777ff);
-  background-size: 260% 100%;
-  background-position: 100% 0;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.pager b {
+  font-weight: 550;
+  color: white;
+  animation: count .38s var(--ease-out);
+}
+.pager i {
+  width: 36px;
+  height: 1px;
+  background: #ffffff47;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.scroll span,
+.pager button {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid #ffffff36;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  transition: background .28s, border-color .28s, color .28s, transform .38s var(--ease-out);
+}
+.pager button:hover,
+.scroll:hover span {
+  background: #eee8ff;
+  color: var(--paper);
+  border-color: transparent;
+}
+.scroll:hover span { transform: translateY(3px); }
+.example {
+  min-height: var(--stage);
+  padding-block: 70px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7%;
+  align-items: center;
+  position: relative;
+  z-index: 2;
 }
 .copy p {
-  max-width: 485px;
-  font-size: clamp(17px, 1.4vw, 21px);
-  line-height: 1.55;
-  letter-spacing: -0.018em;
-  color: #bcbcca;
-  animation-delay: 160ms;
+  margin: 22px 0;
+  font-size: clamp(16px, 1.32vw, 21px);
+  max-width: 430px;
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 36px;
-  animation-delay: 240ms;
+@keyframes expand {
+  from { opacity: 0; scale: .48; }
 }
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
+@keyframes headline {
+  from { opacity: 0; translate: 0 26px; }
 }
-@media (max-width: 1090px) {
-  .grid {
-    gap: 3%;
-    grid-template-columns: 1fr 1fr;
-    min-height: auto;
-  }
-  .copy h1 {
-    font-size: 7vw;
-  }
-  .actions {
-    gap: 8px;
-  }
+@keyframes count {
+  from { opacity: 0; transform: translateY(5px); }
 }
-@media (max-width: 850px) {
-  .grid {
-    grid-template-columns: 1fr;
-    gap: 42px;
-    padding-block: 54px;
-  }
-  .copy {
-    text-align: center;
-  }
-  .copy h1 {
-    font-size: clamp(46px, 12vw, 80px);
-    margin-block: 18px;
-  }
-  .copy p {
-    margin-inline: auto;
-  }
-  .actions {
-    justify-content: center;
-    margin-top: 25px;
-  }
+@media (min-width: 761px) and (max-aspect-ratio: 6/5) {
+  .hero { --stage: clamp(640px, 82vw, 96svh); --card: 33vw; }
+  .title h1 { font-size: 8.4vw; }
 }
-@media (max-width: 520px) {
-  .grid {
-    padding-block: 40px;
-    gap: 34px;
-  }
-  .copy h1 {
-    font-size: 14.35vw;
-  }
-  .audience {
-    font-size: 13px;
-  }
-  .copy p {
-    font-size: 16px;
-  }
-  .actions a {
-    flex: auto;
-    padding: 0 6px;
-    font-size: 13px;
-  }
+@media (min-width: 761px) {
+  :global(html[lang="en"]) .title h1 { font-size: min(7.35vw, var(--stage) * .153, 152px); }
 }
-@media (max-width: 355px) {
-  .actions a {
-    font-size: 12px;
-    gap: 4px;
+@media (max-width: 760px) {
+  .hero {
+    --stage: clamp(556px, 100svh - var(--bar), min(850px, 215vw));
+    --card: min(68vw, var(--stage) * .42);
   }
-  .audience {
-    font-size: 12px;
+  .title { top: 17.5%; }
+  .title h1 { font-size: min(14.55vw, var(--stage) * .096); line-height: 1; }
+  .title h1 > span,
+  .title em {
+    display: block;
+    transform: translate3d(calc(-26vw * var(--fold)), calc(-.115 * var(--stage) * var(--sweep)), 0)
+      scale(calc(1 + var(--fold)));
   }
+  .title em {
+    transform: translate3d(calc(26vw * var(--fold)), calc(.14 * var(--stage) * var(--sweep)), 0)
+      scale(calc(1 + var(--fold)));
+  }
+  :global(html[lang="en"]) .title h1 { font-size: min(13.45vw, var(--stage) * .096); }
+  .title p {
+    max-width: min(90%, 345px);
+    font-size: clamp(14px, 3.8vw, 17px);
+    line-height: 1.37;
+    margin-top: 15px;
+    text-wrap: balance;
+  }
+  .example { grid-template-columns: 1fr; gap: 34px; padding-block: 70px; }
+  .copy p { max-width: 540px; margin: 15px 0 8px; }
+  .controls {
+    bottom: 4%;
+    grid-template-columns: auto 1fr;
+    row-gap: clamp(13px, 3svh, 30px);
+  }
+  .controls .start { grid-column: 1/-1; grid-row: 1; justify-self: center; min-height: 52px; }
+  .pager i { width: 18px; }
+  .pager > span { gap: 7px; margin-right: 4px; }
+  .scroll { font-size: 12px; gap: 7px; }
+  .scroll span, .pager button { width: 42px; height: 42px; }
 }
-
-.actions a {
-  border-radius: 32px;
+@media (max-width: 410px) {
+  .pager > span { display: none; }
 }
-.actions a svg {
-  transition: transform 0.42s var(--ease-out);
+@media (max-width: 760px) and (max-height: 735px) {
+  .hero { --card: min(67vw, var(--stage) * .375); }
+  .controls { bottom: 2.5%; row-gap: 12px; }
+  .title p { margin-top: 12px; }
 }
-.actions a:first-child:hover svg {
-  transform: translate(3px, -3px) rotate(7deg);
+@media (min-width: 761px) and (max-height: 720px) {
+  .hero { --stage: clamp(530px, 100svh - var(--bar), 640px); }
+  .title p { font-size: 16px; }
+  .controls .start { min-height: 54px; }
 }
-.actions a:last-child:hover svg {
-  transform: translateY(4px);
+@media (min-width: 761px) and (min-aspect-ratio: 2/1) {
+  .hero { --card: min(23vw, var(--stage) * .475); }
+  .controls { bottom: 5%; }
 }

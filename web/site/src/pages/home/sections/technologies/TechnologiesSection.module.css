@@ -6,7 +6,8 @@
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  padding: 20px 12px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
   font-size: 18px;
   font-weight: 520;
   list-style: none;
@@ -24,7 +25,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 22px;
-  padding: 22px 12px;
+  padding: 34px 0;
 }
 .public-technologies details[open] .public-tech-grid {
   animation: enter 0.5s var(--ease-out);

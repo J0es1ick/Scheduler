@@ -8,6 +8,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), schedulerIcon, mode === "demo" && demoApi()],
   build: {
     outDir: "../../internal/siteui/dist",
+    assetsInlineLimit: (file) => /\.woff2$/.test(file) ? false : undefined,
     emptyOutDir: true,
     sourcemap: false,
   },

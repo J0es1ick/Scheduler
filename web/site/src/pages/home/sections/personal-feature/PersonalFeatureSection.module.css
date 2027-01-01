@@ -1,11 +1,70 @@
 .public-personal-feature {
-  background: radial-gradient(ellipse 42% 72% at 20% 45%, #45267569, transparent);
+  overflow: clip;
+  isolation: isolate;
+  background: radial-gradient(ellipse 42% 48% at 20% 62%, #45267569, transparent);
+}
+.headline {
+  position: relative;
+  isolation: isolate;
+  margin: 0 auto clamp(72px, 9vw, 155px);
+  width: min(91%, 1600px);
+  font-size: min(9.7vw, 170px);
+  font-weight: 725;
+  line-height: 1;
+  white-space: nowrap;
+  --shift: calc(var(--enter, 0) - var(--leave, 0));
+}
+.headline > span:first-child,
+.headline em {
+  display: block;
+  transform: translateX(calc(var(--shift) * -51%));
+}
+.headline em {
+  position: relative;
+  z-index: 1;
+  transform: translateX(calc(var(--shift) * 32%));
+}
+.headline .layers {
+  position: absolute;
+  width: 27%;
+  right: 3%;
+  top: 45%;
+  pointer-events: none;
+  transform: translate3d(calc(121% * var(--shift)), calc(10% * var(--shift)), 0)
+    rotate(calc(var(--shift) * 26deg - 12deg));
+}
+:global(html[lang="en"]) .headline {
+  font-size: min(10vw, 176px);
+}
+:global(html[lang="en"]) .headline .layers {
+  right: 0;
+  top: 21%;
+  width: 25%;
 }
 .public-personal-grid {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   gap: 9%;
   align-items: center;
+}
+.sheets {
+  position: relative;
+  isolation: isolate;
+  width: 94%;
+  justify-self: center;
+}
+.sheets::before, .sheets::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: #8251da;
+  border-radius: var(--curve);
+  transform: translateY(calc(-5% - var(--entry,0) * 9%)) rotate(calc(-7deg + var(--pass,0) * 9deg));
+}
+.sheets::after {
+  background: #c9b0ff;
+  transform: translateY(-2%) rotate(calc(5deg - var(--pass,0) * 9deg));
 }
 .public-personal-preview {
   padding: clamp(18px, 2.7vw, 38px);
@@ -96,19 +155,17 @@
 .public-change-result {
   color: var(--positive);
 }
-.public-personal-preview[data-revealed] strong:last-child {
+.sheets[data-revealed] .public-room-change strong {
   animation: confirm 0.45s var(--ease-out) backwards;
 }
 .public-change-result {
   margin-top: 18px;
   font-size: 14px;
 }
-.public-personal-copy h2 span,
 .public-personal-copy svg {
   color: var(--accent);
 }
 .public-personal-copy p {
-  margin-top: 22px;
   max-width: 470px;
   font-size: 18px;
 }
@@ -136,7 +193,8 @@
     grid-template-columns: 1fr;
     gap: 26px;
   }
-  .public-personal-preview {
+  .sheets {
+    margin-block: 45px 10px;
     order: 2;
   }
   .public-room-change {

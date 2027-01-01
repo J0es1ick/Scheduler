@@ -142,20 +142,155 @@ test("site content remains accessible without intersection observers", async ({ 
   await expect(page.locator("[data-reveal]:not([data-revealed='true'])")).toHaveCount(0);
 });
 
+test("site typography follows the gallery and resets when motion is reduced", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 820 });
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174");
+  const title = page.getByRole("heading", { level: 1 });
+  const accent = title.locator("em");
+  await expect(accent).toHaveCSS("font-style", "normal");
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const separation = () => title.evaluate((el) => {
+    const [first, second] = el.children;
+    return second.getBoundingClientRect().top - first.getBoundingClientRect().top;
+  });
+  const folded = () => page.locator("[data-intro]").evaluate((el) => {
+    window.scrollTo({ top: el.clientHeight * .3, behavior: "instant" });
+  });
+  expect(await separation()).toBeLessThan(2);
+  await folded();
+  await expect.poll(separation).toBeGreaterThan(100);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(separation).toBeLessThan(2);
+  await folded();
+  await expect.poll(separation).toBeGreaterThan(100);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(separation).toBeLessThan(2);
+  await expect(page.getByRole("heading", { name: "Один день. Две роли." })).toBeVisible();
+  await expect(page.locator("h2[data-motion-title][style*='--enter']")).toHaveCount(0);
+});
+
+test("the moving plates stay inside personal edits on phones and desktops", async ({ page }) => {
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174");
+  const personal = page.locator("#personal");
+  await expect(personal).toHaveCSS("overflow-y", "clip");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const ratio of [.96, .8, .65, .35]) {
+      await personal.locator("h2").evaluate((el, position) => {
+        window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight * position, behavior: "instant" });
+      }, ratio);
+      await expect.poll(() => page.evaluate(() => {
+        const bottom = document.querySelector("#how-it-works")!.getBoundingClientRect().bottom;
+        const top = document.querySelector("#personal [data-sculpture]")!.getBoundingClientRect().top;
+        return top - bottom;
+      })).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("site artwork moves without interaction and respects motion preferences", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174");
+  const art = page.locator('[data-deck] [data-position="-1"] [data-sculpture]');
+  await expect(art).toBeInViewport();
+  const frame = () => art.evaluate(el => {
+    const canvas = el.querySelector<HTMLCanvasElement>("canvas[data-rendered]");
+    if (!canvas) return el.querySelector("img")!.style.transform;
+    const sample = document.createElement("canvas");
+    sample.width = sample.height = 32;
+    sample.getContext("2d")!.drawImage(canvas, 0, 0, 32, 32);
+    return sample.toDataURL();
+  });
+  await expect.poll(frame).not.toBe("");
+  const first = await frame();
+  await expect.poll(frame).not.toBe(first);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(frame).toBe("");
+  await expect(art.locator("img")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(frame).not.toBe("");
+});
+
+test("site artwork falls back to images when offscreen rendering is unavailable", async ({ page }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(window, "OffscreenCanvas"); });
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174");
+  const selected = page.locator("[data-deck] [aria-current=true]");
+  await expect(selected.locator("img")).toBeVisible();
+  const transform = () => selected.locator("img").evaluate(el => el.style.transform);
+  await expect.poll(transform).not.toBe("");
+  const initial = await transform();
+  await expect.poll(transform).not.toBe(initial);
+  await selected.press("Enter");
+  await expect(page.getByRole("dialog").locator("img")).toBeVisible();
+  await expect(page.locator("canvas[data-rendered]")).toHaveCount(0);
+});
+
 test("pointer motion leaves the full hero background static", async ({ page }) => {
   await page.setViewportSize({ width: 2296, height: 1080 });
   await mockSite(page);
   await page.goto("http://127.0.0.1:15174");
-  const waves = page.locator("#about [aria-hidden=true] > svg").first();
-  await expect(waves).toBeVisible();
+  const deck = page.locator("#about [data-deck]");
+  await expect(deck).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
-  const position = () => waves.evaluate((svg) => getComputedStyle(svg).transform);
+  const position = () => deck.evaluate((el) => getComputedStyle(el).transform);
   const initial = await position();
   await page.mouse.move(260, 300);
   await page.mouse.move(1900, 460, { steps: 10 });
-  await expect(waves).not.toHaveAttribute("style");
+  await expect(deck).not.toHaveAttribute("style");
   expect(await position()).toBe(initial);
-  expect(await waves.evaluate((svg) => svg.getAnimations().length)).toBe(0);
+  expect(await deck.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test("site gallery links to the chosen class and folds into the schedule", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 820 });
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174");
+  const gallery = page.getByRole("group", { name: "Примеры занятий" });
+  await gallery.getByRole("button", { name: /Высшая математика/ }).press("ArrowLeft");
+  const physics = gallery.getByRole("button", { name: /Физика/ });
+  await expect(physics).toBeFocused();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Четверг");
+  await page.keyboard.press("Escape");
+  await expect(physics).toBeFocused();
+  await physics.click();
+  await dialog.getByRole("link", { name: "Пример расписания" }).click();
+  await expect(page.locator("#example")).toBeInViewport({ ratio: 0.8 });
+  await expect(page.locator("#example")).toContainText("Четверг");
+  await expect(page.locator("#example")).toContainText("Физика");
+  await expect(page.locator("[data-deck]")).toHaveJSProperty("inert", true);
+  await page.getByRole("link", { name: "Главная", exact: true }).click();
+  await expect(physics).toBeInViewport();
+  await page.getByRole("button", { name: "Следующее занятие", exact: true }).click();
+  await expect(gallery.getByRole("button", { name: /Высшая математика/ })).toBeVisible();
+});
+
+test("site gallery supports horizontal dragging and reduced motion on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockSite(page);
+  await page.goto("http://127.0.0.1:15174/?lang=en");
+  const gallery = page.getByRole("group", { name: "Sample classes" });
+  const box = (await gallery.boundingBox())!;
+  await page.mouse.move(box.x + box.width * .75, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 10, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await gallery.getByRole("button", { name: /Programming/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Programming");
+  expect(await dialog.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("link", { name: "How it works", exact: true }).click();
+  await expect(gallery).not.toBeInViewport();
+  await expect(page.locator("#example")).toBeInViewport();
 });
 
 test("surface lighting follows the pointer and stops when motion is disabled", async ({ page }) => {

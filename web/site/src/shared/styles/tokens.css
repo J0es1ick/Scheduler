@@ -1,10 +1,11 @@
 :root {
   color-scheme: dark;
   font:
-    400 16px/1.5 "Golos Text Variable",
+    400 16px/1.5 "Onest Variable",
     "Segoe UI",
     sans-serif;
   color: #faf9ff;
+  --display-font: "Inter Tight Variable", "Onest Variable", sans-serif;
   --paper: #0c0c11;
   --surface: #15151d;
   --muted: #afafbf;

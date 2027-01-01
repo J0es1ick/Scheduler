@@ -1,0 +1,234 @@
+.track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.pin {
+  height: var(--stage);
+  position: sticky;
+  top: var(--bar);
+  overflow: clip;
+}
+.deck {
+  position: absolute;
+  width: var(--card);
+  aspect-ratio: 1.16;
+  left: 50%;
+  top: 52.5%;
+  transform: translate(-50%, -50%) translate3d(calc(var(--settle) * min(24vw, 350px)), calc(-8% * var(--sweep)), 0);
+  perspective: calc(var(--card) * 5);
+  opacity: calc(1 - var(--away));
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.slot {
+  --x: calc(var(--i) * (107.5% - 92.5% * var(--fold) - 7% * var(--settle)));
+  --y: calc(var(--square) * 7.6% * (1 - var(--fold)) - var(--sweep) * var(--i) * 36%);
+  --tilt: calc(var(--i) * (8deg - 31deg * var(--sweep) + 2deg * var(--settle)) - 14deg * var(--sweep));
+  --scale: calc(1 - var(--d) * .045 - var(--sweep) * .24 + var(--settle) * .21);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 6.2% / 7.2%;
+  background: none;
+  pointer-events: auto;
+  transform: translate3d(var(--x), var(--y), 0) rotateZ(var(--tilt)) rotateY(calc(var(--i) * -6deg)) scale(var(--scale));
+  z-index: calc(4 - var(--d));
+  transition: transform .68s cubic-bezier(.22,.74,.19,1), opacity .42s;
+  container-type: inline-size;
+}
+.slot[data-position="3"], .slot[data-position="-3"] {
+  opacity: 0;
+  pointer-events: none;
+}
+[data-folded] .slot {
+  pointer-events: none;
+}
+[data-scrolling] .slot {
+  transition: none;
+}
+.flight {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  animation: fly .95s calc(60ms + var(--d) * 65ms) var(--ease-out) backwards;
+}
+.poster {
+  position: relative;
+  text-align: left;
+  border-radius: inherit;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paint);
+  box-shadow: inset 0 0 0 1px #ffffff23, inset 0 1px #ffffff3d, 0 22px 40px -17px #0006;
+  transition: transform .45s var(--ease-out);
+}
+[data-theme="algebra"] {
+  --paint: radial-gradient(ellipse at 32% 12%, #e0d1ff, #c0a2ff 65%, #b296ed);
+  --ink: #1d1036;
+}
+[data-theme="code"] {
+  --paint: radial-gradient(ellipse at 35% 20%, #8d64f0, #6135c9 74%, #522bb7);
+  --ink: white;
+}
+[data-theme="physics"] {
+  --paint: radial-gradient(ellipse at 50% 20%, #373547, #201e2a 64%, #1a1921);
+  --ink: #fff;
+}
+[data-theme="chemistry"] {
+  --paint: linear-gradient(125deg,#faf9ff,#cecdda);
+  --ink: #1a1328;
+}
+[data-theme="design"] {
+  --paint: linear-gradient(130deg,#4c239d,#8862d7);
+  --ink: white;
+}
+.poster .art {
+  pointer-events: none;
+  display: block;
+  position: absolute;
+  z-index: -1;
+  width: 61%;
+  top: 42.8%;
+  left: 54%;
+  transform: translate(-50%,-50%);
+}
+.poster[data-theme="chemistry"] .art { width: 58%; top: 44%; }
+.poster[data-theme="physics"] .art { width: 64%; top: 45%; left: 56%; }
+.poster[data-theme="code"] .art { width: 56%; }
+.meta {
+  position: absolute;
+  left: 6%;
+  top: 7%;
+  font-size: 4cqw;
+  letter-spacing: -.025em;
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.arrow {
+  position: absolute;
+  right: 5%;
+  top: 6%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 9.8%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  transition: transform .42s var(--ease-out), background .4s;
+}
+.slot:not([data-position="0"]) .arrow { opacity: .7; }
+.arrow svg { width: 54%; height: auto; }
+.caption {
+  position: absolute;
+  inset: auto 5.7% 6%;
+  line-height: 1.1;
+}
+.caption strong {
+  display: block;
+  letter-spacing: -.039em;
+  font-weight: 570;
+  font-size: 6.65cqw;
+}
+.caption > span {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  font-size: 3.75cqw;
+  letter-spacing: -.01em;
+  margin-top: 2cqw;
+  opacity: .84;
+}
+.caption i {
+  display: block;
+  width: .8cqw;
+  height: .8cqw;
+  border-radius: 50%;
+  margin-inline: 1.1cqw;
+  background: currentColor;
+}
+.caption svg { width: 3.55cqw; height: auto; }
+@media (hover: hover) {
+  .slot:hover .poster { transform: translateY(-2.2%); }
+  .slot:hover .arrow { background: #ffffff21; transform: rotate(45deg); }
+}
+.detail {
+  overscroll-behavior: contain;
+  width: min(435px, 91vw);
+  max-height: 88svh;
+  color: white;
+  padding: 0;
+  border: 1px solid #ffffff20;
+  background: var(--surface);
+  border-radius: 26px;
+  animation: present .42s var(--ease-out);
+}
+.detail::backdrop { background: #05050acf; }
+.cover {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 20px;
+  background: var(--paint);
+  color: var(--ink);
+}
+.detailArt { width: min(64%, 32svh); }
+.cover button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border-radius: 50%;
+  background: #ffffff25;
+  border: 1px solid #ffffff52;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.cover button:focus-visible { outline-color: currentColor; }
+.description { padding: clamp(20px,4vw,32px); }
+.description span { font-size: 14px; color: var(--muted); }
+.description h2 { font-size: clamp(24px, 4vw, 34px); margin: 8px 0 18px; }
+.description p { color: #e0dfed; }
+.description a {
+  margin-top: 22px;
+  display: flex;
+  gap: 8px;
+  color: var(--accent);
+  align-items: center;
+  min-height: 44px;
+}
+@keyframes present {
+  from { opacity: 0; transform: translateY(28px) scale(.93); }
+}
+@keyframes fly {
+  from { opacity: 0; transform: translateY(22%) rotate(calc(var(--i) * 6deg)) scale(.86); }
+}
+@media (min-width: 761px) and (max-width: 1040px) {
+  .slot { --x: calc(var(--i) * (106% - 94% * var(--fold))); }
+  .meta, .caption > span { font-size: 4.4cqw; }
+}
+@media (max-width: 760px) {
+  .track { height: calc(var(--stage) * 1.2); }
+  .deck {
+    aspect-ratio: 1.1;
+    top: 53.5%;
+    transform: translate(-50%, -50%) scale(calc(1 - .24 * var(--settle)));
+  }
+  .slot { --x: calc(var(--i) * (107% - 93% * var(--fold))); }
+  .meta, .caption > span { font-size: max(11px, 4.3cqw); }
+  .caption strong { font-size: 7cqw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track { height: var(--stage); }
+  .pin { position: relative; top: 0; }
+}

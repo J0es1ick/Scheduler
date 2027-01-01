@@ -4,7 +4,7 @@ import styles from "./ProjectMark.module.css";
 
 export function ProjectMark() {
   return (
-    <a className={styles["public-brand"]} href="/" aria-label={translate("Scheduler — главная")}>
+    <a className={styles["public-brand"]} href="#about" aria-label={translate("Scheduler — главная")}>
       <SchedulerMark />
       <strong>Scheduler</strong>
     </a>

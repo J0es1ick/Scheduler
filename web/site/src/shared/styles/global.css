@@ -1,4 +1,5 @@
-@import "@fontsource-variable/golos-text";
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/inter-tight";
 @import "../../../../shared/motion.css";
 @import "../../../../shared/surfaceLight.css";
 @import "./tokens.css";
@@ -7,9 +8,20 @@
   box-sizing: border-box;
 }
 html {
-  min-width: 320px;
   scroll-behavior: smooth;
-  scroll-padding-top: 85px;
+  scroll-padding-top: var(--bar);
+  --bar: 82px;
+}
+@media (min-width: 761px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+@media (max-width: 760px) {
+  html { --bar: 66px; }
+}
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 body,
 h1,
@@ -38,8 +50,24 @@ h3 {
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
+h1,
 h2 {
-  font-size: clamp(32px, 4vw, 56px);
+  font-family: var(--display-font);
+  font-weight: 690;
+  letter-spacing: -.022em;
+}
+h2 {
+  font-size: clamp(33px, 4.22vw, 64px);
+  line-height: 1.04;
+}
+@media (max-width: 760px) {
+  h2 {
+    font-size: clamp(30px, 8.9vw, 44px);
+  }
+}
+:is(h1, h2) em {
+  color: var(--accent);
+  font-style: normal;
 }
 h3 {
   font-size: clamp(19px, 1.6vw, 24px);

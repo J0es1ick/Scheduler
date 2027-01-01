@@ -1,9 +1,9 @@
 .public-container {
-  width: min(1216px, 87%);
+  width: min(1330px, 87%);
   margin-inline: auto;
 }
 .public-section {
-  padding-block: clamp(52px, 6vw, 92px);
+  padding-block: clamp(70px, 9.2vw, 152px);
 }
 .public-section-heading {
   display: grid;

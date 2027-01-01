@@ -4,6 +4,8 @@ import { ArrowUpRight, CheckCheck, RotateCcw, Check } from "lucide-react";
 import { SchedulerMark } from "../../../../../../shared/brand/SchedulerMark";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
+import { MotionHeading } from "../../../../shared/ui/section/MotionHeading";
+import { Sculpture } from "../../sculptures/Sculpture";
 import styles from "./WorkflowSection.module.css";
 
 export function WorkflowSection({ botURL, universities }: { botURL: string; universities: string[] }) {
@@ -34,12 +36,13 @@ export function WorkflowSection({ botURL, universities }: { botURL: string; univ
   const current = steps[answers.length];
   const time = answers[3];
   return (
-    <section className={sectionStyles["public-section"]} id="how-it-works">
+    <section className={classNames(sectionStyles["public-section"], styles.setup)} id="how-it-works" data-scene>
+      <Sculpture kind="design" className={styles.fan} cue={answers.length} />
       <div className={classNames(sectionStyles["public-container"], styles.layout)} data-reveal>
         <div>
           <span className={sectionStyles["public-kicker"]}>{translate("Как это работает")}</span>
-          <h2>{translate("Первый диалог с ботом")}</h2>
-          <p>{translate("Пройдите настройку на примере. В боте вы сможете найти расписание по группе или фамилии и выбрать любое время для уведомлений.")}</p>
+          <MotionHeading first={translate("Первый диалог")} second={translate("с ботом")} effect="roll" />
+          <p>{translate("Выберите вуз, найдите свою группу или фамилию и укажите время для утренней отправки. Попробуйте прямо здесь.")}</p>
           <ol className={styles.steps}>
             {steps.map(({ title }, i) => (
               <li key={i}>

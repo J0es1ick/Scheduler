@@ -1,6 +1,7 @@
 import { translate } from "../../../../i18n";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
+import { MotionHeading } from "../../../../shared/ui/section/MotionHeading";
 import styles from "./UniversitiesSection.module.css";
 import linkStyles from "../../../../shared/ui/link/Link.module.css";
 import { StatusSection } from "../status/StatusSection";
@@ -20,7 +21,7 @@ export function UniversitiesSection({
   return (
     <section
       className={classNames(sectionStyles["public-section"], styles["public-universities"])}
-      id="universities"
+      id="universities" data-scene
     >
       <div
         className={classNames(sectionStyles["public-container"], styles["public-universities-grid"])}
@@ -28,7 +29,7 @@ export function UniversitiesSection({
       >
         <div>
           <span className={sectionStyles["public-kicker"]}>{translate("Доступные вузы")}</span>
-          <h2>{translate("Ваш вуз.")}<br />{translate("Ваше расписание.")}</h2>
+          <MotionHeading first={translate("Ваш вуз.")} second={translate("Ваше расписание.")} effect="turn" />
           <p>{translate("Расписание загружается из официальных источников. Доступные группы и преподавателей можно найти в боте.")}</p>
           <a className={linkStyles["public-text-link"]} href={botURL} target="_blank" rel="noreferrer">{translate("Найти своё расписание") + " "}<ArrowUpRight size={17} />
           </a>

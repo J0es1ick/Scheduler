@@ -9,7 +9,7 @@ import { Github, Menu, X } from "lucide-react";
 import { ProjectMark } from "../../shared/ui/project-mark/ProjectMark";
 
 const navigation = [
-  { id: "about", label: translate("О проекте") },
+  { id: "about", label: translate("Главная") },
   { id: "how-it-works", label: translate("Как работает") },
   { id: "personal", label: translate("Личные правки") },
   { id: "universities", label: translate("Вузы") },
@@ -131,7 +131,7 @@ export function Header({ projectURL }: HeaderProps) {
                   aria-current={activeSection === id ? "location" : undefined}
                   onClick={closeMenu}
                 >
-                  {label}
+                  <span className={styles.label}><span>{label}</span></span>
                 </a>
               ))}
             </div>

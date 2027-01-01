@@ -1,7 +1,3 @@
-html:has(.editor[open]) {
-  overflow: hidden;
-  scrollbar-gutter: stable;
-}
 .editor {
   position: fixed;
   inset: 0;

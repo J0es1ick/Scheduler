@@ -1,11 +1,12 @@
 import { translate, formatLocale } from "../../../../i18n";
-import { classNames } from "../../../../../../shared/classNames";
+import type { CSSProperties } from "react";
 import styles from "./CallToActionSection.module.css";
-import sectionStyles from "../../../../shared/ui/section/Section.module.css";
 import linkStyles from "../../../../shared/ui/link/Link.module.css";
-import { ArrowUpRight, Bot, Users } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Sculpture } from "../../sculptures/Sculpture";
 
 const formatNumber = new Intl.NumberFormat(formatLocale);
+const name = "Scheduler";
 
 interface CallToActionSectionProps {
   botURL: string;
@@ -14,29 +15,24 @@ interface CallToActionSectionProps {
 
 export function CallToActionSection({ botURL, users }: CallToActionSectionProps) {
   return (
-    <section className={styles["public-final-cta"]}>
-      <div
-        className={classNames(sectionStyles["public-container"], styles["public-final-card"])}
-        data-reveal
-      >
-        <div>
-          <span className={sectionStyles["public-kicker"]}>{translate("Scheduler в Telegram")}</span>
-          <h2>{translate("Расписание всегда под рукой")}</h2>
-          <p>{translate("Выберите роль и найдите свою группу или ФИО. Следующие пары, личные правки и напоминания — всё в Telegram.")}</p>
-        </div>
-        <div className={styles["public-final-actions"]}>
-          <a
-            className={linkStyles["public-primary-button"]}
-            href={botURL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Bot size={19} />{translate("Запустить Scheduler")}<ArrowUpRight size={18} />
-          </a>
-          <span>
-            <Users size={17} />{translate("Уже используют:") + " "}{users === undefined ? translate("считаем…") : formatNumber.format(users)}
-          </span>
-        </div>
+    <section className={styles["public-final-cta"]} data-scene>
+      <h2 data-motion-title aria-label={name}>
+        <span className={styles.word} aria-hidden="true">
+          {Array.from(name, (letter, index) => (
+            <span key={index} style={{ "--distance": index - (name.length - 1) / 2 } as CSSProperties}>
+              {letter}
+            </span>
+          ))}
+        </span>
+        <Sculpture kind="algebra" className={styles.knot} />
+        <Sculpture kind="physics" className={styles.orbit} />
+      </h2>
+      <div className={styles.actions} data-reveal>
+        <p>{translate("Расписание всегда под рукой")}</p>
+        <a className={linkStyles["public-primary-button"]} href={botURL} target="_blank" rel="noreferrer">
+          {translate("Запустить Scheduler")} <ArrowUpRight size={20} />
+        </a>
+        {users !== undefined && <span>{translate("Уже используют:")} {formatNumber.format(users)}</span>}
       </div>
     </section>
   );

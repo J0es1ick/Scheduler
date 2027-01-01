@@ -3,13 +3,13 @@
   top: 0;
   z-index: 20;
   background: var(--paper);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid #ffffff0f;
 }
 .public-header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 82px;
+  height: var(--bar);
   column-gap: 12px;
 }
 .demo {
@@ -69,6 +69,20 @@
 .links a:not([aria-current]):hover {
   color: white;
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .label {
+    line-height: 1.6;
+    overflow: clip;
+  }
+  .label span {
+    display: block;
+    text-shadow: 0 1.6em currentColor;
+    transition: transform .4s var(--ease-out);
+  }
+  .links a:is(:hover, :focus-visible) .label span {
+    transform: translateY(-100%);
+  }
+}
 .public-nav-shell .public-header-cta {
   border-radius: 26px;
   padding-inline: 16px;
@@ -83,7 +97,26 @@
 .public-menu-button {
   display: none;
 }
-@media (min-width: 761px) and (max-width: 950px) {
+@media (min-width: 761px) {
+  .public-header-inner { position: relative; }
+  .public-header-inner > button[lang] {
+    position: absolute;
+    right: 116px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+  }
+  .links {
+    position: absolute;
+    left: 50%;
+    width: max-content;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+  .public-header-cta { margin-left: auto; }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .public-header-inner > button[lang] { right: 92px; }
   .public-nav-shell nav {
     gap: 11px;
   }
@@ -102,7 +135,7 @@
 }
 @media (max-width: 760px) {
   .public-header-inner {
-    height: 66px;
+    height: var(--bar);
     column-gap: clamp(6px, 2vw, 12px);
   }
   .public-header-inner > button[lang] {
@@ -148,7 +181,7 @@
     gap: 4px;
     max-height: calc(100dvh - 66px);
     overflow: auto;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid #ffffff0f;
     box-shadow: 0 30px 60px #0007;
   }
   .links {
@@ -186,6 +219,16 @@
   .public-nav-shell a {
     min-height: 46px;
   }
+}
+@media (max-width: 379px) {
+  .demo { display: none; }
+}
+@media (min-width: 761px) and (max-width: 895px) {
+  .public-header-inner > button[lang] { right: 88px; min-width: 32px; width: 32px; font-size: 11px; }
+  .public-nav-shell .public-header-cta { gap: 4px; padding-inline: 8px; }
+  .links a { padding-inline: 6px; }
+  .links { letter-spacing: -.018em; }
+  :global(html[lang="en"]) .links a { padding-inline: 5px; }
 }
 @keyframes enter {
   from {

@@ -3,31 +3,16 @@ import { useState } from "react";
 import { Bell, ChevronLeft, ChevronRight, MapPin, PencilLine, Check } from "lucide-react";
 import { PreviewEditor, type Edit, type Sample } from "./preview-editor/PreviewEditor";
 import styles from "./SchedulePreview.module.css";
+import { days, slots, student, teacher } from "./samples";
 
-const days = [translate("Понедельник"), translate("Вторник"), translate("Среда"), translate("Четверг"), translate("Пятница")];
-const slots = [
-  ["08:00", "09:30", translate("Лекция")],
-  ["09:50", "11:20", translate("Практика")],
-  ["12:10", "13:40", translate("Лабораторная")],
-];
-const student = [
-  [translate("Высшая математика"), translate("А-203"), translate("Павлова Е. А.")],
-  [translate("Иностранный язык"), translate("Б-401"), translate("Смирнов А. В.")],
-  [translate("Программирование"), translate("А-312"), translate("Орлова Н. В.")],
-  [translate("Физика"), translate("В-204"), translate("Соколов А. П.")],
-  [translate("Информатика"), translate("Б-110"), translate("Орлова Н. В.")],
-];
-const teacher = [
-  [translate("Высшая математика"), translate("А-203"), translate("ИВТ-21, ИВТ-22")],
-  [translate("Математический анализ"), translate("А-102"), translate("ПИ-11")],
-  [translate("Теория вероятностей"), translate("Б-315"), translate("ИВТ-31")],
-  [translate("Линейная алгебра"), translate("Б-201"), translate("ПИ-21")],
-  [translate("Дискретная математика"), translate("А-210"), translate("ИВТ-22")],
-];
+type ScheduleProps = {
+  teaching: boolean;
+  day: number;
+  setTeaching: (teaching: boolean) => void;
+  setDay: (day: number) => void;
+};
 
-export function SchedulePreview() {
-  const [teaching, setTeaching] = useState(false);
-  const [day, setDay] = useState(0);
+export function SchedulePreview({ teaching, day, setTeaching, setDay }: ScheduleProps) {
   const [daily, setDaily] = useState(true);
   const [edits, setEdits] = useState<Record<string, Edit | undefined>>({});
   const [editing, setEditing] = useState<{ key: string; source: HTMLButtonElement; sample: Sample }>();

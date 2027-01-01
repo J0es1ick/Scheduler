@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowUpRight, Braces, ChevronRight, CloudUpload, FileJson } from "lucide-react";
 import { classNames } from "../../../../../../shared/classNames";
 import sectionStyles from "../../../../shared/ui/section/Section.module.css";
+import { MotionHeading } from "../../../../shared/ui/section/MotionHeading";
 import styles from "./ConnectorSection.module.css";
 
 const modes = [
@@ -44,12 +45,12 @@ export function ConnectorSection({ projectURL }: { projectURL: string }) {
   const [index, setIndex] = useState(0);
   const selected = modes[index];
   return (
-    <section className={classNames(sectionStyles["public-section"], styles.connectors)} id="connectors">
+    <section className={classNames(sectionStyles["public-section"], styles.connectors)} id="connectors" data-scene>
       <div className={sectionStyles["public-container"]} data-reveal>
         <div className={sectionStyles["public-section-heading"]}>
           <div>
             <span className={sectionStyles["public-kicker"]}>{translate("Разработчикам")}</span>
-            <h2>{translate("Подключите свой вуз")}</h2>
+            <MotionHeading first={translate("Подключите")} second={translate("свой вуз")} effect="join" />
           </div>
           <p>{translate("Выберите способ передачи данных. Первый снимок проверит администратор. При резких изменениях сервис приостановит публикацию до проверки.")}</p>
         </div>

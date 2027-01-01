@@ -1,9 +1,9 @@
 .stats {
   border-block: 1px solid var(--line);
-  background: #ffffff02;
+  background: linear-gradient(115deg,#16131e, #131219);
 }
 .metrics {
-  padding-block: 35px;
+  padding-block: clamp(42px,5vw,74px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }

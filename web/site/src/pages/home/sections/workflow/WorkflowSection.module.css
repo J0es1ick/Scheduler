@@ -1,3 +1,26 @@
+.setup {
+  position: relative;
+  isolation: isolate;
+  --muted: #45395e;
+  --accent: #513778;
+  --positive: #165343;
+  --line: #21173735;
+  color: #1b112e;
+  background: #d3bfff;
+  border-radius: clamp(26px, 4vw, 72px);
+  overflow: clip;
+}
+.setup button:focus-visible { outline-color: currentColor; }
+.fan {
+  position: absolute;
+  z-index: -1;
+  width: min(52vw, 820px);
+  aspect-ratio: 1;
+  right: -3vw;
+  top: 50%;
+  transform: translateY(calc(-50% + 16% * var(--pass, 0)));
+  opacity: .8;
+}
 .layout {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
@@ -46,7 +69,12 @@
   border-color: var(--line);
 }
 .dialog {
-  border-radius: var(--curve);
+  --line: #ffffff1a;
+  --accent: #c1a8ff;
+  --muted: #afafbf;
+  color: #f9f8ff;
+  box-shadow: 0 32px 80px -24px #20113470;
+  border-radius: 30px;
   background: radial-gradient(ellipse at 70% 20%, #8a64d51a, transparent 70%), var(--surface);
   border: 1px solid #ffffff24;
   overflow: hidden;
@@ -87,7 +115,7 @@
 }
 .chat {
   padding: clamp(14px, 2vw, 24px);
-  min-height: 276px;
+  min-height: 312px;
   display: flex;
   justify-content: end;
   flex-direction: column;
@@ -145,9 +173,10 @@
   }
 }
 @media (max-width: 760px) {
+  .fan { width: min(94vw, 450px); top: 74%; right: -7vw; }
   .layout {
     grid-template-columns: 1fr;
-    gap: 26px;
+    gap: 42px;
   }
   .steps {
     gap: 12px;
@@ -189,9 +218,6 @@
 }
 .question {
   transform-origin: bottom left;
-}
-.options button {
-  backdrop-filter: blur(6px);
 }
 .options button:nth-child(2) {
   animation-delay: 50ms;
