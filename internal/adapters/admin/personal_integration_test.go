@@ -223,12 +223,12 @@ func TestPersonalAPIWithRuntimePrivileges(t *testing.T) {
 	if response.Code != 409 {
 		t.Fatal("duplicate review", response.Code)
 	}
-	users, err := adminstore.NewStore(limited).Users(ctx, "", 10)
+	users, err := adminstore.NewStore(limited).Users(ctx, "", "", 1, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
 	found := false
-	for _, item := range users {
+	for _, item := range users.Items {
 		if item.ID == user {
 			found = item.DefaultGroupUniversityName == "Personal API"
 		}

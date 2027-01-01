@@ -99,8 +99,8 @@ func TestUserRestrictionAPIRequiresOwnerAndCSRF(t *testing.T) {
 		if err = json.Unmarshal(response.Body.Bytes(), &got); err != nil || got != step.want {
 			t.Fatalf("response=%+v %v", got, err)
 		}
-		items, err := store.Users(ctx, target, 10)
-		if err != nil || len(items) != 1 || items[0].BotBlocked != got.BotBlocked || items[0].SupportBlocked != got.SupportBlocked {
+		items, err := store.Users(ctx, target, "", 1, 10)
+		if err != nil || len(items.Items) != 1 || items.Items[0].BotBlocked != got.BotBlocked || items.Items[0].SupportBlocked != got.SupportBlocked {
 			t.Fatalf("list=%+v %v", items, err)
 		}
 	}

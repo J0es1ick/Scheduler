@@ -209,7 +209,6 @@ const lists = {
   lessons,
   universities,
   logs,
-  users,
   sources,
   connectors,
   "connectors/catalog": [],
@@ -247,6 +246,20 @@ export function dataFor(path, query) {
   if (path.startsWith("personal/")) return personalData(path, query, identity);
   const now = minutesAgo(0);
   switch (path) {
+    case "users": {
+      const role = query.get("role");
+      const term = (query.get("q") || "").trim().replace(/^@/, "").toLowerCase();
+      const page = Math.max(1, Number(query.get("page")) || 1);
+      const size = Math.min(250, Math.max(1, Number(query.get("page_size") || query.get("limit")) || 100));
+      const matches = users.filter((user) =>
+        (!role || role === "all" || (role === "admin" ? user.is_admin : user.role === role)) &&
+        (user.id.includes(term) || user.username.toLowerCase().includes(term)),
+      );
+      return {
+        items: matches.slice((page - 1) * size, page * size),
+        pagination: { page, page_size: size, total: matches.length },
+      };
+    }
     case "auth/config":
       return { access_key_enabled: true };
     case "auth/me":

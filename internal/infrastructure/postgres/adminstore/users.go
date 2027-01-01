@@ -9,15 +9,26 @@ import (
 	"github.com/SchedulerTeam/Scheduler/internal/application/backoffice"
 )
 
-func (s *Store) Users(ctx context.Context, queryText string, limit int) ([]backoffice.UserView, error) {
+func (s *Store) Users(ctx context.Context, queryText, role string, page, limit int) (*backoffice.Page[backoffice.UserView], error) {
 	limit = clamp(limit, 1, 250)
-	args := []any{}
-	where := "TRUE"
-	if queryText != "" {
-		args = append(args, "%"+queryText+"%")
-		where = `(u.id ILIKE $1 OR u.username ILIKE $1)`
+	page = clamp(page, 1, 100000)
+	args := []any{queryText}
+	where := "($1::text = '' OR strpos(u.id, $1) > 0 OR strpos(lower(u.username),lower($1)) > 0)"
+	switch role {
+	case "admin":
+		where += " AND u.is_admin"
+	case "student", "teacher":
+		where += " AND u.role=$2"
+		args = append(args, role)
+	case "", "all":
+	default:
+		return nil, errors.New("invalid user filter")
 	}
-	args = append(args, limit)
+	var total int
+	if err := s.db.GetContext(ctx, &total, "SELECT count(*) FROM users u WHERE "+where, args...); err != nil {
+		return nil, fmt.Errorf("admin count users: %w", err)
+	}
+	args = append(args, limit, (page-1)*limit)
 	query := fmt.Sprintf(`
 		SELECT u.id, COALESCE(u.username, '') AS username, u.is_admin, u.admin_role,
 			u.role,COALESCE(u.teacher_id,'') AS teacher_id,COALESCE((SELECT t.name FROM teachers t WHERE t.id=u.teacher_id),'') AS teacher_name,
@@ -34,12 +45,12 @@ func (s *Store) Users(ctx context.Context, queryText string, limit int) ([]backo
 		WHERE %s
 		GROUP BY u.id, u.username, u.is_admin, u.admin_role, u.default_group_id,
 			dg.name, u.notifications_enabled, u.bot_blocked, u.support_blocked, u.created_at, u.updated_at
-		ORDER BY u.is_admin DESC, u.updated_at DESC LIMIT $%d`, where, len(args))
+		ORDER BY u.is_admin DESC, u.updated_at DESC, u.id LIMIT $%d OFFSET $%d`, where, len(args)-1, len(args))
 	var users []backoffice.UserView
 	if err := s.db.SelectContext(ctx, &users, query, args...); err != nil {
 		return nil, fmt.Errorf("admin list users: %w", err)
 	}
-	return users, nil
+	return &backoffice.Page[backoffice.UserView]{Items: users, Pagination: backoffice.Pagination{Page: page, PageSize: limit, Total: total}}, nil
 }
 
 func (s *Store) UpdateUserAdmin(ctx context.Context, userID string, isAdmin bool) error {

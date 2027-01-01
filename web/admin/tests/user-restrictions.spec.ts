@@ -211,3 +211,22 @@ test("user details have separate labels", async ({ page }, testInfo) => {
     fullPage: true,
   });
 });
+
+test("users are filtered on the server and switching roles resets pagination", async ({ page }) => {
+  const item = await setup(page);
+  await page.route("**/api/users?*", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const current = Number(params.get("page"));
+    const teachers = params.get("role") === "teacher";
+    return route.fulfill({ json: {
+      items: [{ ...item, username: (teachers ? "Teacher" : "Student") + current, role: teachers ? "teacher" : "student" }],
+      pagination: { page: current, page_size: 50, total: teachers ? 1 : 52 },
+    } });
+  });
+  await page.goto("/#/users");
+  await page.getByRole("button", { name: "Вперёд", exact: true }).click();
+  await expect(page.getByText("@Student2")).toBeVisible();
+  await page.getByRole("button", { name: "Преподаватели", exact: true }).click();
+  await expect(page.getByText("@Teacher1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Вперёд", exact: true })).toHaveCount(0);
+});

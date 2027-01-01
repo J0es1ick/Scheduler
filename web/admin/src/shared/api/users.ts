@@ -1,11 +1,11 @@
 import { request } from "./client";
-import type { UserView, UserRestrictions } from "../model";
+import type { Page, UserView, UserRestrictions } from "../model";
 
 export const users = {
-  users: async (q = "") => {
-    const query = new URLSearchParams({ limit: "200" });
+  users: (q: string, role: string, page: number) => {
+    const query = new URLSearchParams({ page_size: "50", page: String(page), role });
     if (q) query.set("q", q);
-    return (await request<{ items: UserView[] }>(`/api/users?${query}`)).items;
+    return request<Page<UserView>>(`/api/users?${query}`);
   },
   updateUser: (id: string, adminRole: UserView["admin_role"]) =>
     request(`/api/users/${encodeURIComponent(id)}`, {

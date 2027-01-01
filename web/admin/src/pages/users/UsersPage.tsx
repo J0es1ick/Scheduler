@@ -9,7 +9,7 @@ import { useViewState } from "../../shared/hooks/useViewState";
 import { useState } from "react";
 import { Shield } from "lucide-react";
 import { api } from "../../shared/api";
-import { EmptyBlock, ErrorBlock, LoadingBlock, SearchField, type ToastMessage } from "../../ui";
+import { EmptyBlock, ErrorBlock, LoadingBlock, PaginationControls, SearchField, type ToastMessage } from "../../ui";
 import { useDebounced, useRemote } from "../../shared/hooks";
 import type { AdminIdentity, AdminRole, UserRestrictions } from "../../shared/model";
 
@@ -40,13 +40,15 @@ export function UsersPage({
       return next;
     });
   const debounced = useDebounced(query);
-  const users = useRemote(() => api.users(debounced), [debounced]);
-
   const [filter, setFilter] = useState("all");
-  const visibleUsers = users.data?.filter(item =>
-    filter === "all" || (filter === "admin" ? item.is_admin : (item.role ?? "student") === filter),
-  );
-
+  const [page, setPage] = useState(1);
+  const users = useRemote(() => api.users(debounced, filter, page), [debounced, filter, page]);
+  const visibleUsers = users.data?.items;
+  const pagination = users.data?.pagination;
+  const changePage = (next: number) => {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const changeRole = async (id: string, role: AdminRole) => {
     markBusy(id, true);
     try {
@@ -71,11 +73,11 @@ export function UsersPage({
     markBusy(id, true);
     try {
       const result = await api.updateUserRestrictions(id, { [field]: value });
-      users.setData(
-        (current) =>
-          current?.map((item) =>
-            item.id === id ? { ...item, ...result } : item,
-          ) ?? null,
+      users.setData((current) =>
+        current && {
+          ...current,
+          items: current.items.map((item) => item.id === id ? { ...item, ...result } : item),
+        },
       );
       notify(
         field === "bot_blocked"
@@ -109,17 +111,19 @@ export function UsersPage({
         </div>
         <SearchField
           value={query}
-          onChange={setQuery}
+          onChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
           placeholder={translate("ID или username")}
         />
       </div>
       <section aria-label={translate("Пользователи")}>
         <div className={styles.filters} role="group" aria-label={translate("Фильтр пользователей")}>
           {Object.entries({all: translate("Все"), student: translate("Студенты"), teacher: translate("Преподаватели"), admin: translate("Администраторы")}).map(([id, title]) =>
-            <button type="button" key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>{title}</button>)}
+            <button type="button" key={id} aria-pressed={id === filter} onClick={() => { setFilter(id); setPage(1); }}>{title}</button>)}
         </div>
-        {users.data?.length === 200 && <p className={styles.limit}>{translate("Фильтр применяется к первым 200 результатам. Уточните ID или имя пользователя, чтобы сузить поиск.")}</p>}
-        {users.loading && !users.data ? (
+        {query !== debounced || (users.loading && !users.data) ? (
           <LoadingBlock rows={6} />
         ) : users.error ? (
           <ErrorBlock message={users.error} retry={users.reload} />
@@ -266,6 +270,9 @@ export function UsersPage({
               </article>
             ))}
           </div>
+        )}
+        {pagination && query === debounced && (page > 1 || pagination.total > pagination.page_size) && (
+          <PaginationControls pagination={pagination} onPage={changePage} />
         )}
       </section>
     </div>

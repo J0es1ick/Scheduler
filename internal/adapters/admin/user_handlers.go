@@ -10,12 +10,20 @@ import (
 )
 
 func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := s.store.Users(r.Context(), strings.TrimSpace(r.URL.Query().Get("q")), queryInt(r, "limit", 100))
+	filter := r.URL.Query().Get("role")
+	switch filter {
+	case "", "all", "admin", "student", "teacher":
+	default:
+		writeAPIError(w, http.StatusBadRequest, "Проверьте запрос")
+		return
+	}
+	query := strings.TrimPrefix(strings.TrimSpace(r.URL.Query().Get("q")), "@")
+	users, err := s.store.Users(r.Context(), query, filter, queryInt(r, "page", 1), queryInt(r, "page_size", queryInt(r, "limit", 100)))
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, "Не удалось загрузить пользователей")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": users})
+	writeJSON(w, http.StatusOK, users)
 }
 
 func (s *Server) handleSupportRequests(w http.ResponseWriter, r *http.Request) {

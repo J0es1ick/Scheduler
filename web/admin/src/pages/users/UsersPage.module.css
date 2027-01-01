@@ -14,10 +14,6 @@
 .help[open] summary {
   margin-bottom: 6px;
 }
-.limit {
-  color: var(--muted);
-  font-size: 13px;
-}
 .filters {
   display: flex;
   flex-wrap: wrap;

@@ -459,6 +459,24 @@ func TestSchedulerAIAccountRollback(t *testing.T) {
 	}
 }
 
+func TestAdminUserFiltersBeforePagination(t *testing.T) {
+	db := schedulerDB(t)
+	db.MustExec("INSERT INTO users (id,username) SELECT i::text,'user_' || i FROM generate_series(1,205) i")
+	db.MustExec("UPDATE users SET username='userX1',is_admin=true,admin_role='editor' WHERE id='99'")
+	store := adminstore.NewStore(db)
+	for _, tc := range []struct {
+		search, role        string
+		page, total, length int
+	}{
+		{"", "student", 3, 205, 5}, {"", "admin", 1, 1, 1}, {"", "teacher", 1, 0, 0}, {"USER_1", "", 1, 111, 100}, {"userX", "student", 1, 1, 1},
+	} {
+		result, err := store.Users(t.Context(), tc.search, tc.role, tc.page, 100)
+		if err != nil || result.Pagination.Total != tc.total || len(result.Items) != tc.length || result.Pagination.Page != tc.page {
+			t.Fatalf("filter %+v returned %+v: %v", tc, result, err)
+		}
+	}
+}
+
 func TestAssistantChoicesPreserveCombinedRegistration(t *testing.T) {
 	db := schedulerDB(t)
 	db.MustExec("INSERT INTO users(id) VALUES ('42')")
