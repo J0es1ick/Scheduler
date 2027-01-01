@@ -5,8 +5,8 @@ import buttonStyles from "../../ui/button/Button.module.css";
 import personalUIStyles from "../personal-shared/PersonalUI.module.css";
 import stateStyles from "../../ui/state/State.module.css";
 import { WeekOverview } from "./week-overview/WeekOverview";
-import { discuss } from "../personal-shared/events";
-import { useEffect, useState, type ReactNode } from "react";
+import { clearLessonSelection, discuss } from "../personal-shared/events";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   NotebookPen,
   Share2,
@@ -44,6 +44,7 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
   const target = profile.targets.find((t) => t.id === targetID) ??
     profile.targets.find((t) => t.primary) ?? profile.targets[0];
   function selectTarget(id: string) {
+    clearLessonSelection();
     const url = new URL(window.location.href);
     url.searchParams.set("target", id);
     window.history.replaceState(window.history.state, "", url);
@@ -90,10 +91,15 @@ export function PersonalCalendar({ profile }: { profile: Profile }) {
 }
 
 function Calendar({ target, children, aiEnabled }: { target: Target; children: ReactNode; aiEnabled: boolean }) {
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(() => new URLSearchParams(location.search).get("day") ?? "");
   function jumpTo(day: string, focus: boolean) {
     const heading = document.getElementById("personal-day-" + day);
     if (!heading) return;
+    if (day !== (picked || date)) clearLessonSelection();
+    const url = new URL(window.location.href);
+    if (day === date) url.searchParams.delete("day");
+    else url.searchParams.set("day", day);
+    window.history.replaceState(window.history.state, "", url);
     setPicked(day);
     heading.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -105,6 +111,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
   }
   const [date, selectDate] = useState(() => {
     const value = new URLSearchParams(window.location.search).get("date") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return today(target.timezone);
     const parsed = new Date(`${value}T12:00:00Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
       ? value
@@ -112,6 +119,10 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
   });
   function setDate(next: string) {
     const url = new URL(window.location.href);
+    if (next === date) return;
+    clearLessonSelection();
+    url.searchParams.delete("day");
+    setPicked("");
     if (next === today(target.timezone)) url.searchParams.delete("date");
     else url.searchParams.set("date", next);
     window.history.replaceState(window.history.state, "", url);
@@ -124,6 +135,12 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
   }>();
   const { notes, notesError, current, loading, revision, refresh } =
     usePersonalSchedule(target, date);
+  const restoreDay = useRef(picked);
+  useEffect(() => {
+    if (!restoreDay.current || !current?.data?.days.some((day) => day.date === restoreDay.current)) return;
+    document.getElementById("personal-day-" + restoreDay.current)?.scrollIntoView({ block: "start", behavior: "instant" });
+    restoreDay.current = "";
+  }, [current?.data]);
   const [editing, setEditing] = useState<{
     publication: string;
     date: string;
@@ -244,10 +261,7 @@ function Calendar({ target, children, aiEnabled }: { target: Target; children: R
               className={classNames(buttonStyles["button"], buttonStyles["button-ghost"])}
               onClick={() => {
                 if (date === localToday) jumpTo(localToday, false);
-                else {
-                  setPicked(localToday);
-                  setDate(localToday);
-                }
+                else setDate(localToday);
               }}
             >{translate("Сегодня")}</button>
             <button

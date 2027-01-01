@@ -73,3 +73,83 @@ for (const width of [360, 1280]) {
     );
   });
 }
+
+test("teacher choice keeps the draft and retries the same scoped action", async ({ page }) => {
+  await setup(page);
+  const packets: Record<string, string>[] = [];
+  await page.route("**/api/personal/chat", async (route) => {
+    packets.push(route.request().postDataJSON());
+    if (packets.length === 1)
+      return route.fulfill({ json: { text: "Уточните ФИО", choice_id: "lookup", choices: ["Иванов П.П.", "Иванов И.И."] } });
+    if (packets.length === 2) return route.abort();
+    return route.fulfill({ json: { text: "Пары Иванова И.И." } });
+  });
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Scheduler AI" }).click();
+  const chat = page.getByRole("dialog", { name: "Scheduler AI" });
+  const input = chat.getByRole("textbox");
+  await input.fill("Расписание Иванов");
+  await input.press("Enter");
+  const option = chat.getByRole("button", { name: "Иванов И.И." });
+  await expect(option).toBeVisible();
+  await input.fill("А на завтра?");
+  await option.click();
+  await chat.getByRole("button", { name: /Проверить ещё раз/ }).click();
+  await expect(chat.getByText("Пары Иванова И.И.")).toBeVisible();
+  expect(packets[1]).toMatchObject({ choice_id: "lookup", text: "2" });
+  expect(packets[2]).toEqual(packets[1]);
+  await expect(input).toHaveValue("А на завтра?");
+  await expect(option).toHaveCount(0);
+});
+
+test("validation errors allow corrections without offering to resend invalid requests", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/personal/chat", (route) => route.fulfill({ status: 400, json: { error: "Проверьте текст сообщения" } }));
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Scheduler AI" }).click();
+  const chat = page.getByRole("dialog", { name: "Scheduler AI" });
+  await chat.getByRole("textbox").fill("Тест");
+  await chat.getByRole("textbox").press("Enter");
+  await expect(chat.getByText("Проверьте текст сообщения")).toBeVisible();
+  await expect(chat.getByRole("textbox")).toHaveValue("Тест");
+  await expect(chat.getByRole("button", { name: /Проверить ещё раз/ })).toHaveCount(0);
+});
+
+test("a confirmation from one lesson never appears on another", async ({ page }) => {
+  await setup(page, false, { week: true });
+  await page.route("**/api/personal/chat", (route) =>
+    route.fulfill({ json: { ticket: "one", text: "Отменить пару?", choices: ["Подтвердить", "Отмена"] } }),
+  );
+  await page.goto("/app");
+  const discuss = page.getByRole("button", { name: "Обсудить с AI" });
+  await discuss.first().click();
+  const chat = page.getByRole("dialog", { name: "Scheduler AI" });
+  await chat.getByRole("textbox").fill("Отмени пару");
+  await chat.getByRole("textbox").press("Enter");
+  const confirm = chat.getByRole("button", { name: "Подтвердить" });
+  await expect(confirm).toBeVisible();
+  await chat.getByLabel("Свернуть чат").click();
+  await discuss.nth(1).click();
+  await expect(chat).toBeVisible();
+  await expect(confirm).toHaveCount(0);
+});
+
+test("chat session renewal cannot carry a request to another user", async ({ page }) => {
+  await setup(page);
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Scheduler AI" }).click();
+  let calls = 0;
+  await page.route("**/api/personal/chat", (route) => {
+    calls++;
+    return route.fulfill({ status: 401, body: "" });
+  });
+  await page.route("**/api/personal/me", (route) =>
+    route.fulfill({ json: { id: "43", targets: [], csrf_token: "changed" } }),
+  );
+  const input = page.getByRole("dialog", { name: "Scheduler AI" }).getByRole("textbox");
+  await input.fill("Мои занятия");
+  await input.press("Enter");
+  await expect(page.getByText(/Аккаунт изменился/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scheduler AI" })).toHaveCount(0);
+  expect(calls).toBe(1);
+});

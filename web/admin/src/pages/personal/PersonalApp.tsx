@@ -83,6 +83,12 @@ export default function PersonalApp() {
   }, [showBack]);
   useEffect(() => {
     let active = true;
+    const accountChanged = () => {
+      active = false;
+      setProfile(null);
+      setError(translate("Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен."));
+    };
+    window.addEventListener("scheduler:account-changed", accountChanged);
     window.Telegram?.WebApp?.ready?.();
     window.Telegram?.WebApp?.expand?.();
     void login()
@@ -97,6 +103,7 @@ export default function PersonalApp() {
       });
     return () => {
       active = false;
+      window.removeEventListener("scheduler:account-changed", accountChanged);
     };
   }, [attempt]);
   return (

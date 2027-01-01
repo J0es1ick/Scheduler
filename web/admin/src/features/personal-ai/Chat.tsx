@@ -8,15 +8,18 @@ import styles from "./Chat.module.css";
 type Reply = {
   text: string;
   ticket?: string;
+  choice_id?: string;
   choices?: string[];
   changed?: string[];
   mine?: boolean;
+  scope?: Selection;
   files?: { Name: string; Data: string }[];
 };
 type Input = {
   id: string;
   text: string;
   ticket?: string;
+  choice_id?: string;
   target?: string;
   lesson?: string;
   date?: string;
@@ -37,8 +40,7 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
   const [selection, select] = useState<Selection>();
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
-  const [disconnected, disconnect] = useState(false);
-  const [retry, setRetry] = useState<Input>();
+  const [retry, setRetry] = useState<{ packet: Input; scope?: Selection }>();
   const [messages, setMessages] = useState<Reply[]>([
     {
       text: translate("Привет! Помогу разобраться с расписанием и внести личные правки."),
@@ -67,8 +69,13 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
   }, [open]);
   useEffect(() => {
     function choose(e: Event) {
-      select((e as CustomEvent<Selection>).detail);
-      setOpen(true);
+      const next = (e as CustomEvent<Selection | undefined>).detail;
+      select((current) =>
+        current && next && current.lesson === next.lesson && current.target === next.target && current.date === next.date
+          ? current
+          : next,
+      );
+      if (next) setOpen(true);
     }
     window.addEventListener("scheduler:discuss", choose);
     return () => window.removeEventListener("scheduler:discuss", choose);
@@ -92,15 +99,20 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
   useEffect(() => {
     if (open && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [messages, open, pending, retry]);
-  async function send(text: string, ticket?: string, replay?: Input, label?: string) {
-    if (pending || disconnected || !text.trim()) return;
+  async function send(
+    text: string,
+    options: { ticket?: string; replay?: Input; label?: string; choice_id?: string } = {},
+  ) {
+    const { ticket, replay, label, choice_id } = options;
+    if (pending || !text.trim()) return;
     const packet = replay ?? {
       id: crypto.randomUUID(),
       text: text.trim(),
       ticket,
-      target: selection?.target,
-      date: selection?.date,
-      lesson: selection?.lesson,
+      choice_id,
+      target: choice_id ? undefined : selection?.target,
+      date: choice_id ? undefined : selection?.date,
+      lesson: choice_id ? undefined : selection?.lesson,
     };
     setPending(true);
     setRetry(undefined);
@@ -111,32 +123,27 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
         reply = await request<Reply>("chat", "POST", packet);
       } catch (error) {
         if (!(error instanceof PersonalError) || error.status !== 401) throw error;
-        const fresh = await login();
-        if (fresh.id !== profile.id) {
-          disconnect(true);
-          select(undefined);
-          setMessages([
-            { text: translate("Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен.") },
-          ]);
-          return;
-        }
+        const fresh = await login(profile.id);
         update(fresh);
         reply = await request<Reply>("chat", "POST", packet);
       }
-      setMessages((list) => (text === "Начать заново" ? [reply] : [...list, reply]));
-      if (text === draft) setDraft("");
-      if (text === "Начать заново" || reply.changed?.length) select(undefined);
+      setMessages((list) => text === "Начать заново" ? [reply] : [...list, { ...reply, scope: selection }]);
+      if (!label) setDraft((current) => current === text ? "" : current);
+      if (text === "Начать заново" || reply.changed?.length)
+        select((current) => current === selection ? undefined : current);
       if (reply.changed?.length) {
         announceChanges(reply.changed);
         if (reply.changed.includes("profile"))
-          void login()
-            .then((p) => {
-              if (p.id === profile.id) update(p);
-            })
+          void login(profile.id)
+            .then(update)
             .catch(() => undefined);
       }
-    } catch {
-      setRetry(packet);
+    } catch (error) {
+      if (error instanceof PersonalError && error.status < 500 && ![408, 429].includes(error.status)) {
+        setMessages((list) => [...list, { text: error.message }]);
+      } else {
+        setRetry({ packet, scope: selection });
+      }
     } finally {
       setPending(false);
     }
@@ -184,21 +191,25 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
                     {file.Name}
                   </button>
                 ))}
-                {i === messages.length - 1 &&
-                  m.choices?.map((choice) => (
+                {i === messages.length - 1 && (m.scope === selection || (!m.choice_id && !m.ticket)) &&
+                  m.choices?.map((choice, index) => (
                     <button
-                      key={translate(choice)}
+                      key={index}
                       disabled={pending}
-                      onClick={() => void send(choice, m.ticket, undefined, translate(choice))}
+                      onClick={() => void send(m.choice_id ? String(index + 1) : choice, {
+                        ticket: m.ticket,
+                        choice_id: m.choice_id,
+                        label: m.choice_id ? choice : translate(choice),
+                      })}
                     >
-                      {translate(choice)}
+                      {m.choice_id ? choice : translate(choice)}
                     </button>
                   ))}
               </div>
             ))}
             {pending && <small>{translate("Проверяю…")}</small>}
-            {retry && (
-              <button onClick={() => void send(retry.text, retry.ticket, retry)}>{translate("Нет ответа. Проверить ещё раз")}</button>
+            {retry && retry.scope === selection && (
+              <button onClick={() => void send(retry.packet.text, { replay: retry.packet })}>{translate("Нет ответа. Проверить ещё раз")}</button>
             )}
           </div>
           {selection && (
@@ -219,9 +230,9 @@ export function Chat({ profile, update }: { profile: Profile; update: (p: Profil
               onChange={(e) => setDraft(e.target.value)}
               placeholder={translate("Спросите о расписании")}
               aria-label={translate("Сообщение")}
-              disabled={pending || disconnected}
+              disabled={pending}
             />
-            <button aria-label={translate("Отправить")} disabled={!draft.trim() || pending || disconnected}>
+            <button aria-label={translate("Отправить")} disabled={!draft.trim() || pending}>
               <ArrowUp size={21} />
             </button>
           </form>

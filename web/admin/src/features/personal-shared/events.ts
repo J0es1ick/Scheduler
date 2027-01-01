@@ -2,6 +2,10 @@ import { useEffect } from "react";
 
 export type Selection = { target: string; lesson: string; date: string; label: string };
 
+export function clearLessonSelection() {
+  window.dispatchEvent(new Event("scheduler:discuss"));
+}
+
 export function discuss(detail: Selection) {
   window.dispatchEvent(new CustomEvent("scheduler:discuss", { detail }));
 }

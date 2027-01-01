@@ -96,3 +96,15 @@ test("closing a changed note preserves the draft when cancellation is rejected",
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("calendar retains the chosen day across tabs and clears it when the period changes", async ({ page }) => {
+  await setup(page, false, { week: true });
+  await page.goto("/app");
+  const day = page.getByRole("button", { name: /Перейти к 7 октября/ });
+  await day.click();
+  await page.getByRole("button", { name: "Заметки", exact: true }).click();
+  await page.getByRole("button", { name: "Расписание", exact: true }).click();
+  await expect(day).toHaveAttribute("data-selected", "true");
+  await page.getByRole("button", { name: "Следующие 7 дней" }).click();
+  await expect(page).not.toHaveURL(/day=/);
+});

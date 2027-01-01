@@ -113,15 +113,17 @@ export async function request<T>(
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const result = await response.json();
-  if (!response.ok)
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
     throw new PersonalError(
-      translate(result.error || "Не удалось выполнить запрос"),
+      translate(typeof result?.error === "string" && result.error ? result.error : "Не удалось выполнить запрос"),
       response.status,
     );
-  return result as T;
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
 }
-export async function login(): Promise<Profile> {
+export async function login(expectedUser?: string): Promise<Profile> {
   let profile: Profile;
   try {
     profile = await request<Profile>("me");
@@ -136,6 +138,11 @@ export async function login(): Promise<Profile> {
     profile = await request<Profile>("auth/telegram", "POST", {
       init_data: initData,
     });
+  }
+  if (expectedUser && profile.id !== expectedUser) {
+    csrf = "";
+    window.dispatchEvent(new Event("scheduler:account-changed"));
+    throw new PersonalError(translate("Аккаунт изменился. Откройте миниапп заново. Запрос не отправлен."), 401);
   }
   csrf = profile.csrf_token;
   return profile;
