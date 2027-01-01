@@ -28,7 +28,7 @@ func (h *Handler) HandleOpenMainMenu(c tele.Context) error {
 	_ = c.Respond()
 	if c.Callback() != nil {
 		if err := h.leaveInlineForMenu(c); err != nil {
-			return err
+			slog.Debug("previous buttons retained when opening main menu", "err", err)
 		}
 	}
 	return h.HandleMenu(c)

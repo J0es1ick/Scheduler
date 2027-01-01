@@ -179,7 +179,7 @@ func TestScheduleChildMenuAndBackReuseMediaMessage(t *testing.T) {
 	}
 }
 
-func TestGenericMenuRemovesScheduleMediaBeforeSendingText(t *testing.T) {
+func TestGenericMenuReplacesScheduleMediaAfterSendingText(t *testing.T) {
 	var methods []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		method := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
@@ -211,7 +211,7 @@ func TestGenericMenuRemovesScheduleMediaBeforeSendingText(t *testing.T) {
 		},
 	}})
 
-	want := []string{"answerCallbackQuery", "deleteMessage", "sendMessage"}
+	want := []string{"answerCallbackQuery", "sendMessage", "deleteMessage"}
 	if len(methods) != len(want) {
 		t.Fatalf("Telegram methods = %#v, want %#v", methods, want)
 	}
@@ -724,5 +724,27 @@ func TestStartDatePayloadOpensCalendar(t *testing.T) {
 	}})
 	if len(sentTexts) != 1 || !strings.Contains(sentTexts[0], "Выберите дату") {
 		t.Fatalf("/start date sent texts = %#v", sentTexts)
+	}
+}
+
+func TestFailedReplacementRetainsSchedule(t *testing.T) {
+	var methods []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		methods = append(methods, r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:])
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":false,"error_code":400,"description":"Bad Request: cannot send"}`))
+	}))
+	defer server.Close()
+	bot, err := tele.NewBot(tele.Settings{URL: server.URL, Token: "test-token", Client: server.Client(), Offline: true, Synchronous: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	message := &tele.Message{ID: 7, Chat: &tele.Chat{ID: 42, Type: tele.ChatPrivate}, Photo: &tele.Photo{}}
+	c := bot.NewContext(tele.Update{Callback: &tele.Callback{ID: "callback", Sender: &tele.User{ID: 42}, Message: message}})
+	if err := editOrSend(c, "menu", &tele.ReplyMarkup{}); err == nil {
+		t.Fatal("missing send error")
+	}
+	if !slices.Equal(methods, []string{"sendMessage"}) {
+		t.Fatalf("expected no cleanup before successful delivery: %v", methods)
 	}
 }

@@ -167,7 +167,7 @@ func TestQuickGroupUsesRestoredPrimaryUniversity(t *testing.T) {
 			if len(schedule.queries) != 1 || schedule.queries[0].group != test.wantGroup {
 				t.Fatal(schedule.queries)
 			}
-			scenario.requireActions(t, "quick_group", "schedule_date")
+			scenario.requireActions(t, "quick_group", "schedule_date", "open_main_menu")
 			primary := scenario.button(t, "Сделать основной")
 			scenario.callback(t, handler.HandleQuickGroup, primary, false)
 			if subscriptions.defaultGroup != "" {

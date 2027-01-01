@@ -38,19 +38,7 @@ func (h *Handler) sendScheduleView(
 			return err
 		}
 		if len(messages) == 1 && len(messages[0].PNG) > 0 {
-			photo := &tgbotapi.Photo{File: tgbotapi.FromReader(bytes.NewReader(messages[0].PNG)), Caption: messages[0].Text}
-			if c.Callback() != nil {
-				if messageSupportsCaption(c.Message()) {
-					if err = c.Edit(photo, markup, tgbotapi.ModeHTML); err == nil || strings.Contains(err.Error(), "message is not modified") {
-						return nil
-					}
-				}
-				if err = c.Delete(); err != nil {
-					return err
-				}
-				return c.Send(photo, markup, tgbotapi.ModeHTML)
-			}
-			return h.sendScheduleMessage(c, photo, markup)
+			return h.deliverSchedulePhoto(c, messages[0].PNG, messages[0].Text, markup)
 		}
 		parts := make([]string, len(messages))
 		for i, message := range messages {
@@ -73,24 +61,23 @@ func (h *Handler) sendScheduleView(
 		slog.Error("render visual schedule failed", "group_id", target.GroupID, "err", err)
 		return h.sendDaysWithOptions(c, days, target.UniversityID, markup, header, target.showGroupNames(), from, daysCount)
 	}
-	photo := &tgbotapi.Photo{
-		File:    tgbotapi.FromReader(bytes.NewReader(payload)),
-		Caption: target.decorateScheduleHeader(scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)), localization.Telegram(c)) + h.sourceFreshnessText(target.UniversityID, localization.Telegram(c)) + scheduleReportLink(c),
+	caption := target.decorateScheduleHeader(scheduletext.PeriodHTML(from, daysCount, localization.Telegram(c)), localization.Telegram(c)) + h.sourceFreshnessText(target.UniversityID, localization.Telegram(c)) + scheduleReportLink(c)
+	return h.deliverSchedulePhoto(c, payload, caption, markup)
+}
+
+func (h *Handler) deliverSchedulePhoto(c tgbotapi.Context, payload []byte, caption string, markup *tgbotapi.ReplyMarkup) error {
+	photo := func() *tgbotapi.Photo {
+		return &tgbotapi.Photo{File: tgbotapi.FromReader(bytes.NewReader(payload)), Caption: caption}
 	}
-	if c.Callback() != nil {
-		if messageSupportsCaption(c.Message()) {
-			if err = c.Edit(photo, markup, tgbotapi.ModeHTML); err == nil ||
-				strings.Contains(err.Error(), "message is not modified") {
-				return nil
-			}
-			slog.Debug("edit previous schedule media failed", "err", err)
-		}
-		if err = c.Delete(); err != nil {
-			return fmt.Errorf("replace previous schedule message: %w", err)
-		}
-		return c.Send(photo, markup, tgbotapi.ModeHTML)
+	if c.Callback() == nil {
+		return h.sendScheduleMessage(c, photo(), markup)
 	}
-	return h.sendScheduleMessage(c, photo, markup)
+	if messageSupportsCaption(c.Message()) {
+		if err := c.Edit(photo(), markup, tgbotapi.ModeHTML); err == nil || strings.Contains(err.Error(), "message is not modified") {
+			return nil
+		}
+	}
+	return sendReplacement(c, photo(), markup, tgbotapi.ModeHTML)
 }
 
 func schedulePNG(ctx context.Context, target *scheduleTarget, days []dto.DaySchedule, from time.Time, daysCount int) ([]byte, error) {

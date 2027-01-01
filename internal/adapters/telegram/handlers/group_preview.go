@@ -105,7 +105,10 @@ func (h *Handler) sendGroupPreview(ctx context.Context, c tele.Context, state *d
 			row = append(row, menu.Data(localization.Telegram(c).Text("Подписаться"), "quick_group", "subscribe", state.FlowNonce))
 		}
 		row = append(row, menu.Data(localization.Telegram(c).Text("Сделать основной"), "quick_group", "primary", state.FlowNonce))
-		menu.Inline(row, menu.Row(menu.Data(localization.Telegram(c).Text("Подробнее"), "schedule_date", date.Format(time.DateOnly), target.navigationReference())))
+		menu.Inline(row, menu.Row(
+			menu.Data(localization.Telegram(c).Text("Подробнее"), "schedule_date", date.Format(time.DateOnly), target.navigationReference()),
+			menu.Data(localization.Telegram(c).Text("Главное меню"), "open_main_menu"),
+		))
 	}
 	h.StateManager.Set(c.Sender().ID, state)
 	header := "<b>" + html.EscapeString(target.University+" · "+target.GroupName) + "</b>"

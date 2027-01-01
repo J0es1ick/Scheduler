@@ -119,24 +119,28 @@ func editOrSend(c tele.Context, text string, markup *tele.ReplyMarkup) error {
 	return editOrReplace(c, text, markup)
 }
 
-func editOrReplace(c tele.Context, text string, markup *tele.ReplyMarkup, options ...interface{}) error {
-	if c.Callback() == nil {
-		return c.Send(text, append([]interface{}{markup}, options...)...)
-	}
-	if messageSupportsCaption(c.Message()) {
-		if err := c.Delete(); err != nil {
-			return err
-		}
-		return c.Send(text, append([]interface{}{markup}, options...)...)
-	}
-	err := c.Edit(text, append([]interface{}{markup}, options...)...)
-	if err == nil || strings.Contains(err.Error(), "message is not modified") {
-		return nil
-	}
-	if deleteErr := c.Delete(); deleteErr != nil {
+func sendReplacement(c tele.Context, content any, options ...any) error {
+	if err := c.Send(content, options...); err != nil {
 		return err
 	}
-	return c.Send(text, append([]interface{}{markup}, options...)...)
+	if err := c.Delete(); err != nil {
+		slog.Debug("previous message retained", "err", err)
+		_ = c.Edit(&tele.ReplyMarkup{})
+	}
+	return nil
+}
+
+func editOrReplace(c tele.Context, text string, markup *tele.ReplyMarkup, options ...interface{}) error {
+	opts := append([]interface{}{markup}, options...)
+	if c.Callback() == nil {
+		return c.Send(text, opts...)
+	}
+	if !messageSupportsCaption(c.Message()) {
+		if err := c.Edit(text, opts...); err == nil || strings.Contains(err.Error(), "message is not modified") {
+			return nil
+		}
+	}
+	return sendReplacement(c, text, opts...)
 }
 
 func editScheduleOverlay(c tele.Context, text string, markup *tele.ReplyMarkup) error {
@@ -152,10 +156,7 @@ func editScheduleOverlay(c tele.Context, text string, markup *tele.ReplyMarkup) 
 	if err == nil || strings.Contains(err.Error(), "message is not modified") {
 		return nil
 	}
-	if deleteErr := c.Delete(); deleteErr != nil {
-		return err
-	}
-	return c.Send(text, markup)
+	return sendReplacement(c, text, markup)
 }
 
 func messageSupportsCaption(message *tele.Message) bool {
